@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/simple-touch** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/hatchet** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -85,3 +85,9 @@ Extract with three scrap or buy them from Rusty Red. Choose **Treehouse → Work
 Open **Treehouse → Wardrobe**. Pick a fur colour, markings and a field outfit. Drag the squirrel or tap **Turn around** to see the backpack. Choose **Save look** to keep it, or **Cancel** to undo the preview. If you see **Preview only**, the panel shows how to unlock that outfit. Select Pathfinder or Sunburst to save your colours straight away.
 
 Use Storage to pack armour and weapons. Those items can be lost in a raid. Your saved colours and outfits stay with you.
+
+## Try the oak hatchet
+
+Every squirrel carries a hatchet for free. In Oakwood, tap the weapon panel at the bottom right until it reads **Oak Hatchet**. Face a nearby enemy and hold **Chop**. Tap the weapon panel again to go back to your first ranged weapon.
+
+For a single swing while carrying a gun, tap **Axe** when an enemy is within reach or find it under **More**. On a computer, press **F** for a quick swing.

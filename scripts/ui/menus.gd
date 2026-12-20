@@ -626,13 +626,13 @@ func pause_menu():
 			"Tap your weapon to switch. Tap the minimap for the full map." if main.hud.layout.simple else "Tap the ammo panel to switch weapons. SWAP changes shoulder.",
 			"Hold JUMP into walls or trees. Tap DROP to let go.",
 			"MORE reveals extra actions including VIEW, DUCK and DIVE." if main.hud.layout.simple else "Sprint + DUCK slides. DIVE evades. Aim from low cover to peek.",
-			"BOMB throws a grenade. TRAP sets a snare. + HP heals.",
+			"Tap AXE for a quick chop. Cycle to the hatchet to hold Fire.",
 			"Defend the beacon. Stand inside the ring when the bird arrives."
 		]
 		for i in tips.size(): label(tips[i],470,218+43*i,715,18)
 		return
 	for i in 8:
-		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Jump again to leap off   •   Crouch to drop   •   C   Camera distance","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons      V   Cycle      F   Strike      G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","B   Grenade   T   Trap   Sprint + crouch to slide   Aim to peek","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
+		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Jump again to leap off   •   Crouch to drop   •   C   Camera distance","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons      V   Cycle      F   Hatchet      G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","B   Grenade   T   Trap   Sprint + crouch to slide   Aim to peek","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
 	button("Confirm loss of pack",82,516,298,main.abandon,true)

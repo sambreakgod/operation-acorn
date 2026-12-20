@@ -139,11 +139,16 @@ func _draw():
 		text_at(Vector2(x,top+87),"Canopy Run   %d/4   %.1f s"%[raid.course.progress,raid.course.elapsed],GOLD,18,true)
 	text_at(Vector2(left,base-103),"   /   ".join(status).to_upper(),RED if player.tired or player.effects else MINT,17)
 	plate(Vector2(right-284,base-89),Vector2(284,89))
-	var w=Catalog.GUNS[player.weapon]
-	text_at(Vector2(right-265,base-60),w.name.to_upper(),Catalog.color(player.weapon),13 if w.name.length()>22 else 17)
-	text_at(Vector2(right-265,base-21),"%02d"%min(player.loaded[player.weapon],player.rounds(player.weapon)),CREAM,31)
-	text_at(Vector2(right-208,base-22),"/  %d   %s"%[max(0,player.rounds(player.weapon)-player.loaded[player.weapon]),w.ammo],CREAM,16)
-	text_at(Vector2(right-68,base-22),"%d%%"%player.wear[player.weapon],GOLD,14)
+	if player.hatchet:
+		text_at(Vector2(right-265,base-60),"OAK HATCHET",GOLD,19)
+		text_at(Vector2(right-265,base-26),"HOLD FIRE TO CHOP",CREAM,16)
+		bar(Vector2(right-265,base-15),246,1-player.cooldown/player.CHOP_INTERVAL,MINT)
+	else:
+		var w=Catalog.GUNS[player.weapon]
+		text_at(Vector2(right-265,base-60),w.name.to_upper(),Catalog.color(player.weapon),13 if w.name.length()>22 else 17)
+		text_at(Vector2(right-265,base-21),"%02d"%min(player.loaded[player.weapon],player.rounds(player.weapon)),CREAM,31)
+		text_at(Vector2(right-208,base-22),"/  %d   %s"%[max(0,player.rounds(player.weapon)-player.loaded[player.weapon]),w.ammo],CREAM,16)
+		text_at(Vector2(right-68,base-22),"%d%%"%player.wear[player.weapon],GOLD,14)
 	if controls.mobile: touch_layout()
 	else:
 		text_at(Vector2(x,base-60),"B   Grenade ×%d      T   Snare ×%d"%[raid.gear.grenades,raid.gear.traps],GOLD,16,true)
@@ -178,6 +183,7 @@ func prepare_touch():
 			if not pad.expanded:
 				for key in ["shoulder","camera","reload","strike","dodge","grenade","trap","gadget"]:
 					pad.buttons.erase(key)
+				if player.axe_near: pad.buttons.strike=layout.positions.strike
 				if not pad.crouching and not player.climbing: pad.buttons.erase("crouch")
 				if player.hp>=player.traits[4] and player.effects.is_empty():
 					pad.buttons.erase("heal")
@@ -190,8 +196,12 @@ func touch_layout():
 	var w=size.x-inset.x
 	var h=size.y-inset.y
 	var labels={"more":"LESS" if pad.expanded else "MORE","grenade":"BOMB ×%d"%raid.gear.grenades,"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SWAP",
-		"aim":"EXIT" if pad.aiming else "AIM","strike":"HIT","heal":"+ HP","gadget":"LURE",
+		"aim":"EXIT" if pad.aiming else "AIM","strike":"AXE","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
+	if not layout.editing and raid.player.hatchet:
+		labels.fire="CHOP"
+		pad.buttons.erase("reload")
+		pad.buttons.erase("strike")
 	if layout.editing and layout.simple: labels.map="MORE"
 	for key in pad.buttons:
 		if key=="map" and pad.buttons.has("more"): continue
@@ -203,7 +213,7 @@ func touch_layout():
 		if active or layout.drag==key: accent=MINT
 		draw_circle(pos,radius,Color("037e9ee8") if active else Color("103354bc"))
 		draw_arc(pos,radius,0,TAU,48,accent,4 if active or key=="fire" else 2,true)
-		if key=="fire":
+		if key=="fire" and not labels.has("fire"):
 			draw_arc(pos,32,0,TAU,36,accent,3,true)
 			draw_circle(pos,6,accent)
 			for i in 4:
