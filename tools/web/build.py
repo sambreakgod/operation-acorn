@@ -18,6 +18,8 @@ def godot(*args):
 
 
 def build():
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    (OUTPUT.parent / ".gdignore").touch()
     godot("--import")
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -29,6 +31,7 @@ def build():
         name = "oakwood-" + hashlib.sha256(pack.read_bytes()).hexdigest()[:12] + ".pck"
         pack.rename(folder / name)
         loader = (HERE / "mobile.html").read_text(encoding="utf-8")
+        loader += "<script>\n" + (HERE / "touch.js").read_text(encoding="utf-8") + "</script>\n"
         loader = loader.replace("WASM_BYTES", str(wasm.stat().st_size))
         with wasm.open("rb") as src, gzip.open(folder / "engine.bin", "wb", 6) as dst:
             shutil.copyfileobj(src, dst)

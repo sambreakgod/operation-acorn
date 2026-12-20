@@ -101,6 +101,7 @@ func return_home():
 
 func mode(page):
 	controls.reset()
+	if controls.web_input: controls.web_input.enable(page=="")
 	show_map=page=="Map"
 	hud.mapping=show_map
 	hud.queue_redraw()
@@ -141,6 +142,11 @@ func _input(event):
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_F8,KEY_T] and OS.is_debug_build():
 		raid.fast=not raid.fast
 		raid.message("Clock ×30" if raid.fast else "Clock ×1")
+	if controls.web_input and (event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouse):
+		return
+	raid_input(event)
+
+func raid_input(event):
 	controls.handle(event,hud.size.x)
 	for key in ["pause","bag","map"]:
 		if controls.taps.has(key):
@@ -150,6 +156,12 @@ func _input(event):
 
 func _physics_process(dt):
 	if raid and menus.state=="":
+		if controls.web_input and raid.outcome=="":
+			var batch=controls.web_input.drain()
+			if batch:
+				for row in JSON.parse_string(batch):
+					raid_input(controls.web_event(row,hud.size))
+					if menus.state!="": return
 		var cmd=controls.sample(dt)
 		var climbing=raid.player.climbing
 		var cooldown=raid.player.cooldown

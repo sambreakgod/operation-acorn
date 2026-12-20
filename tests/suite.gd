@@ -115,7 +115,7 @@ func touch():
 	for i in 2:
 		var drag=InputEventScreenDrag.new()
 		drag.index=i
-		drag.position=Vector2(110,250)
+		drag.position=Vector2(110,250) if i==0 else Vector2(783,315)
 		drag.relative=Vector2(3,5)
 		controls.handle(drag,1280)
 	var cmd=controls.sample(.016)
