@@ -225,7 +225,7 @@ func field_tips():
 	var rows=[
 		["Goldleaf leap","Climb the tree to the right of spawn. Jump from the gold arrows."],
 		["Cross a wall","Sprint and jump alongside a wall. Jump again to kick away."],
-		["Keep speed","Sprint over low cover. Crouch downhill to slide. Move as you land to roll."],
+		["Move & fight","Sprint and crouch to slide. Aim from a crouch behind low cover to peek."],
 		["Break into a cellar","Find a red ! on the map. Enter from the south and expect an alarm."],
 		["Build a weapon","Extract a plan in your pack. Open Workshop → Weapon blueprints."]]
 	for i in rows.size():
@@ -611,14 +611,14 @@ func pause_menu():
 			"Hold the gold trigger to fire. Drag it to follow your target.",
 			"Tap the ammo panel to switch weapons. SWAP changes shoulder.",
 			"Hold JUMP into walls or trees. Slide sideways or DUCK to drop.",
-			"Tap DUCK to crouch, DODGE to evade and + HP to heal.",
-			"Tap USE or the message near a supply case or beacon.",
+			"Sprint + DUCK slides. DIVE evades. Aim from low cover to peek.",
+			"BOMB throws a grenade. TRAP sets a snare. + HP heals.",
 			"Defend the beacon. Stand inside the ring when the bird arrives."
 		]
 		for i in tips.size(): label(tips[i],470,218+43*i,715,18)
 		return
 	for i in 8:
-		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dodge","Space   Jump   /   Hold forward + jump into walls or trees to climb","Jump again to leap off   •   Crouch to drop   •   C   Camera distance","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons      V   Cycle      F   Strike      G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Keep valuables in your pouch. Everything else is at risk.","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
+		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Jump again to leap off   •   Crouch to drop   •   C   Camera distance","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons      V   Cycle      F   Strike      G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","B   Grenade   T   Trap   Sprint + crouch to slide   Aim to peek","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
 	button("Confirm loss of pack",82,436,298,main.abandon,true)

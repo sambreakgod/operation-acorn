@@ -5,12 +5,12 @@ const KEYS={
 	"forward":KEY_W,"back":KEY_S,"left":KEY_A,"right":KEY_D,"jump":KEY_SPACE,"sprint":KEY_SHIFT,
 	"crouch":KEY_CTRL,"reload":KEY_R,"use":KEY_E,"strike":KEY_F,"bag":KEY_TAB,
 	"slot1":KEY_1,"slot2":KEY_2,"slot3":KEY_3,"shoulder":KEY_Q,"gadget":KEY_G,
-	"camera":KEY_C,"map":KEY_M,"pause":KEY_ESCAPE,"dodge":KEY_ALT,"heal":KEY_H,"cycle":KEY_V
+	"grenade":KEY_B,"trap":KEY_T,"camera":KEY_C,"map":KEY_M,"pause":KEY_ESCAPE,"dodge":KEY_ALT,"heal":KEY_H,"cycle":KEY_V
 }
 const PAD={"jump":JOY_BUTTON_A,"dodge":JOY_BUTTON_B,"use":JOY_BUTTON_X,"reload":JOY_BUTTON_Y,
 	"sprint":JOY_BUTTON_LEFT_STICK,"crouch":JOY_BUTTON_RIGHT_STICK,"cycle":JOY_BUTTON_RIGHT_SHOULDER,
 	"strike":JOY_BUTTON_LEFT_SHOULDER,"heal":JOY_BUTTON_DPAD_UP,"gadget":JOY_BUTTON_DPAD_DOWN,
-	"camera":JOY_BUTTON_MISC1,"map":JOY_BUTTON_DPAD_LEFT,"shoulder":JOY_BUTTON_DPAD_RIGHT,"pause":JOY_BUTTON_START,"bag":JOY_BUTTON_BACK}
+	"grenade":JOY_BUTTON_PADDLE1,"trap":JOY_BUTTON_PADDLE2,"camera":JOY_BUTTON_MISC1,"map":JOY_BUTTON_DPAD_LEFT,"shoulder":JOY_BUTTON_DPAD_RIGHT,"pause":JOY_BUTTON_START,"bag":JOY_BUTTON_BACK}
 var mobile=OS.has_feature("mobile") or (OS.has_feature("web") and DisplayServer.is_touchscreen_available()) or "--touch" in OS.get_cmdline_user_args()
 var fingers={}
 var last_point={}

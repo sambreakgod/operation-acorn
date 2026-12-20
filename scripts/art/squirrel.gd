@@ -194,11 +194,13 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 			feet[i].rotation.x=lerp(feet[i].rotation.x,-1.0 if i else 1.18,min(1,dt*38))
 		if mode in ["roll","slide"]:
 			feet[i].rotation.x=lerpf(feet[i].rotation.x,1.4,minf(dt*30,1))
-	gun.visible=not climbing and mode not in ["vault","roll"]
+	gun.visible=not climbing and mode not in ["vault","roll","dive","throw"]
 	var angle=pitch+.05 if mode=="aim" else -.24
 	if climbing: angle=1.37 if mode=="pull" else 1.14+step*.33
 	if mode=="wallrun": angle=.38
 	if mode in ["heal","reload"]: angle=.65+.3*sin(clock*11)
+	if mode=="dive": angle=1.4
+	if mode=="throw": angle=1.62
 	if mode=="strike": angle=-1.0
 	arms.rotation.x=lerp(arms.rotation.x,angle+kick*.39,min(1,dt*18))
 	arms.rotation.y=lerp(arms.rotation.y,.65 if mode=="heal" else step*.068,min(1,dt*14))

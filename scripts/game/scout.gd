@@ -45,6 +45,10 @@ var grip=preload("res://scripts/game/free_climb.gd").new()
 var lock=0.0
 var tired=false
 var dodge=0.0
+var slide_time=0.0
+var peeking=false
+var bloom=0.0
+var slide_ready=true
 var dash=Vector3.ZERO
 var land=0.0
 var footstep=0.0
@@ -143,12 +147,13 @@ func tick(dt,c):
 		if effects[effect]<=0: effects.erase(effect)
 		elif effect in ["Venom","Bleed"]: hp=max(0,hp-dt*1.15)
 	if hp<=0: return
-	for timer in ["pain","hit","lock","cooldown","land","dodge","footstep","vault","kick_time","brace"]:
+	bloom=move_toward(bloom,0,dt*1.65)
+	for timer in ["pain","hit","lock","cooldown","land","dodge","footstep","vault","kick_time","brace","slide_time"]:
 		set(timer,max(0,get(timer)-dt))
 	var sensitivity=profile.data.options.Sensitivity*.000049
 	aiming=c.aim_held and busy<=0
 	zoom=move_toward(zoom,float(aiming),dt*5.7)
-	var delta_look=c.look*sensitivity*(1-.44*zoom)
+	var delta_look=c.look*sensitivity*(1-(.68 if weapon=="Precision" else .44)*zoom)
 	yaw-=delta_look.x
 	pitch=clamp(pitch-delta_look.y,-1.17,1.14)
 	if c.has("camera"):
@@ -173,7 +178,9 @@ func tick(dt,c):
 					break
 		elif c.has("reload"): reload()
 		elif cooldown<=0:
-			if c.has("strike"):
+			if c.has("grenade"): raid.gear.throw_nut(self)
+			elif c.has("trap"): raid.gear.place(self)
+			elif c.has("strike"):
 				cooldown=.62
 				busy=.24
 				activity="strike"
@@ -189,18 +196,25 @@ func tick(dt,c):
 	if low: mode="crouch"
 	if busy>0: mode=activity
 	if not is_on_floor(): mode="air"
-	if parkour.slide: mode="slide"
+	if parkour.slide or slide_time>0: mode="slide"
 	if parkour.roll>0: mode="roll"
 	if parkour.side: mode="wallrun"
 	if climbing: mode="climb" if grip.path.is_empty() else "pull"
 	var facing=atan2(grip.normal.x,grip.normal.z)-yaw if climbing else 0.0
 	model.rotation.y=lerp_angle(model.rotation.y,facing,minf(1,dt*18))
-	if dodge>0: mode="dodge"
+	if dodge>0: mode="dive"
+	if raid.gear.throwing>0: mode="throw"
 	if vault>0: mode="vault"
 	if kick_time>0: mode="kick"
 	model.pose(dt,velocity.length(),mode,delta_look.x*9+velocity.dot(basis.x)*.042,pitch)
-	model.rotation.z=lerp_angle(model.rotation.z,sin(dodge/.26*PI)*.61*sign(dash.dot(transform.basis.x))-parkour.side*.59,minf(dt*21,1))
-	if parkour.roll>0:
+	model.rotation.z=lerp_angle(model.rotation.z,sin(dodge/.42*PI)*.27*sign(dash.dot(transform.basis.x))-parkour.side*.59,minf(dt*21,1))
+	if dodge>0:
+		var lean=sin(dodge/.42*PI)
+		var heading=atan2(-dash.x,-dash.z)-yaw
+		model.rotation.y=heading
+		model.rotation.x=-1.32*lean
+		model.position=Vector3(0,.42*lean,.62*lean).rotated(Vector3.UP,heading)
+	elif parkour.roll>0:
 		var theta=parkour.roll/.38*TAU
 		model.rotation.x=theta
 		model.position=Vector3(0,.76*(1-cos(theta)),-.76*sin(theta))
@@ -243,13 +257,33 @@ func move_scout(dt,c):
 		raid.sound.play("step")
 	var reaching=c.jump_held and dir.length()>.25 and not c.crouch_held
 	var can_climb=not tired and lock<=0 and dodge<=0 and busy<=0 and "Web" not in effects
-	if can_climb and (was_climbing or reaching):
+	if can_climb and slide_time<=0 and (was_climbing or reaching):
 		wall=grip.find(self,dir)
 		climbing=not wall.is_empty()
 	else: climbing=false
-	low=c.crouch_held and not climbing
+	if not c.crouch_held: slide_ready=true
+	var ready=is_on_floor() and can_climb and not climbing and vault<=0 and slide_time<=0 and parkour.roll<=0
+	if ready and c.has("dodge") and stamina>=23:
+		dodge=.42
+		dash=dir.normalized() if dir.length()>.1 else forward
+		velocity=dash*11+Vector3.UP*3.25
+		stamina-=23
+		raid.sound.play("step")
+	elif ready and slide_ready and c.crouch_held and dir.length()>.5 and c.sprint_held and stamina>=14:
+		slide_ready=false
+		slide_time=.57
+		dash=dir.normalized()
+		stamina-=14
+		raid.sound.play("step")
+	peeking=false
+	if aiming and c.crouch_held and "Web" not in effects and is_on_floor() and not climbing and dodge<=0 and slide_time<=0:
+		var chest=position+Vector3.UP*.68
+		var high=position+Vector3.UP*1.39
+		peeking=not raid.ray(chest,chest+forward*1.46).is_empty() and raid.ray(high,high+forward*1.5).is_empty()
+	low=(c.crouch_held or dodge>0 or slide_time>0) and not climbing and not peeking
 	if not low and shape.shape.height<1.6:
 		low=not raid.ray(position+Vector3.UP,position+Vector3.UP*1.84,1).is_empty()
+	if low: peeking=false
 	shape.shape.height=1.18 if low else 1.75
 	shape.position.y=shape.shape.height*.5
 	var sprint=c.sprint_held and not tired and not aiming and not low and dir.length()>.3 and busy<=0
@@ -288,13 +322,12 @@ func move_scout(dt,c):
 				return
 	else:
 		if sprint: drain=11
-		if c.has("dodge") and is_on_floor() and stamina>24 and "Web" not in effects:
-			dodge=.26
-			dash=dir.normalized() if dir.length()>.1 else forward
-			stamina-=23
-		if dodge>0:
-			speed=13
+		if dodge>0 or slide_time>0:
+			jump_buffer=0
+			speed=11 if dodge>0 else 4+slide_time*14
 			dir=dash
+			velocity.x=dir.x*speed
+			velocity.z=dir.z*speed
 		var acceleration=45.0 if is_on_floor() else (2.0 if kick_time>0 else 15.0)
 		velocity.x=move_toward(velocity.x,dir.x*speed,dt*acceleration)
 		velocity.z=move_toward(velocity.z,dir.z*speed,dt*acceleration)
@@ -369,7 +402,7 @@ func follow_heading(dt,c):
 	if c.get("looking",false) or c.look.length_squared()>0 or c.aim_held or c.fire_held or c.has("fire"):
 		pitch_delay=1.25
 		manual_view=true
-	if id<0 or climbing or dodge>0: return
+	if id<0 or climbing or dodge>0 or slide_time>0: return
 	if manual_view:
 		# Ease out of auto-follow without abruptly rotating the travel vector.
 		travel_bias=lerp_angle(travel_bias,0,1-exp(-11*dt))
@@ -423,14 +456,20 @@ func shoot(assist):
 	loaded[weapon]-=1
 	Catalog.add(profile.bag,w.ammo,-1)
 	wear[weapon]=max(0,wear[weapon]-(0 if weapon=="Sling" else .36))
-	var origin=position+Vector3.UP*(.86 if low else 1.14)+transform.basis.x*.26
+	var muzzle=position+Vector3.UP*(1.39 if peeking else (.86 if low else 1.14))
+	var origin=muzzle+transform.basis.x*.26*shoulder
+	if raid.blocked(muzzle,origin): origin=muzzle
 	var sight=raid.ray(camera.global_position,camera.global_position-camera.global_basis.z*110,3,[get_rid()])
 	var point=sight.get("position",camera.global_position-camera.global_basis.z*110)
 	if assist: point=raid.correct_aim(point,profile.data.options.Assist,w.speed)
 	var spread=deg_to_rad(w.spread)
+	var motion=minf(1,velocity.slide(Vector3.UP).length()/7)
+	var brace_factor=.78 if peeking or (low and slide_time<=0 and not parkour.slide) else 1.0
+	spread*=brace_factor*(1+.48*motion+bloom*.68)
 	if aiming: spread*=.76 if weapon=="Scatter" else .26
+	bloom=minf(1,bloom+.32)
 	raid.volley(self,origin,point,w,spread)
-	var impulse=deg_to_rad(w.kick)
+	var impulse=deg_to_rad(w.kick)*brace_factor*(1+.37*bloom)*(.75 if aiming else 1.0)
 	recoil_speed+=impulse*44
 	lateral_kick=impulse*randf_range(-.18,.18)
 	model.kick=1

@@ -5,6 +5,7 @@ signal settled
 var profile
 var sound
 var clock=RaidClock.new()
+var gear=preload("res://scripts/game/field_gear.gd").new()
 var course=preload("res://scripts/world/canopy_run.gd").new()
 var wildlife=preload("res://scripts/world/wildlife.gd").new()
 var sky=preload("res://scripts/world/showers.gd").new()
@@ -341,6 +342,7 @@ func tick(dt,c):
 	rivals=rivals.filter(func(unit): return is_instance_valid(unit) and not unit.dead)
 	for unit in enemies.duplicate(): unit.tick(dt)
 	projectiles(dt)
+	gear.tick(self,dt)
 	contextual()
 	if c.has("use") and player.hp>0: interact()
 	var before=clock.elapsed

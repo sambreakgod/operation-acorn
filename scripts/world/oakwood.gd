@@ -378,6 +378,17 @@ func landmarks():
 		solid(p,Vector3(4.4,3.8,.39))
 		m.block(p+Vector3.UP,Vector3(4.42,.231,.53),"43342e")
 		cache(p+Vector3.BACK,loot("Abandoned Outpost"),"Abandoned Outpost")
+	# Split log breastworks leave a clear lane up the middle of the trail.
+	for spot in [Vector2(-3,55),Vector2(3,43),Vector2(-42,23),Vector2(38,-16)]:
+		var base=at(spot)
+		for j in 4:
+			var row=base+Vector3.UP*(j*.34-.07)
+			m.beam(row-Vector3.RIGHT*1.76,row+Vector3.RIGHT*1.76,.19,.18,Woodland.BARK[j%2],9)
+		for side in [-1,1]:
+			var post=base+Vector3(side*1.34,0,.19)
+			m.beam(post-Vector3.UP*.65,post+Vector3.UP*1.17,.12,.11,"503035")
+			m.beam(post+Vector3.UP*.92,post+Vector3.UP*1.08,.124,.12,"ffc440")
+		solid(base+Vector3.UP*.38,Vector3(3.5,1.52,.55))
 	# Hollow shell along Z
 	var log_center=at(PLACES["The Fallen Log"])+Vector3.UP*1.18
 	for i in range(-2,11):

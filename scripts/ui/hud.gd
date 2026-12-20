@@ -109,7 +109,7 @@ func _draw():
 		text_at(Vector2(x,mid.y+114),("USE" if controls.mobile else "[ E ]")+"   "+raid.prompt,GOLD,17,true)
 	for i in 4:
 		var v=Vector2.RIGHT.rotated(i*PI/2+(PI/4 if player.hit>0 else 0.0))
-		var radius=5+(1-player.zoom)*5
+		var radius=5+(1-player.zoom)*5+player.bloom*13+minf(5,player.velocity.slide(Vector3.UP).length()*.6)
 		draw_line(mid+v*radius,mid+v*(radius+7),Color("452f20"),4)
 		draw_line(mid+v*radius,mid+v*(radius+7),RED if player.hit>0 else CREAM,2)
 	draw_circle(mid,1.85,GOLD)
@@ -126,6 +126,9 @@ func _draw():
 	bar(Vector2(left+15,base-43),258,player.hp/player.traits[4],MINT if player.hp>32 else RED)
 	bar(Vector2(left+15,base-24),258,player.stamina/player.traits[3],GOLD)
 	var status=player.effects.keys()
+	if player.peeking: status.append("Peek")
+	if player.dodge>0: status.append("Dive")
+	if player.slide_time>0 and not player.parkour.slide: status.append("Slide")
 	if player.tired: status.append("Exhausted")
 	if player.climbing: status.append("Climbing" if player.grip.path.is_empty() else "Pulling up")
 	if player.parkour.label(): status.append(player.parkour.label())
@@ -143,6 +146,7 @@ func _draw():
 	text_at(Vector2(right-68,base-22),"%d%%"%player.wear[player.weapon],GOLD,14)
 	if controls.mobile: touch_layout()
 	else:
+		text_at(Vector2(x,base-60),"B   Grenade ×%d      T   Snare ×%d"%[raid.gear.grenades,raid.gear.traps],GOLD,16,true)
 		var meds=0
 		for item in Catalog.MEDS: meds+=raid.profile.bag.get(item,0)
 		plate(Vector2(x-190,base-48),Vector2(380,45))
@@ -163,7 +167,10 @@ func touch_layout():
 		if not raid.profile.bag.has("Decoy"): pad.buttons.erase("gadget")
 		if raid.prompt=="": pad.buttons.erase("use")
 		else: pad.use_panel=Rect2(size*.5+Vector2(-162,86),Vector2(324,44))
-	var labels={"camera":"VIEW","crouch":"STAND" if pad.crouching else "DUCK","shoulder":"SWAP",
+	if not layout.editing:
+		if raid.gear.grenades==0: pad.buttons.erase("grenade")
+		if raid.gear.traps==0: pad.buttons.erase("trap")
+	var labels={"grenade":"BOMB ×%d"%raid.gear.grenades,"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"STAND" if pad.crouching else "DUCK","shoulder":"SWAP",
 		"aim":"EXIT" if pad.aiming else "AIM","strike":"HIT","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
 	for key in pad.buttons:
@@ -182,7 +189,7 @@ func touch_layout():
 				var d=Vector2.RIGHT.rotated(i*PI*.5)
 				draw_line(pos+d*21,pos+d*46,accent,4,true)
 		else:
-			text_at(pos+Vector2(0,7),labels.get(key,key.to_upper()),accent,22 if key!="reload" else 19,true)
+			text_at(pos+Vector2(0,7),labels.get(key,key.to_upper()),accent,18 if key in ["trap","grenade","reload"] else 22,true)
 	var p=pad.origin if pad.fingers.values().has("move") else pad.rest
 	var sprint=pad.sprinting and not pad.aiming and not pad.crouching
 	draw_circle(p,94,Color("113a648e"))
