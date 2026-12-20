@@ -1,0 +1,45 @@
+// Exercise the production browser adapter with interleaved pointer streams.
+// Pipe the batches to the physics test to check the resulting player motion.
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const handlers = {};
+const captures = new Set();
+const canvas = {
+    style: {},
+    addEventListener(type, fn) { handlers[type] = fn; },
+    getBoundingClientRect() { return { left: 24, top: 6, width: 800, height: 360 }; },
+    hasPointerCapture(id) { return captures.has(id); },
+    setPointerCapture(id) { captures.add(id); }
+};
+const window = { PointerEvent: true };
+vm.runInNewContext(fs.readFileSync(__dirname + '/touch.js', 'utf8'), {
+    window, document: { getElementById: () => canvas }, navigator: { maxTouchPoints: 5 }
+});
+const input = window.oakwoodTouches;
+const emit = (type, pointerId, x, y) => handlers[type]({
+    pointerId, pointerType: 'touch', clientX: 24 + x * 800, clientY: 6 + y * 360
+});
+emit('pointerdown', 15, .2, .6);
+assert.equal(input.drain(), '');
+const batches = [];
+for (const reverse of [false, true]) {
+    input.enable(true);
+    const start = [[103, .16, .65], [95, .64, .42]];
+    for (const p of reverse ? start.reverse() : start) emit('pointerdown', ...p);
+    assert(captures.has(103) && captures.has(95));
+    emit('pointermove', 103, .16, .47);
+    batches.push(input.drain());
+    for (let i = 1; i <= 16; i++) {
+        emit('pointermove', 95, .64 + i * .005, .42 - i * .002);
+        if (i % 2) emit('pointermove', 103, .16, .465);
+        batches.push(input.drain());
+    }
+    emit('pointerup', reverse ? 103 : 95, .2, .4);
+    emit('pointermove', 95, .74, .37);
+    batches.push(input.drain());
+    emit('lostpointercapture', reverse ? 95 : 103, .3, .4);
+    batches.push(input.drain());
+    input.enable(false);
+}
+console.log(JSON.stringify(batches));

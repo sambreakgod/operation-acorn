@@ -264,7 +264,7 @@ func follow_heading(dt,c):
 		stick_yaw=yaw
 		manual_view=false
 	pitch_delay=maxf(0,pitch_delay-dt)
-	if c.look.length_squared()>0 or c.aim_held or c.fire_held or c.has("fire"):
+	if c.get("looking",false) or c.look.length_squared()>0 or c.aim_held or c.fire_held or c.has("fire"):
 		pitch_delay=1.25
 		manual_view=true
 	if id<0 or manual_view or climbing or dodge>0: return

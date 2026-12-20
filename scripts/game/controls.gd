@@ -13,6 +13,8 @@ const PAD={"jump":JOY_BUTTON_A,"dodge":JOY_BUTTON_B,"use":JOY_BUTTON_X,"reload":
 	"map":JOY_BUTTON_DPAD_LEFT,"shoulder":JOY_BUTTON_DPAD_RIGHT,"pause":JOY_BUTTON_START,"bag":JOY_BUTTON_BACK}
 var mobile=OS.has_feature("mobile") or (OS.has_feature("web") and DisplayServer.is_touchscreen_available()) or "--touch" in OS.get_cmdline_user_args()
 var fingers={}
+var last_point={}
+var web_input=null
 var origin=Vector2.ZERO
 var stick=Vector2.ZERO
 var look=Vector2.ZERO
@@ -33,6 +35,11 @@ var aim_dragged=false
 var fire_buffer=0.0
 
 func _init():
+	if OS.has_feature("web"):
+		var bridge=JavaScriptBridge.get_interface("oakwoodTouches")
+		if bridge and (mobile or bridge.touchscreen):
+			mobile=true
+			web_input=bridge
 	for action in KEYS.keys()+["fire","aim"]:
 		if InputMap.has_action(action): continue
 		InputMap.add_action(action)
@@ -80,6 +87,19 @@ func release(index,canceled):
 		taps.erase(action)
 		if action=="fire": fire_buffer=0
 	fingers.erase(index)
+	last_point.erase(index)
+
+func web_event(row, canvas_size):
+	var event
+	if row[0]=="move":
+		event=InputEventScreenDrag.new()
+	else:
+		event=InputEventScreenTouch.new()
+		event.pressed=row[0]=="down"
+		event.canceled=row[0]=="cancel"
+	event.index=int(row[1])
+	event.position=Vector2(row[2],row[3])*canvas_size
+	return event
 
 func handle(e,width):
 	if mobile and (e is InputEventMouseMotion or e is InputEventMouseButton) and e.device==InputEvent.DEVICE_ID_EMULATION:
@@ -90,6 +110,7 @@ func handle(e,width):
 		if not e.pressed or e.canceled:
 			release(e.index,e.canceled)
 			return
+		last_point[e.index]=e.position
 		var action=""
 		if weapon_panel.has_point(e.position): action="cycle"
 		if use_panel.has_point(e.position): action="use"
@@ -98,7 +119,9 @@ func handle(e,width):
 				action=key
 				break
 		if action!="":
-			if action in fingers.values(): return
+			if action in fingers.values():
+				fingers[e.index]="look"
+				return
 			fingers[e.index]=action
 			taps[action]=true
 			match action:
@@ -120,12 +143,15 @@ func handle(e,width):
 			steer(e.position)
 		else: fingers[e.index]="look"
 	elif e is InputEventScreenDrag:
+		if not last_point.has(e.index): return
+		var delta=e.position-last_point[e.index]
+		last_point[e.index]=e.position
 		match fingers.get(e.index):
 			"move": steer(e.position)
-			"look","fire","aim":
-				if fingers[e.index]=="aim" and e.relative.length()>4: aim_dragged=true
+			"look","fire","aim","jump","dodge","crouch","strike","reload","use":
+				if fingers[e.index]=="aim" and delta.length()>4: aim_dragged=true
 				# Roughly a quarter turn per 360 canvas units at default sensitivity.
-				look+=e.relative*Vector2(1.78,1.25)
+				look+=delta*Vector2(1.78,1.25)
 	elif e is InputEventKey or e is InputEventJoypadButton or e is InputEventMouseButton:
 		for key in KEYS:
 			if e.is_action_pressed(key): taps[key]=true
@@ -133,6 +159,7 @@ func handle(e,width):
 
 func reset():
 	fingers.clear()
+	last_point.clear()
 	stick=Vector2.ZERO
 	taps.clear()
 	look=Vector2.ZERO
@@ -148,6 +175,7 @@ func sample(dt):
 	if stick.length()>movement.length(): movement=stick
 	var cmd=taps.duplicate()
 	cmd.move=movement
+	cmd.looking="look" in fingers.values()
 	cmd.move_id=move_id if stick.length()>.01 else -1
 	cmd.look=look
 	cmd.assist=mobile or not Input.get_connected_joypads().is_empty()

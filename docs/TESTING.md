@@ -42,3 +42,14 @@ No desktop or mobile FPS target has been verified. The renderer was software-bas
 - Test several controller layouts and actual multi-touch, including cancelled touches, backgrounding, display cutouts and controller disconnection. Review menu focus and play the smallest supported screens in each orientation permitted by the project.
 - Install matching export templates and required SDKs. Review the initial bundle identifiers and configure signing outside source control. Export and exercise Windows, macOS, Android and iOS builds on physical hardware. Collect CPU/GPU frame times, peak memory, battery cost and audio levels.
 - Interrupt saves at each write and rename boundary using a disposable profile. Test unavailable storage, bad files, backups, migrations and different system clocks.
+
+## Simultaneous phone movement and camera
+
+Run after the web build, with Node.js and the Godot executable available. Use a writable path for the recording.
+
+```sh
+node tools/web/test-touch.cjs > build/thumbs.json
+godot --headless --fixed-fps 60 -s tests/two_thumbs.gd -- --test-profile build/thumbs.json
+```
+
+The Node harness drives the production pointer adapter with a mock canvas. Godot replays its batches during a raid. Both finger orders must produce locomotion plus horizontal and vertical camera motion, independent release and cleanup after lost capture. On a phone, also check dragging from the right across buttons, moving while holding Fire, opening and closing the map, and switching apps mid-gesture.
