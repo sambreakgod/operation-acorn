@@ -18,6 +18,12 @@ var offset=.32
 var stick_id=-1
 var stick_yaw=0.0
 var manual_view=false
+var travel_bias=0.0
+var jump_buffer=0.0
+var ground_grace=0.0
+var pivot_height=1.36
+var recoil_speed=0.0
+var lateral_kick=0.0
 var pitch_delay=0.0
 var camera_arm=1.0
 var camera_probe=PhysicsShapeQueryParameters3D.new()
@@ -169,7 +175,7 @@ func tick(dt,c):
 	if not is_on_floor(): mode="air"
 	if climbing: mode="climb"
 	if dodge>0: mode="dodge"
-	model.pose(dt,velocity.length(),mode,delta_look.x*9,pitch)
+	model.pose(dt,velocity.length(),mode,delta_look.x*9+velocity.dot(basis.x)*.042,pitch)
 	model.rotation.z=sin(dodge/.26*PI)*.61*sign(dash.dot(transform.basis.x))
 
 func move_scout(dt,c):
@@ -179,6 +185,8 @@ func move_scout(dt,c):
 	var boost=1+profile.data.skills.Mobility*.04
 	var forward=-transform.basis.z
 	var wall=raid.ray(position+Vector3.UP*.89,position+Vector3.UP*.89+forward*1.08,1)
+	jump_buffer=.14 if c.has("jump") else maxf(0,jump_buffer-dt)
+	ground_grace=.10 if is_on_floor() else maxf(0,ground_grace-dt)
 	var was_climbing=climbing
 	var can_climb=wall and wall.collider.is_in_group("climb") and not tired and lock<=0
 	climbing=can_climb and (climbing or (c.move.y<-.25 and c.jump_held))
@@ -193,6 +201,8 @@ func move_scout(dt,c):
 	var drain=0.0
 	if climbing:
 		drain=12
+		jump_buffer=0
+		ground_grace=0
 		velocity=-wall.normal*1.3+Vector3.UP*(-c.move.y)*4.3*traits[2]*boost+transform.basis.x*c.move.x*3
 		if c.has("jump") and was_climbing:
 			velocity=wall.normal*6.9+Vector3.UP*8+transform.basis.x*c.move.x*6
@@ -215,7 +225,9 @@ func move_scout(dt,c):
 		velocity.x=move_toward(velocity.x,dir.x*speed,dt*acceleration)
 		velocity.z=move_toward(velocity.z,dir.z*speed,dt*acceleration)
 		velocity.y-=dt*23
-		if c.has("jump") and is_on_floor() and stamina>9:
+		if jump_buffer>0 and ground_grace>0 and stamina>9:
+			jump_buffer=0
+			ground_grace=0
 			velocity.y=8.7*boost
 			stamina-=9
 			raid.sound.play("step")
@@ -263,23 +275,35 @@ func follow_heading(dt,c):
 		stick_id=id
 		stick_yaw=yaw
 		manual_view=false
+		travel_bias=0
 	pitch_delay=maxf(0,pitch_delay-dt)
 	if c.get("looking",false) or c.look.length_squared()>0 or c.aim_held or c.fire_held or c.has("fire"):
 		pitch_delay=1.25
 		manual_view=true
-	if id<0 or manual_view or climbing or dodge>0: return
+	if id<0 or climbing or dodge>0: return
+	if manual_view:
+		# Ease out of auto-follow without abruptly rotating the travel vector.
+		travel_bias=lerp_angle(travel_bias,0,1-exp(-11*dt))
+		c.move=c.move.rotated(travel_bias)
+		return
 	var target=stick_yaw-atan2(c.move.x,-c.move.y)
 	yaw=lerp_angle(yaw,target,1-exp(-8.5*dt))
 	# Convert world travel back into the player's local movement frame.
-	c.move=c.move.rotated(yaw-stick_yaw)
+	travel_bias=yaw-stick_yaw
+	c.move=c.move.rotated(travel_bias)
 	if pitch_delay<=0: pitch=lerpf(pitch,-.16,1-exp(-3*dt))
 
 func view(dt):
 	# Camera inherits the player's translation and yaw, including between ticks.
 	var shake=recoil*profile.data.options.Shake
-	camera.rotation=Vector3(pitch+recoil,0,shake*.14)
-	recoil=move_toward(recoil,0,dt*.21)
-	var pivot=Vector3.UP*lerpf(.84 if low else 1.36,1.15 if low else 1.83,zoom)
+	# Critically damped recoil with a short rise and a longer recovery.
+	recoil_speed+=(-360*recoil-34*recoil_speed)*dt
+	recoil=clampf(recoil+recoil_speed*dt,0,.13)
+	lateral_kick*=exp(-16*dt)
+	camera.rotation=Vector3(pitch+recoil,lateral_kick,shake*.14)
+	var height=lerpf(.84 if low else 1.36,1.15 if low else 1.83,zoom)
+	pivot_height=lerpf(pivot_height,height,1-exp(-22*dt))
+	var pivot=Vector3.UP*pivot_height
 	offset=lerpf(offset,shoulder*lerpf(.32,.59,zoom),1-exp(-12*dt))
 	var length=lerpf(4.4,1.76,zoom)+(.75 if climbing else 0.0)
 	var arm=camera.basis*Vector3(offset,lerpf(.68,.21,zoom),length)
@@ -308,12 +332,14 @@ func shoot(assist):
 	var origin=position+Vector3.UP*(.86 if low else 1.14)+transform.basis.x*.26
 	var sight=raid.ray(camera.global_position,camera.global_position-camera.global_basis.z*110,3,[get_rid()])
 	var point=sight.get("position",camera.global_position-camera.global_basis.z*110)
-	if assist: point=raid.correct_aim(point,profile.data.options.Assist)
+	if assist: point=raid.correct_aim(point,profile.data.options.Assist,w.speed)
 	var spread=deg_to_rad(w.spread)*(1-profile.data.skills.Combat*.06)
 	if aiming: spread*=.76 if weapon=="Scatter" else .26
 	if profile.bag.has("Sight"): spread*=.7
 	raid.volley(self,origin,point,w,spread)
-	recoil+=deg_to_rad(w.kick)*(1-.06*profile.data.skills.Combat)
+	var impulse=deg_to_rad(w.kick)*(1-.06*profile.data.skills.Combat)
+	recoil_speed+=impulse*44
+	lateral_kick=impulse*randf_range(-.18,.18)
 	model.kick=1
 	cooldown=w.delay
 	raid.sound.play(weapon)

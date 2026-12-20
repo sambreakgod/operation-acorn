@@ -12,11 +12,19 @@ func start():
 	root.add_child(game)
 	game.menus.change("Title")
 	await shot("title")
+	game.menus.change("How to play")
+	await shot("guide")
+	game.menus.change("Treehouse")
+	await shot("home")
 	game.menus.change("Storage")
 	await shot("storage")
+	game.menus.change("Deploy")
+	await shot("deploy")
 	game.deploy()
 	await physics_frame
 	await shot("hud")
+	game.menus.change("Layout")
+	await shot("editor")
 	game.menus.change("Map")
 	await shot("map")
 	game.menus.change("Pack")
@@ -27,6 +35,9 @@ func start():
 	game.raid.interact()
 	game.raid.clock.elapsed=27
 	await shot("bird")
+	game.raid.player.position=Oakwood.at(Vector2(81,-57))+Vector3.UP*.15
+	await shot("ridge")
+	game.raid.player.position=Oakwood.at(Vector2(17,61))+Vector3.UP*.2
 	game.raid.clock.elapsed=1630
 	game.raid.clock.arrival=1660
 	await shot("night")
@@ -37,7 +48,7 @@ func start():
 	quit()
 
 func shot(id):
-	for i in 4: await process_frame
+	for i in (11 if id in ["title","home","deploy"] else 4): await process_frame
 	await RenderingServer.frame_post_draw
 	var path="user://"+id+".png"
 	root.get_texture().get_image().save_png(path)

@@ -1,10 +1,10 @@
 class_name Menus
 extends Control
 
-const PAPER=Color("fff1ce")
-const GOLD=Color("f7bf58")
-const GREEN=Color("162a26")
-const FAINT=Color("abc0ad")
+const PAPER=Color("fff9dc")
+const GOLD=Color("ffcf32")
+const GREEN=Color("103354")
+const FAINT=Color("aeeae7")
 const BADGE=preload("res://assets/badge.svg")
 var main
 var profile
@@ -36,7 +36,7 @@ func style(color,border=Color.TRANSPARENT):
 	box.bg_color=color
 	box.border_color=border
 	box.set_border_width_all(1)
-	box.set_corner_radius_all(4)
+	box.set_corner_radius_all(12)
 	box.content_margin_left=16
 	box.content_margin_right=16
 	return box
@@ -47,9 +47,9 @@ func place(node,x,y,w,h,parent=null):
 	node.size=Vector2(w,h)
 	return node
 
-func panel(x,y,w,h,col=Color("122421f5")):
+func panel(x,y,w,h,col=Color("10385af9")):
 	var bg=Panel.new()
-	bg.add_theme_stylebox_override("panel",style(col,Color("aeae7836")))
+	bg.add_theme_stylebox_override("panel",style(col,Color("47cbd4b6")))
 	return place(bg,x,y,w,h)
 
 func label(line,x,y,w,px=18,col=PAPER,font=null,align=0):
@@ -62,7 +62,7 @@ func label(line,x,y,w,px=18,col=PAPER,font=null,align=0):
 	l.mouse_filter=MOUSE_FILTER_IGNORE
 	return place(l,x,y,w,px*1.45)
 
-func button(line,x,y,w,callback,accent=false,h=50):
+func button(line,x,y,w,callback:Callable,accent=false,h=50):
 	var btn=Button.new()
 	configure(btn,line,callback,accent)
 	return place(btn,x,y,w,h)
@@ -71,9 +71,9 @@ func configure(btn,line,callback,accent=false):
 	btn.text=line
 	btn.add_theme_font_override("font",heavy)
 	btn.add_theme_font_size_override("font_size",16)
-	btn.add_theme_stylebox_override("normal",style(GOLD if accent else Color("233934f7"),Color("95ae8344")))
-	btn.add_theme_stylebox_override("hover",style(Color("ffd576") if accent else Color("435348"),GOLD))
-	btn.add_theme_stylebox_override("pressed",style(Color("b17d38")))
+	btn.add_theme_stylebox_override("normal",style(GOLD if accent else Color("126086"),Color("47c7d2")))
+	btn.add_theme_stylebox_override("hover",style(Color("ffe879") if accent else Color("1189a2"),GOLD))
+	btn.add_theme_stylebox_override("pressed",style(Color("ffa129") if accent else Color("09456d")))
 	btn.add_theme_stylebox_override("focus",style(Color.TRANSPARENT,PAPER))
 	for k in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:
 		btn.add_theme_color_override(k,GREEN if accent else PAPER)
@@ -92,6 +92,7 @@ func badge(x,y,side):
 
 func change(page):
 	if page=="Settings" and state in ["Title","Treehouse"]: main.previous=state
+	if page=="Contracts" and state=="Treehouse": rotating=false
 	for key in scrolls: offsets[state+key]=scrolls[key].scroll_vertical
 	scrolls={}
 	if page!=state: feedback=""
@@ -115,36 +116,21 @@ func refresh():
 	var bg=TextureRect.new()
 	var tex=GradientTexture2D.new()
 	tex.gradient=Gradient.new()
-	tex.gradient.colors=PackedColorArray([Color("091917ff"),Color("091917eb"),Color("09191700")])
+	tex.gradient.colors=PackedColorArray([Color("0a3654ff"),Color("0a3654eb"),Color("0a365400")])
 	tex.gradient.offsets=PackedFloat32Array([0,.24,.76])
 	bg.texture=tex
 	bg.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	bg.mouse_filter=MOUSE_FILTER_IGNORE
+	bg.visible=state not in ["Title","Treehouse"]
 	place(bg,-frame.position.x,-frame.position.y,size.x,size.y)
 	if state=="Splash":
-		panel(-frame.position.x,-frame.position.y,size.x,size.y,Color("10221e"))
+		panel(-frame.position.x,-frame.position.y,size.x,size.y,Color("12527c"))
 		badge(590,235,100)
 		label("B R E A K G O D    S T U D I O S",340,369,600,26,GOLD,heavy,1)
 	elif state=="Title":
-		badge(76,77,47)
-		label("B R E A K G O D    /    S T U D I O S",133,93,400,14,GOLD,heavy)
-		label("OPERATION",75,177,560,68,PAPER,title_font)
-		label("ACORN",68,232,600,129,GOLD,title_font)
-		label("O A K W O O D     •     O F F L I N E    P v E",80,418,530,15,PAPER,heavy)
-		button("ENTER TREEHOUSE     ›",80,505,318,change.bind("Treehouse"),true,60)
-		button("Settings",80,579,153,change.bind("Settings"))
-		if OS.has_feature("web"): button("Play now",245,579,153,change.bind("Deploy"))
-		else: button("Quit",245,579,153,main.quit_game)
+		start_page()
 	elif state=="Treehouse":
-		badge(59,53,54)
-		label("T R E E H O U S E    /    0"+str(profile.data.pouch-1),127,55,450,15,GOLD,heavy)
-		label(profile.data.species+"  •  "+str(profile.data.xp)+" XP    /    "+str(profile.data.coins)+" acorns",126,80,420,18,PAPER,heavy)
-		label("HEADQUARTERS",58,126,557,43,PAPER,title_font)
-		var pages=["Deploy","Storage","Trading post","Operators","Skills","Contracts","Construction","Settings","Title"]
-		var names=["PREPARE RAID     ›","Storage  /  Loadout","Trading post","Select operator","Skill tree    +"+str(profile.points()),"Mission board","Expand treehouse","Settings","Main menu"]
-		for i in pages.size():
-			var b=button(names[i],61,201+i*51,327,change.bind(pages[i]),i==0,43)
-			b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		lobby()
 	else:
 		panel(50,36,1180,648)
 		badge(80,63,44)
@@ -152,6 +138,7 @@ func refresh():
 		label("%d XP     /     %d ACORNS"%[profile.data.xp,profile.data.coins],806,72,382,17,GOLD,heavy,2)
 		panel(80,122,1116,2,GOLD.darkened(.58))
 		match state:
+			"How to play": guide()
 			"Deploy": deployment()
 			"Storage","Pack","Trading post": inventory()
 			"Operators": operators()
@@ -164,21 +151,143 @@ func refresh():
 		label(feedback,244,617,630,16,GOLD,heavy)
 	if profile.save_error: label("Save failed   •   Check disk space",835,14,385,16,Color("ff825f"),heavy,2)
 	if first and not Input.get_connected_joypads().is_empty(): first.grab_focus()
-	frame.modulate.a=.64
+	frame.modulate.a=.88
 	frame.create_tween().tween_property(frame,"modulate:a",1.0,.14)
 
+func display_text(line,x,y,w,px,color):
+	for i in 2:
+		var l=label(line,x,y+8*(1-i),w,px,color if i else Color("134060"),title_font,1)
+		l.add_theme_color_override("font_outline_color",Color("102f51"))
+		l.add_theme_constant_override("outline_size",14 if i==0 else 10)
+
+func big_button(line,x,y,w,h,callback,primary=false):
+	var btn=button(line,x,y,w,callback,primary,h)
+	btn.add_theme_font_size_override("font_size",32 if primary else 22)
+	for key in ["normal","hover","pressed","focus"]:
+		var face=btn.get_theme_stylebox(key)
+		face.set_corner_radius_all(22)
+		face.set_border_width_all(4)
+		if key=="focus": continue
+		face.shadow_color=Color("103354")
+		face.shadow_size=2
+		face.shadow_offset=Vector2(0,3 if key=="pressed" else 7)
+		face.border_width_bottom=7
+		face.border_color=Color("e78b14" if primary else "103354")
+	return btn
+
+func start_page():
+	badge(221,40,46)
+	var studio=label("BREAKGOD  STUDIOS",278,48,318,19,GREEN,heavy)
+	studio.add_theme_constant_override("outline_size",4)
+	studio.add_theme_color_override("font_outline_color",PAPER)
+	display_text("OPERATION",47,92,572,66,PAPER)
+	display_text("ACORN",42,145,582,137,GOLD)
+	var kit="Free starter kit" if profile.data.kit.is_empty() else "Review your packed gear"
+	var text=label("Solo raid    •    30 min    •    "+kit,52,350,564,20,GREEN,heavy,1)
+	text.add_theme_constant_override("outline_size",6)
+	text.add_theme_color_override("font_outline_color",PAPER)
+	big_button("PLAY OAKWOOD    ›",93,411,480,87,play_from_title,true)
+	big_button("Treehouse",93,524,233,68,change.bind("Treehouse"))
+	big_button("How to play",340,524,233,68,change.bind("How to play"))
+	big_button("Settings",1054+frame.position.x,34,175,59,change.bind("Settings"))
+	if not OS.has_feature("web") and not main.controls.mobile:
+		big_button("Quit",1105+frame.position.x,610,124,59,main.quit_game)
+	if feedback: label(feedback,63,625,551,18,PAPER,heavy,1)
+
+func play_from_title():
+	if profile.data.kit.is_empty(): main.deploy()
+	else: change("Deploy")
+
+func guide():
+	var touch=main.controls.mobile
+	var rows=[
+		["Move & look","Push the left stick and swipe with your right thumb." if touch else "Move with WASD and turn with the mouse."],
+		["Collect supplies","Open the first crate with Use. Tap your weapon to switch." if touch else "Press E at the first crate. Press V to switch weapons."],
+		["Fight & climb","Drag Fire to shoot. Hold Jump while pushing into a tree." if touch else "Right click to aim, left click to fire. Hold W and Space against a tree."],
+		["Keep valuables","Tap Bag and move rare items into your secure pouch." if touch else "Press Tab and move rare items into your secure pouch."],
+		["Escape","Follow the mint diamond. Call the bird and stay in the ring for 30 seconds."]]
+	for i in rows.size():
+		var y=151+i*85
+		label(str(i+1)+"   "+rows[i][0],86,y,302,23,GOLD,heavy)
+		label(rows[i][1],393,y+3,787,19,PAPER)
+	button("Play Oakwood    ›",897,606,292,play_from_title,true)
+
+func lobby():
+	# Live character between the kit and the next objective.
+	var d=profile.data
+	var gun=main.primary()
+	var ammo=Catalog.GUNS[gun].ammo
+	var rounds=d.kit.get(ammo,30 if gun=="Sling" else 0)
+	var ready=big_button("PREPARE RAID    ›",871,566,357,86,change.bind("Deploy"),true)
+	ready.add_theme_font_size_override("font_size",27)
+	panel(48,33,1184,82)
+	badge(64,47,54)
+	label("TREEHOUSE",130,53,217,25,GOLD,title_font)
+	for i in 4:
+		var key=["Storage","Trading post","Contracts","Construction"][i]
+		button(["Loadout","Traders","Missions","Upgrades"][i],331+146*i,46,137,change.bind(key),false,55).add_theme_font_size_override("font_size",19)
+	label("%d acorns"%d.coins,921,57,155,19,GOLD,heavy,1)
+	button("Settings",1084,46,133,change.bind("Settings"),false,55)
+	panel(53,151,334,164)
+	label(d.species+" squirrel",76,167,290,26,PAPER,heavy)
+	label("%d XP    •    %d escapes"%[d.xp,d.stats.escapes],77,210,290,18,FAINT)
+	button("Species",74,251,138,change.bind("Operators"),false,47)
+	button("Skills   +%d"%profile.points(),224,251,143,change.bind("Skills"),false,47)
+	panel(53,339,334,221)
+	label("YOUR LOADOUT",76,356,285,18,GOLD,heavy)
+	label(Catalog.title(gun),76,391,298,17 if Catalog.title(gun).length()>21 else 21,PAPER,heavy)
+	label("%d %s   •   %d pouch slots"%[rounds,ammo.to_lower(),d.pouch],76,431,299,17,FAINT if rounds else Color("ff9465"))
+	button("Edit gear    ›",74,481,292,change.bind("Storage"),false,57)
+	button("‹   Main menu",53,596,187,change.bind("Title"),false,55)
+	var inspect=place(Control.new(),395,135,463,515)
+	inspect.mouse_default_cursor_shape=Control.CURSOR_DRAG
+	inspect.gui_input.connect(rotate_operator)
+	label("Drag to rotate",488,653,305,17,PAPER,heavy,1).add_theme_constant_override("outline_size",6)
+	for job in Catalog.CONTRACTS:
+		if job in d.claimed: continue
+		var c=Catalog.CONTRACTS[job]
+		var count=min(d.stats[c[0]],c[1])
+		panel(872,151,355,177)
+		label(job,895,166,300,23,GOLD,heavy)
+		var task={"kills":"Defeat enemies","escapes":"Extract safely","explored":"Discover locations","night":"Survive nightfall","queens":"Defeat the Queen"}
+		label("%s     %d / %d"%[task[c[0]],count,c[1]],895,205,317,18,PAPER)
+		button("Reward ready    ›" if count==c[1] else "View missions    ›",893,251,313,open_missions,count==c[1],57)
+		break
+	panel(872,386,355,159)
+	label("OAKWOOD",896,398,300,34,GOLD,title_font)
+	label("Solo PvE    •    30 minutes",896,457,314,19,PAPER,heavy)
+	label("Free starter kit" if d.kit.is_empty() else "%d packed stacks at risk"%d.kit.size(),896,497,313,18,FAINT)
+
+func open_missions():
+	rotating=false
+	change("Contracts")
+
+func rotate_operator(event):
+	if event is InputEventMouse and event.device==InputEvent.DEVICE_ID_EMULATION: return
+	if event is InputEventScreenDrag or (event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT):
+		main.portrait.rotation.y+=event.relative.x*.011
+
 func deployment():
-	label("01     /     OAKWOOD",83,155,600,38,GOLD,heavy)
-	label("Solo PvE     •     30 minutes     •     Rivals active",85,219,690,21)
-	label("Loot the field cases. Follow the green diamond to a beacon.",85,286,680,18)
-	label("Call your bird and hold the ring when the timer reaches zero.",85,323,680,18)
-	label("Dusk at 24:00 elapsed    /    Queen at 25:00    /    Night at 27:00",85,380,700,17,FAINT)
-	label("Free kit    •    Slingshot, 30 pebbles, small pack and dressing",85,447,680,17,GOLD)
-	label("Packed    •    "+str(profile.data.kit.size())+" stacks     /     Pouch    "+str(profile.data.pouch)+" slots",85,487,600)
-	panel(805,163,370,330,Color("203530"))
-	label("F U T U R E   O P E R A T I O N S",831,188,350,16,FAINT,heavy)
-	for i in 4: label(["The Back Garden","The Allotments","The Forgotten Park","The Scrapyard"][i],831,240+46*i,335,21,PAPER)
-	label("Unavailable in this build",831,437,335,16,FAINT)
+	var d=profile.data
+	label("OAKWOOD",83,146,600,39,GOLD,title_font)
+	label("Solo PvE    •    30 minutes    •    3 rival squirrels",85,211,686,21,PAPER,heavy)
+	label("Find the gold crates. Follow the mint diamond to a beacon.",85,283,680,19)
+	label("Call a bird and defend the ring for 30 seconds.",85,323,680,19)
+	label("Dusk at 24 min    •    Ant Queen at 25 min    •    Dark at 27 min",85,381,700,18,FAINT)
+	label("Free kit every raid",85,450,680,23,GOLD,heavy)
+	label("Slingshot, 30 pebbles, a small pack and a dressing.",85,494,680,18)
+	panel(769,157,422,395,Color("164e72"))
+	label("Gear at risk",794,175,369,24,GOLD,heavy)
+	label("%.1f / %d kg     •     %d pouch slots"%[Catalog.mass(d.kit),profile.capacity(d.kit),d.pouch],794,220,372,18,PAPER)
+	if d.kit.is_empty():
+		label("Free kit only",795,295,372,22,PAPER,heavy)
+		label("Your storage stays safe.",795,341,372,18,FAINT)
+	else:
+		var stack=list_box("risk",792,268,376,257)
+		for id in d.kit:
+			var item=label("%s   ×%d"%[Catalog.title(id),d.kit[id]],0,0,349,18,Catalog.color(id),heavy)
+			item.reparent(stack,false)
+			item.custom_minimum_size.y=35
 	button("Edit loadout",700,604,206,change.bind("Storage"))
 	button("DEPLOY    ›",921,604,272,main.deploy,true)
 
@@ -452,7 +561,8 @@ func option(key,direction):
 func pause_menu():
 	button("Resume",82,168,298,main.back,true)
 	button("Settings",82,232,298,change.bind("Settings"))
-	button("Abandon raid",82,296,298,confirm_loss)
+	button("Edit touch layout",82,296,298,change.bind("Layout"))
+	button("Abandon raid",82,372,298,confirm_loss)
 	label("FIELD MANUAL",475,160,450,25,GOLD,heavy)
 	if main.controls.mobile:
 		var tips=[
@@ -471,7 +581,7 @@ func pause_menu():
 		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dodge","Space   Jump   /   Face a trunk and hold forward + jump to climb","Jump again to leap off   •   Crouch to drop","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons      V   Cycle      F   Strike      G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Keep valuables in your pouch. Everything else is at risk.","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
-	button("Confirm loss of pack",82,360,298,main.abandon,true)
+	button("Confirm loss of pack",82,436,298,main.abandon,true)
 
 func results():
 	var report=profile.report

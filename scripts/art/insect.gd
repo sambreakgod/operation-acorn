@@ -12,9 +12,9 @@ func build(kind,tint):
 	var flying=kind in ["Mosquito","Dragonfly"]
 	var spider=kind=="Spider"
 	var beetle=kind in ["Stag","Ladybird"]
-	var dark="221c29"
-	var dark_red="592736"
-	var gold="ec9938"
+	var dark="201735"
+	var dark_red="642344"
+	var gold="ffca28"
 	var abdomen=Vector3(.325,.292,.38) if not beetle else Vector3(.44,.433,.55)
 	if flying: abdomen=Vector3(.138,.139,.55)
 	m.oval(Vector3(0,.33,.29),abdomen,tint,12,7)
@@ -35,8 +35,9 @@ func build(kind,tint):
 		m.beam(Vector3(0,.34,-.5),Vector3(0,.18,-.95),.045,.005,dark)
 	for side in [-1,1]:
 		var eye=Vector3(side*.13,.41,-.524)
-		m.oval(eye,Vector3.ONE*(.135 if flying else .085),dark)
+		m.oval(eye,Vector3.ONE*(.142 if flying else .103),dark)
 		m.oval(eye+Vector3.FORWARD*.046,Vector3(.055,.049,.056),"ffb122")
+		m.oval(eye+Vector3(.026,.044,-.091),Vector3.ONE*.026,"fffcdc",6,4)
 		m.beam(eye,Vector3(side*.29,.76,-.49),.024,.008,dark)
 		var fang=Vector3(.181*side,.32,-.49)
 		var tip=Vector3(.227*side,.3,-.686)
@@ -47,7 +48,7 @@ func build(kind,tint):
 			var w=Carve.new()
 			for i in 2:
 				var end=Vector3(.96*side,.06,.52*i-.22)
-				w.oval(end*.55,Vector3(.49,.032,.135),"afd9c9",8,4)
+				w.oval(end*.55,Vector3(.49,.032,.135),"9af5ff",8,4)
 				w.beam(Vector3.ZERO,end,.036,.01,dark_red)
 			wings.append(w.attach(self,Vector3(side*.06,.469,.053)))
 		for j in (4 if spider else 3):

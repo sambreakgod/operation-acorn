@@ -1,21 +1,23 @@
 class_name Visor
 extends Control
 
-const INK=Color("101f1ded")
-const CREAM=Color("fff5db")
-const GOLD=Color("ffca61")
-const MINT=Color("7ef3c2")
-const RED=Color("ff795d")
+const INK=Color("103354ed")
+const CREAM=Color("fffbe6")
+const GOLD=Color("ffd535")
+const MINT=Color("52ffcf")
+const RED=Color("ff6457")
 const FONT_SIZE=16
 var raid
 var controls
 var font
 var mapping=false
+var layout=preload("res://scripts/ui/touch_layout.gd").new()
 var inset=Vector2.ZERO
 
 func _ready():
 	mouse_filter=MOUSE_FILTER_IGNORE
 	font=ThemeDB.fallback_font
+	layout.restore()
 
 func text_at(pos,line,col=CREAM,px=FONT_SIZE,center=false):
 	if center: pos.x-=font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5
@@ -27,11 +29,22 @@ func plate(pos,dimensions,tint=INK):
 	draw_rect(Rect2(pos,dimensions),Color("f8eab923"),false,1)
 
 func bar(p,width,progress,color):
-	draw_rect(Rect2(p,Vector2(width,7)),Color("46544b"))
+	draw_rect(Rect2(p,Vector2(width,7)),Color("296687"))
 	draw_rect(Rect2(p,Vector2(width*clampf(progress,0,1),7)),color)
 
 func _draw():
 	if not is_instance_valid(raid) or raid.outcome!="": return
+	if layout.editing:
+		draw_rect(Rect2(Vector2.ZERO,size),Color("081916c7"))
+		touch_layout()
+		var center=size.x*.5
+		for i in 3:
+			var x=center+(i-1)*150
+			plate(Vector2(x-71,inset.y+9),Vector2(142,69))
+			text_at(Vector2(x,inset.y+50),["Cancel","Reset","Save"][i],MINT if i==2 else CREAM,22,true)
+		text_at(Vector2(center,size.y-52),layout.warning if layout.warning else "Drag a button or the stick",GOLD,20,true)
+		draw_arc(size*.5,40,0,TAU,36,CREAM,2)
+		return
 	if mapping:
 		draw_map()
 		return
@@ -48,10 +61,11 @@ func _draw():
 		draw_rect(Rect2(Vector2.ZERO,size),Color(.88,.13,.08,a))
 		if player.pain>0:
 			draw_arc(mid,112,player.direction-1.38,player.direction-1.79,14,RED,7)
-	plate(Vector2(left,top),Vector2(230,67))
-	draw_rect(Rect2(left,top,4,67),GOLD)
-	text_at(Vector2(left+18,top+25),raid.location.to_upper(),GOLD,16)
-	text_at(Vector2(left+18,top+51),"OAKWOOD   /   SECTOR  01",CREAM,13)
+	if clock.beacon==-1:
+		plate(Vector2(left,top),Vector2(230,67))
+		draw_rect(Rect2(left,top,4,67),GOLD)
+		text_at(Vector2(left+18,top+25),raid.location.to_upper(),GOLD,16)
+		text_at(Vector2(left+18,top+51),"OAKWOOD   /   SECTOR  01",CREAM,13)
 	plate(Vector2(right-193,top),Vector2(193,51))
 	text_at(Vector2(right-178,top+32),clock.phase(),GOLD,14)
 	text_at(Vector2(right-90,top+34),RaidClock.stamp(ceil(1800-clock.elapsed)),CREAM,25)
@@ -77,15 +91,18 @@ func _draw():
 	text_at(Vector2(px,top+49),"◆ "+Oakwood.CALLSIGNS[index]+"  %dm"%offset.length(),MINT,16,true)
 	if clock.beacon!=-1:
 		var secs=clock.arrival-clock.elapsed
-		var bx=left+184
-		plate(Vector2(left,top+77),Vector2(368,49))
-		text_at(Vector2(bx,top+103),("Hold the ring" if offset.length()<=4 else "Return to the ring")+"    /    %02d s"%ceil(secs),MINT,19,true)
-		bar(Vector2(bx-174,top+113),348,1-secs/30,MINT)
+		var bx=left+148
+		plate(Vector2(left,top),Vector2(296,67))
+		text_at(Vector2(bx,top+30),("Hold the ring" if offset.length()<=4 else "Return to the ring")+"    /    %02d s"%ceil(secs),MINT,19,true)
+		bar(Vector2(bx-132,top+47),264,1-secs/30,MINT)
 	if is_instance_valid(raid.queen) and not raid.queen.dead:
 		text_at(Vector2(x,top+142),"THE ANT QUEEN",RED,18,true)
 		bar(Vector2(x-160,top+151),320,raid.queen.hp/raid.queen.cfg[0],RED)
 	if raid.toast_time>0:
-		text_at(Vector2(x,base-114),raid.toast,GOLD,17,true)
+		var y=base-25 if controls.mobile else base-114
+		var width=font.get_string_size(raid.toast,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+32
+		plate(Vector2(x-width*.5,y-25),Vector2(width,36))
+		text_at(Vector2(x,y),raid.toast,GOLD,17,true)
 	if raid.prompt!="":
 		plate(Vector2(x-162,mid.y+86),Vector2(324,44))
 		text_at(Vector2(x,mid.y+114),("USE" if controls.mobile else "[ E ]")+"   "+raid.prompt,GOLD,17,true)
@@ -95,6 +112,11 @@ func _draw():
 		draw_line(mid+v*radius,mid+v*(radius+7),Color("452f20"),4)
 		draw_line(mid+v*radius,mid+v*(radius+7),RED if player.hit>0 else CREAM,2)
 	draw_circle(mid,1.85,GOLD)
+	if raid.damage_time>0 and not player.camera.is_position_behind(raid.damage_point):
+		var hit_pos=player.camera.unproject_position(raid.damage_point)
+		hit_pos+=Vector2(27,-19-(.54-raid.damage_time)*65)
+		var tint=GOLD if raid.critical else CREAM
+		text_at(hit_pos,("◆ " if raid.critical else "")+str(raid.damage_sum),tint,23,true)
 	if player.busy>0: text_at(mid+Vector2(0,44),player.activity.to_upper()+"   %.1f"%player.busy,GOLD,16,true)
 	plate(Vector2(left,base-89),Vector2(288,89))
 	text_at(Vector2(left+15,base-59),"+  %d"%ceil(player.hp),CREAM,22)
@@ -122,25 +144,18 @@ func _draw():
 func touch_layout():
 	var w=size.x-inset.x
 	var h=size.y-inset.y
-	var left=inset.x
-	var top=inset.y
 	var pad=controls
-	pad.rest=Vector2(left+205,h-253)
+	layout.arrange(size,inset)
+	pad.rest=layout.positions.stick
 	pad.weapon_panel=Rect2(w-314,h-113,284,89)
 	pad.use_panel=Rect2()
-	# Leave the middle of the right half clear for camera swipes.
-	pad.buttons={
-		"fire":Vector2(w-178,h-292),"aim":Vector2(w-328,h-278),
-		"jump":Vector2(w-76,h-174),"dodge":Vector2(w-186,h-167),
-		"crouch":Vector2(w-298,h-165),"reload":Vector2(w-71,h-390),
-		"strike":Vector2(w-212,h-433),"heal":Vector2(left+81,h-430),
-		"pause":Vector2(w-68,top+141),"map":Vector2(w-174,top+141),
-		"bag":Vector2(w-280,top+141),"shoulder":Vector2(left+80,top+146)}
-	pad.radii={"fire":76,"aim":58,"jump":55,"reload":51,"use":56}
-	if raid.profile.bag.has("Decoy"): pad.buttons.gadget=Vector2(left+203,h-430)
-	if raid.prompt!="":
-		pad.buttons.use=Vector2(w-355,h-415)
-		pad.use_panel=Rect2(size*.5+Vector2(-162,86),Vector2(324,44))
+	pad.buttons=layout.positions.duplicate()
+	pad.buttons.erase("stick")
+	pad.radii=layout.radii.duplicate()
+	if not layout.editing:
+		if not raid.profile.bag.has("Decoy"): pad.buttons.erase("gadget")
+		if raid.prompt=="": pad.buttons.erase("use")
+		else: pad.use_panel=Rect2(size*.5+Vector2(-162,86),Vector2(324,44))
 	var labels={"crouch":"STAND" if pad.crouching else "DUCK","shoulder":"SWAP",
 		"aim":"EXIT" if pad.aiming else "AIM","strike":"HIT","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
@@ -150,8 +165,8 @@ func touch_layout():
 		pad.radii[key]=radius+4
 		var active=key in pad.fingers.values() or (key=="aim" and pad.aiming) or (key=="crouch" and pad.crouching)
 		var accent=GOLD if key in ["fire","use"] else CREAM
-		if active: accent=MINT
-		draw_circle(pos,radius,Color("125e4fe8") if active else Color("10201dcc"))
+		if active or layout.drag==key: accent=MINT
+		draw_circle(pos,radius,Color("037e9ee8") if active else Color("103354bc"))
 		draw_arc(pos,radius,0,TAU,48,accent,4 if active or key=="fire" else 2,true)
 		if key=="fire":
 			draw_arc(pos,32,0,TAU,36,accent,3,true)
@@ -163,25 +178,25 @@ func touch_layout():
 			text_at(pos+Vector2(0,7),labels.get(key,key.to_upper()),accent,19 if key!="reload" else 17,true)
 	var p=pad.origin if pad.fingers.values().has("move") else pad.rest
 	var sprint=pad.sprinting and not pad.aiming and not pad.crouching
-	draw_circle(p,94,Color("10201d80"))
-	draw_arc(p,94,0,TAU,60,Color("fff5db99"),3,true)
+	draw_circle(p,94,Color("113a648e"))
+	draw_arc(p,94,0,TAU,60,Color("fffbe699"),3,true)
 	for i in 2:
 		var tip=p-Vector2(0,101+i*14)
 		draw_polyline(PackedVector2Array([tip+Vector2(-15,10),tip,tip+Vector2(15,10)]),MINT if sprint else CREAM,4,true)
-	draw_circle(p+pad.stick*64,36,MINT if sprint else Color("fff5dbcc"))
-	text_at(Vector2(w-78,h-83),"NEXT",GOLD,14,true)
+	draw_circle(p+pad.stick*64,36,MINT if sprint else Color("fffbe6cc"))
+	if not layout.editing: text_at(Vector2(w-78,h-83),"NEXT",GOLD,14,true)
 
 func draw_map():
-	draw_rect(Rect2(Vector2.ZERO,size),Color("0b1e1bef"))
+	draw_rect(Rect2(Vector2.ZERO,size),Color("0c4265f9"))
 	var center=size*.5
-	var scale_map=(size.y-116)/160
-	for i in range(-4,5):
+	var scale_map=(size.y-116)/200
+	for i in range(-5,6):
 		var a=i*20*scale_map
-		var b=80*scale_map
-		draw_line(center+Vector2(a,-b),center+Vector2(a,b),Color("c5d38a2b"))
-		draw_line(center+Vector2(-b,a),center+Vector2(b,a),Color("c5d38a2b"))
+		var b=100*scale_map
+		draw_line(center+Vector2(a,-b),center+Vector2(a,b),Color("a9e6fb37"))
+		draw_line(center+Vector2(-b,a),center+Vector2(b,a),Color("a9e6fb37"))
 	for entry in raid.forest.trees:
-		draw_circle(center+entry[0]*scale_map,entry[1]*scale_map,Color("b9bb6542"))
+		draw_circle(center+entry[0]*scale_map,entry[1]*scale_map,Color("78ce7c6b"))
 	for name_ in Oakwood.PLACES:
 		var p=center+Oakwood.PLACES[name_]*scale_map
 		draw_circle(p,8,GOLD)

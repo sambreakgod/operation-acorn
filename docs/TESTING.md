@@ -26,7 +26,7 @@ Add `--touch` after `--test-profile` to inspect the touch layout. Frames are sav
 | Check | Observed |
 |---|---|
 | Import and startup | Godot 4.7.2 standard on Linux, clean import and headless launch |
-| Rules and integration | 88 checks passed. Includes weight, transfers, issued items, trade, negative amounts, claim guards, daily rollover, construction, settlement, save reload and invalid-primary recovery. |
+| Rules and integration | 109 checks passed. Includes start page and lobby button navigation, character rotation, packed weapon preview, loadout review, quick play, initial wildlife density, patrol and night wave limits, weight, transfers, issued items, trade, negative amounts, claim guards, daily rollover, construction, settlement, save reload and invalid-primary recovery. |
 | Playable scene | Boot and menu callbacks, physics movement, camera deltas, climb and leap, Great Oak automatic landing, inventory, firing all eleven weapons, shotgun reload, enemy detection, bite, projectile kill, treatment and Queen reward. |
 | Extraction and repeat play | Normal-speed 30-second pickup with a scripted defender, results, second-raid death with pouch recovery and third-raid timeout. Accelerated run reached 1,800 seconds, with health replenished by the harness. Deadline ties and missed pickups also checked directly. |
 | Travel | With actors removed, movement crossed the hollow log, both tunnel axes and the elevated east branch. Interaction was available at all three beacons. |
@@ -53,3 +53,9 @@ godot --headless --fixed-fps 60 -s tests/two_thumbs.gd -- --test-profile build/t
 ```
 
 The Node harness drives the production pointer adapter with a mock canvas. Godot replays its batches during a raid. Both finger orders must produce locomotion plus horizontal and vertical camera motion, independent release and cleanup after lost capture. On a phone, also check dragging from the right across buttons, moving while holding Fire, opening and closing the map, and switching apps mid-gesture.
+
+## Oakwood expansion
+
+Run `godot --headless -s tests/touch_layout.gd` after import. Seven checks cover finger ownership, overlap rejection, dragging, saving, reloading, anchoring and resetting. This harness uses its own throwaway configuration file. Also repeat the two-thumb recording above. Test the editor in the browser on devices with a notch, then relaunch the game and check the saved positions.
+
+The 900 × 410 touch render on Mesa llvmpipe with shadows off measured 589 draws and 313,805 primitives at spawn before the actor and tree detail changes. The same view after those changes measured 405 draws and 224,165 primitives. Random dressing and actor motion affect the counts. These are single-frame observations within this development pass. The render harness also captures the layout editor and Signal Ridge.

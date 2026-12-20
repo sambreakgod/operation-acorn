@@ -16,6 +16,12 @@ var pool=[]
 var spark_mesh
 var explored=[]
 var location="South approach"
+var last_victim
+var damage_sum=0
+var damage_time=0.0
+var damage_point=Vector3.ZERO
+var critical=false
+var flash
 var toast=""
 var toast_time=0.0
 var prompt=""
@@ -24,19 +30,26 @@ var exit_index=-1
 var ending=0.0
 var outcome=""
 var fast=false
-var reinforcement=150.0
+# Total active AI, including the three rival scouts. Keep room for the Queen.
+const PATROL_LIMIT=19
+const NIGHT_LIMIT=23
+const AI_LIMIT=25
+const PATROL_INTERVAL=240.0
+var reinforcement=PATROL_INTERVAL
 
 func start(save_data,audio):
 	profile=save_data
 	sound=audio
 	add_child(forest)
 	forest.setup(false)
+	flash=forest.glow(Vector3.ZERO,"ffae47",4.3)
+	flash.light_energy=0
 	if "Armoury" in profile.data.rooms:
 		for entry in forest.caches:
 			for ammo in ["Seeds","Arrows","Cones","Pebbles","Cells"]:
 				if entry.items.has(ammo): entry.items[ammo]+=int(ceil(entry.items[ammo]*.25))
 	forest.light.shadow_enabled=profile.data.options.Shadows==1
-	for clump in forest.lod: clump.visibility_range_end=34 if forest.light.shadow_enabled else 23
+	forest.detail(forest.light.shadow_enabled)
 	add_child(player)
 	player.position=Oakwood.at(Oakwood.SPAWNS[0])+Vector3.UP*.35
 	player.init(self,profile)
@@ -49,13 +62,11 @@ func start(save_data,audio):
 	spark_mesh.surface_set_material(0,mat)
 	for i in range(1,4): spawn("Rival",Oakwood.at(Oakwood.SPAWNS[i])+Vector3.UP)
 	for group in [
-		["Ant",0,51],["Ant",4,49],["Ladybird",-14,43],["Spider",-22,48],
-		["Mosquito",-17,51],["Stag",-37,17],["Ant",-43,20],["Ant",-12,4],
-		["Ladybird",8,9],["Stag",40,-16],["Spider",37,-25],["Spider",11,30],
-		["Dragonfly",40,19],["Dragonfly",38,30],["Mosquito",32,25],["Ant",2,-47],
-		["Ladybird",19,-33],["Ant",22,44],["Stag",-4,-25],["Ant",21,38]]:
+		["Spider",-72,71],["Stag",76,-64],["Ant",4,49],["Spider",-22,48],
+		["Stag",-37,17],["Ladybird",8,9],["Spider",37,-25],["Ant",2,-47],
+		["Dragonfly",40,19],["Mosquito",32,25],["Ladybird",19,-33]]:
 		spawn(group[0],Oakwood.at(Vector2(group[1],group[2]))+Vector3.UP*.44)
-	for i in range(-3,4):
+	for i in range(-1,2):
 		spawn("Ant",Vector3(-38+i*2,-4.69,-30))
 	message("Supply crate ahead   /   E to loot   •   M for map")
 
@@ -92,14 +103,18 @@ func melee():
 			damage(unit,86 if player.species=="Fox" else 43,player.position,true)
 			return
 
-func correct_aim(point,strength):
+func correct_aim(point,strength,speed):
+	if strength<=0: return point
 	var camera=player.camera
-	var best=.075*strength/100
+	var best=.103*strength/100
 	for unit in enemies:
 		if not is_instance_valid(unit) or unit.dead: continue
-		var angle=(-camera.global_basis.z).angle_to(unit.center()-camera.global_position)
+		var delta=unit.center()-camera.global_position
+		if delta.length_squared()>48*48: continue
+		var angle=(-camera.global_basis.z).angle_to(delta)
 		if angle<best and not blocked(camera.global_position,unit.center()):
-			point=unit.center()
+			var lead=unit.velocity*minf(delta.length()/speed,.27)*strength*.01
+			point=unit.center()+Vector3(lead.x,0,lead.z)
 			best=angle
 	return point
 
@@ -132,6 +147,10 @@ func burst(point):
 
 func volley(unit,origin,point,w,spread):
 	var dir=(point-origin).normalized()
+	if unit==player:
+		flash.position=origin+dir*.72
+		flash.light_color=Color("6cfafa" if w.ammo=="Cells" else "ffb054")
+		flash.light_energy=.6 if w.ammo in ["Pebbles","Arrows"] else 4.1
 	burst(origin+dir*.54)
 	for i in w.pellets:
 		var jitter=Vector3(randfn(0,spread*.52),randfn(0,spread*.52),randfn(0,spread*.52))
@@ -153,7 +172,7 @@ func projectiles(dt):
 			elif target is Enemy and not target.dead:
 				var headshot=impact.position.y-target.position.y>target.mid*1.42
 				var amount=bullet.power*(1.72 if headshot else 1.0)*clamp(1.15-bullet.distance*.008,.51,1)
-				damage(target,amount,bullet.start,bullet.friendly)
+				damage(target,amount,bullet.start,bullet.friendly,headshot)
 			burst(impact.position)
 			if bullet.blast>0:
 				splash(bullet,impact.position+impact.normal*.08,target)
@@ -171,11 +190,20 @@ func splash(bullet,point,direct):
 		if dist<=bullet.blast and not blocked(point,unit.center()):
 			damage(unit,bullet.power*(1.0-.7*dist/bullet.blast),bullet.start,bullet.friendly)
 
-func damage(target,amount,from,friendly):
+func damage(target,amount,from,friendly,headshot=false):
 	target.hurt(amount,from)
 	if friendly:
+		if damage_time<.26 or target!=last_victim:
+			damage_sum=0
+			critical=false
+		last_victim=target
+		damage_sum+=roundi(amount)
+		damage_time=.54
+		damage_point=target.center()+Vector3.UP*target.mid
+		critical=critical or headshot
+		if player.hit<.13 or target.dead:
+			sound.play("confirm" if target.dead else "hit",.65)
 		player.hit=.16
-		sound.play("hit",.62)
 		if target.dead:
 			profile.progress("kills",20)
 			if target.boss: profile.progress("queens",180)
@@ -204,8 +232,8 @@ func interact():
 	elif exit_index!=-1 and clock.call_bird(exit_index):
 		var p=forest.beacons[exit_index].position
 		noise(p,38)
-		for i in [-1,1]:
-			var flank=Oakwood.flat(p)+Vector2(8*i,-12)
+		if enemies.size()<AI_LIMIT and not enemies.any(func(unit): return not unit.dead and unit.position.distance_to(p)<18):
+			var flank=Oakwood.flat(p)+Vector2(8,-12)
 			spawn("Ant",Oakwood.at(flank)+Vector3.UP*.46).investigate(p)
 		bird=preload("res://scenes/bird.tscn").instantiate()
 		add_child(bird)
@@ -244,15 +272,24 @@ func milestones(before):
 		message("The Ant Queen has emerged   /   North")
 		sound.play("boss")
 	if before<1620 and clock.elapsed>=1620:
-		for p in Oakwood.PLACES.values(): spawn("Mosquito",Oakwood.at(p)+Vector3.UP)
+		reinforce("Mosquito",3,NIGHT_LIMIT)
 	if before<1740 and clock.elapsed>=1740:
 		message("Final minute  •  Call a bird before 00:30")
 		sound.play("call")
 	if clock.elapsed>=reinforcement:
-		reinforcement+=150
-		for p in Oakwood.PLACES.values():
-			if enemies.size()<42 and Oakwood.flat(player.position).distance_to(p)>18:
-				spawn(["Ant","Spider","Ladybird","Mosquito"].pick_random(),Oakwood.at(p)+Vector3.UP*.45)
+		reinforcement=clock.elapsed+PATROL_INTERVAL
+		reinforce("",2,PATROL_LIMIT)
+
+func reinforce(kind,count,limit):
+	var sites=Oakwood.PLACES.values()
+	sites.shuffle()
+	for p in sites:
+		if count<=0 or enemies.size()>=limit: break
+		if Oakwood.flat(player.position).distance_to(p)<=18: continue
+		if enemies.any(func(unit): return Oakwood.flat(unit.position).distance_to(p)<12): continue
+		var id=kind if kind!="" else ["Ant","Spider","Ladybird","Mosquito"].pick_random()
+		spawn(id,Oakwood.at(p)+Vector3.UP*.45)
+		count-=1
 
 func end(reason):
 	if outcome!="": return
@@ -283,6 +320,8 @@ func tick(dt,c):
 		if ending<=0: settled.emit()
 		return
 	toast_time-=dt
+	damage_time-=dt
+	flash.light_energy=move_toward(flash.light_energy,0,dt*46)
 	player.tick(dt,c)
 	enemies=enemies.filter(func(unit): return is_instance_valid(unit) and not unit.dead)
 	rivals=rivals.filter(func(unit): return is_instance_valid(unit) and not unit.dead)

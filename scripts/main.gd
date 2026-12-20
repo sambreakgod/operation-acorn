@@ -6,6 +6,10 @@ var sfx=FieldSound.new()
 var menus=Menus.new()
 var hud=Visor.new()
 var home
+const Glade=preload("res://scripts/ui/glade.gd")
+var scenery=[]
+var backdrop
+var plinth
 var portrait
 var lens
 var raid
@@ -52,6 +56,30 @@ func home_scene():
 	home.setup(true,profile.data.pouch>2)
 	Facilities.build(home,profile.data.rooms)
 	home.light.shadow_enabled=profile.data.options.Shadows==1
+	scenery=home.get_children()
+	var layer=CanvasLayer.new()
+	layer.layer=-1
+	home.add_child(layer)
+	# Cache the static canopy as a single texture until the screen changes.
+	var paper=SubViewport.new()
+	paper.disable_3d=true
+	paper.render_target_update_mode=SubViewport.UPDATE_ONCE
+	layer.add_child(paper)
+	var art=Glade.new()
+	paper.add_child(art)
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop=TextureRect.new()
+	layer.add_child(backdrop)
+	backdrop.texture=paper.get_texture()
+	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	backdrop.resized.connect(func():
+		paper.size=Vector2i(backdrop.size).max(Vector2i(2,2))
+		paper.render_target_update_mode=SubViewport.UPDATE_ONCE
+	)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	plinth=Glade.podium(home)
+	title_scene(false)
 	portrait=preload("res://scenes/squirrel.tscn").instantiate()
 	home.add_child(portrait)
 	portrait.build(profile.data.species,"Rifle")
@@ -65,6 +93,15 @@ func home_scene():
 	lens.current=true
 	sfx.blend(0)
 
+func title_scene(active):
+	backdrop.visible=active
+	plinth.visible=active
+	home.env.background_mode=Environment.BG_CANVAS if active else Environment.BG_COLOR
+	home.env.background_canvas_max_layer=-1
+	home.env.fog_enabled=not active
+	for node in scenery:
+		if node is Node3D and node!=home.light: node.visible=not active
+
 func apply_options():
 	var opts=profile.data.options
 	AudioServer.set_bus_volume_db(0,linear_to_db(opts.Volume*.01))
@@ -72,7 +109,7 @@ func apply_options():
 	get_viewport().scaling_3d_scale=clamp(opts.Resolution*.01,.5,1.0)
 	var world=home if home else raid.forest
 	world.light.shadow_enabled=bool(opts.Shadows)
-	for clump in world.lod: clump.visibility_range_end=34 if opts.Shadows else 23
+	world.detail(opts.Shadows)
 
 func deploy():
 	if loading: return
@@ -99,20 +136,33 @@ func return_home():
 	home_scene()
 	menus.change("Treehouse")
 
+func primary():
+	for id in profile.data.kit:
+		if id in Catalog.GUNS: return id
+	return "Sling"
+
 func mode(page):
+	if home:
+		title_scene(page=="Title")
+		portrait.rotation.y=2.48
+		portrait.equip(primary() if page=="Treehouse" else "Rifle")
 	controls.reset()
 	if controls.web_input: controls.web_input.enable(page=="")
+	if page=="Layout": hud.layout.begin()
+	else:
+		hud.layout.editing=false
+		hud.layout.drag=""
 	show_map=page=="Map"
 	hud.mapping=show_map
 	hud.queue_redraw()
-	hud.visible=page=="" or show_map
+	hud.visible=page=="" or show_map or hud.layout.editing
 	menus.visible=not hud.visible
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if page=="" and not controls.mobile else Input.MOUSE_MODE_VISIBLE
 
 func back():
 	match menus.state:
 		"Title","Results": pass
-		"Splash": menus.change("Title")
+		"Splash","How to play": menus.change("Title")
 		"Pack","Paused","Map": menus.change("")
 		"Settings": menus.change("Paused" if raid else previous)
 		"Treehouse": menus.change("Title")
@@ -130,6 +180,13 @@ func _notification(what):
 		menus.change("Paused")
 
 func _input(event):
+	if hud.layout.editing:
+		var result=hud.layout.handle(event)
+		if event.is_action_pressed("pause") or result=="cancel" or (result=="save" and hud.layout.commit()):
+			menus.change("Paused")
+		hud.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if menus.state!="":
 		var close_map=event.is_action_pressed("map")
 		if event is InputEventScreenTouch: close_map=event.pressed
@@ -177,6 +234,15 @@ func _process(dt):
 		if splash<=0: menus.change("Title")
 	if home:
 		portrait.pose(dt)
-		lens.position.x=sin(time*.33)*.102
-		lens.look_at(Vector3(.27,1.08,1))
+		var title=menus.state=="Title"
+		var lobby=menus.state=="Treehouse"
+		var center=1.34 if lobby else .27
+		lens.position.x=sin(time*.33)*.062+(center if lobby else 0.0)
+		lens.look_at(Vector3(center,1.08,1))
+		if title:
+			# Keep the hero beside the menu on both 4:3 and wide screens.
+			lens.fov=rad_to_deg(2*atan(.364*maxf(1,menus.size.y/720.0)))
+			portrait.head.rotation.y+=.22
+		elif lobby: lens.fov=rad_to_deg(2*atan(.464*maxf(1,menus.size.y/720.0)))
+		else: lens.fov=40
 		hud.queue_redraw()
