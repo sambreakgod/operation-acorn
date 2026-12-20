@@ -246,10 +246,9 @@ func tick(dt):
 			raid.message("Queen shockwave   /   Jump or clear the red ring")
 			raid.sound.play("buzz")
 			return
-		if boss and summon<=0 and raid.enemies.size()<56:
-			summon=6 if hp<570 else 11
-			for s in [-1,1]:
-				raid.spawn("Ant",position+Vector3(s*2,1,0))
+		if boss and summon<=0 and raid.enemies.size()<Raid.AI_LIMIT:
+			summon=10 if hp<570 else 16
+			raid.spawn("Ant",position+Vector3(2,1,0))
 			raid.sound.play("boss")
 		if rival:
 			mode="aim"

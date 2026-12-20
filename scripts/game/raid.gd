@@ -30,7 +30,12 @@ var exit_index=-1
 var ending=0.0
 var outcome=""
 var fast=false
-var reinforcement=150.0
+# Total active AI, including the three rival scouts. Keep room for the Queen.
+const PATROL_LIMIT=19
+const NIGHT_LIMIT=23
+const AI_LIMIT=25
+const PATROL_INTERVAL=240.0
+var reinforcement=PATROL_INTERVAL
 
 func start(save_data,audio):
 	profile=save_data
@@ -57,13 +62,11 @@ func start(save_data,audio):
 	spark_mesh.surface_set_material(0,mat)
 	for i in range(1,4): spawn("Rival",Oakwood.at(Oakwood.SPAWNS[i])+Vector3.UP)
 	for group in [
-		["Spider",-72,71],["Stag",76,-64],["Ant",0,51],["Ant",4,49],["Ladybird",-14,43],["Spider",-22,48],
-		["Mosquito",-17,51],["Stag",-37,17],["Ant",-43,20],["Ant",-12,4],
-		["Ladybird",8,9],["Stag",40,-16],["Spider",37,-25],["Spider",11,30],
-		["Dragonfly",40,19],["Dragonfly",38,30],["Mosquito",32,25],["Ant",2,-47],
-		["Ladybird",19,-33],["Ant",22,44],["Stag",-4,-25],["Ant",21,38]]:
+		["Spider",-72,71],["Stag",76,-64],["Ant",4,49],["Spider",-22,48],
+		["Stag",-37,17],["Ladybird",8,9],["Spider",37,-25],["Ant",2,-47],
+		["Dragonfly",40,19],["Mosquito",32,25],["Ladybird",19,-33]]:
 		spawn(group[0],Oakwood.at(Vector2(group[1],group[2]))+Vector3.UP*.44)
-	for i in range(-3,4):
+	for i in range(-1,2):
 		spawn("Ant",Vector3(-38+i*2,-4.69,-30))
 	message("Supply crate ahead   /   E to loot   •   M for map")
 
@@ -229,8 +232,8 @@ func interact():
 	elif exit_index!=-1 and clock.call_bird(exit_index):
 		var p=forest.beacons[exit_index].position
 		noise(p,38)
-		for i in [-1,1]:
-			var flank=Oakwood.flat(p)+Vector2(8*i,-12)
+		if enemies.size()<AI_LIMIT and not enemies.any(func(unit): return not unit.dead and unit.position.distance_to(p)<18):
+			var flank=Oakwood.flat(p)+Vector2(8,-12)
 			spawn("Ant",Oakwood.at(flank)+Vector3.UP*.46).investigate(p)
 		bird=preload("res://scenes/bird.tscn").instantiate()
 		add_child(bird)
@@ -269,15 +272,24 @@ func milestones(before):
 		message("The Ant Queen has emerged   /   North")
 		sound.play("boss")
 	if before<1620 and clock.elapsed>=1620:
-		for p in Oakwood.PLACES.values(): spawn("Mosquito",Oakwood.at(p)+Vector3.UP)
+		reinforce("Mosquito",3,NIGHT_LIMIT)
 	if before<1740 and clock.elapsed>=1740:
 		message("Final minute  •  Call a bird before 00:30")
 		sound.play("call")
 	if clock.elapsed>=reinforcement:
-		reinforcement+=150
-		for p in Oakwood.PLACES.values():
-			if enemies.size()<42 and Oakwood.flat(player.position).distance_to(p)>18:
-				spawn(["Ant","Spider","Ladybird","Mosquito"].pick_random(),Oakwood.at(p)+Vector3.UP*.45)
+		reinforcement=clock.elapsed+PATROL_INTERVAL
+		reinforce("",2,PATROL_LIMIT)
+
+func reinforce(kind,count,limit):
+	var sites=Oakwood.PLACES.values()
+	sites.shuffle()
+	for p in sites:
+		if count<=0 or enemies.size()>=limit: break
+		if Oakwood.flat(player.position).distance_to(p)<=18: continue
+		if enemies.any(func(unit): return Oakwood.flat(unit.position).distance_to(p)<12): continue
+		var id=kind if kind!="" else ["Ant","Spider","Ladybird","Mosquito"].pick_random()
+		spawn(id,Oakwood.at(p)+Vector3.UP*.45)
+		count-=1
 
 func end(reason):
 	if outcome!="": return

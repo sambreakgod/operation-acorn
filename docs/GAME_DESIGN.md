@@ -33,6 +33,8 @@ A single active call lasts 30 seconds. It draws nearby enemies and spawns a pair
 | Signal Ridge | Head northeast past Merlin for a guarded radio mast with optics and rifle supplies. |
 | Field Hospital | Search the southwest tent for a pack, antidote or medical kit. Beware of webs. |
 
+Oakwood starts with 14 insects and three rivals. Every four minutes, up to two patrols can return to unoccupied sites away from the player, up to 19 active opponents. Darkness adds at most three mosquitoes. The Queen summons one ant at a time. Extraction only calls an extra ant when no opponent is within 18 metres. The overall limit is 25 active opponents.
+
 Loot rolls vary by location. Insects patrol, investigate sound, check lines of sight, pursue targets and return to territory. Rivals search cases, fire finite ammunition, seek shelter when hurt, heal and head for beacons. Rival escape uses a local timer. The Queen telegraphs a charge and a ground shockwave and summons ants more often at low health. The shockwave hits grounded targets in range with a clear path.
 
 ## Equipment and progression

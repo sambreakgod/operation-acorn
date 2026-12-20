@@ -181,7 +181,7 @@ func integration():
 	await frames(32)
 	var r=game.raid
 	var p=r.player
-	check(p.is_on_floor() and r.enemies.size()>=25,"spawn grounded with wildlife")
+	check(p.is_on_floor() and r.enemies.size()==17 and r.rivals.size()==3,"grounded with 14 insects and three rivals")
 	var start=p.position
 	var camera_start=p.camera.global_position
 	var heading=p.yaw
@@ -295,6 +295,13 @@ func integration():
 	r.clock.elapsed=1499.99
 	await frames(3)
 	check(is_instance_valid(r.queen) and r.queen.hp>1000,"night boss spawn")
+	var before_night=r.enemies.size()
+	r.clock.elapsed=1620
+	r.milestones(1619)
+	check(r.enemies.size()<=before_night+3 and r.enemies.size()<=23,"night wave bounded")
+	var before_refill=r.enemies.size()
+	r.reinforce("",2,19)
+	check(r.enemies.size()<=maxi(19,before_refill) and r.enemies.size()<=before_refill+2,"patrol refill bounded")
 	for id in Catalog.GUNS:
 		var w=Catalog.GUNS[id]
 		game.profile.bag[id]=1
