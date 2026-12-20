@@ -24,3 +24,14 @@ Choose **Enter Treehouse → Prepare Raid → Deploy**. A free kit is issued on 
 - [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
 
 The project uses the compatibility renderer and includes initial export presets for Windows, macOS, Android and iOS. Platform exports, signing and physical-device testing remain open. The other squirrels are local AI. There is no online service or matchmaking in this build.
+
+## Build the mobile browser playtest
+
+Install the matching Godot 4.7.2 export templates and Python 3.9 or newer. Run these commands from the repository root. Set the GODOT environment variable to the Godot executable if it is outside PATH.
+
+```sh
+python3 tools/web/build.py
+python3 -m http.server 3000 --directory build/web
+```
+
+Open http://localhost:3000 on the same computer. For phone testing serve the contents of `build/web` over HTTPS. Use a current browser with WebGL 2 and DecompressionStream support. Serve `engine.bin` as a raw binary file without a gzip Content-Encoding header. The loader decompresses it. The build includes Godot notices, a versioned game pack, portrait guidance and touch detection. Publishing is separate.

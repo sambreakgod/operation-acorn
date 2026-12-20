@@ -1,0 +1,15 @@
+		<style>
+@media (orientation:portrait) and (pointer:coarse){body::after{content:"Rotate your phone to play Operation Acorn";display:grid;place-items:center;position:fixed;inset:0;background:#142624;color:#ffca61;font:700 22px system-ui;text-align:center;padding:32px;z-index:20}}
+</style>
+<script>
+const originalFetch=window.fetch.bind(window);
+window.fetch=async function(resource,options){
+ const url=new URL(resource.url||resource,location.href);
+ if(url.pathname.endsWith('/index.wasm')){
+   const r=await originalFetch('engine.bin',options);
+   if(!r.ok)return r;
+   return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'application/wasm','Content-Length':'WASM_BYTES'}});
+ }
+ return originalFetch(resource,options);
+};
+</script>
