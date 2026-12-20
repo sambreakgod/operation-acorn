@@ -228,7 +228,7 @@ func play_from_title():
 func guide():
 	var touch=main.controls.mobile
 	var rows=[
-		["Move & look","Push the left stick and swipe with your right thumb." if touch else "Move with WASD and turn with the mouse."],
+		["Move & look","Left stick to move. Swipe to turn. Double-tap right to dive while moving." if touch else "Move with WASD and turn with the mouse."],
 		["Collect supplies","Open the first crate with Use. Tap your weapon to switch." if touch else "Press E at the first crate. Press V to switch weapons."],
 		["Fight & climb","Drag Fire to shoot. Hold Jump and push into walls or trees." if touch else "Right click to aim, left click to fire. Hold W and Space to climb walls or trees."],
 		["Keep valuables","Tap Bag and move rare items into your secure pouch." if touch else "Press Tab and move rare items into your secure pouch."],
@@ -636,7 +636,7 @@ func pause_menu():
 	label("FIELD MANUAL",475,160,450,25,GOLD,heavy)
 	if main.controls.mobile:
 		var tips=[
-			"Move with your left thumb. Push farther forward to sprint.",
+			"Push forward to sprint. Double-tap open space on the right to dive.",
 			"Swipe to look. Tap AIM to zoom. Empty weapons reload automatically." if main.hud.layout.simple else "Swipe to look. Tap VIEW for camera distance and AIM to zoom.",
 			"Hold the gold trigger to fire. Drag it to follow your target.",
 			"Tap your weapon to switch. Tap the minimap for the full map." if main.hud.layout.simple else "Tap the ammo panel to switch weapons. SWAP changes shoulder.",

@@ -372,7 +372,8 @@ func tick(dt,c):
 	if not near: last_pickup=0
 	if player.hp>0:
 		# Try each ordinary cache once per approach. Full packs can retry manually.
-		var collect=easy and near and near.object.get_instance_id()!=last_pickup and near.place!="Alarm lockbox"
+		var traversing=c.jump_held or c.has("jump") or player.climbing or player.vault>0 or not player.is_on_floor()
+		var collect=easy and near and not traversing and near.object.get_instance_id()!=last_pickup and near.place!="Alarm lockbox"
 		if c.has("use") or collect:
 			if near: last_pickup=near.object.get_instance_id()
 			interact()

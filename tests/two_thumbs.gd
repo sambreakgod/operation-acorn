@@ -52,4 +52,12 @@ func play():
 			quit(1)
 			return
 		print("PASS ",order," displacement ",start.distance_to(player.position))
+	for i in 4:
+		replay.batches.append(batches.pop_front())
+		await physics_frame
+		if (player.dodge>0)!=(i>=2) or (pad.stick.length()>.8)!=(i<3):
+			printerr("Failed dive gesture at batch ",i)
+			quit(1)
+			return
+	print("PASS cancelled tap, double tap and independent stick release")
 	quit()

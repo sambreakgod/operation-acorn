@@ -35,6 +35,16 @@ func start():
 	var p=r.player
 	check(r.easy and is_instance_valid(r.supply),"default guided raid")
 	for i in 20: await physics_frame
+	var spawn=p.position
+	p.position=Oakwood.at(Vector2(.85,64.45))
+	Input.action_press("jump")
+	game.controls.taps.jump=true
+	for i in 4: await physics_frame
+	check(is_instance_valid(r.supply) and p.velocity.y>0,"jump leaves the supply crate in place")
+	Input.action_release("jump")
+	p.position=spawn
+	p.velocity=Vector3.ZERO
+	for i in 15: await physics_frame
 	Input.action_press("forward")
 	for i in 56: await physics_frame
 	Input.action_release("forward")

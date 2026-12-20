@@ -98,3 +98,7 @@ Run `godot --headless --fixed-fps 60 -s tests/hatchet.gd -- --test-profile`. Che
 ## Easy and Standard
 
 Run `godot --headless --fixed-fps 60 -s tests/easy.gd -- --test-profile`. The test checks migration and the difficulty switch, automatic supplies and shotgun selection, damage and recovery, a manual beacon call, extraction and replay. It advances the clock near pickup. The main integration suite explicitly selects Standard to retain manual looting coverage. The artificial momentum platforms sit above the canopy to avoid overlapping scenery.
+
+### Movement and input
+
+Run `godot --headless --fixed-fps 60 -s tests/flow.gd -- --test-profile`. The 13 checks cover movement, gesture timing, cancellation, swipe speed, reversal, stopping, camera effects and a dive. Regenerate the Node recording before running the two-thumb test. It now includes pointer cancellation followed by a double tap with the stick held. The free-climb fixture uses Standard so its supply crate stays in place. The Easy test checks a jump near the crate and then ordinary collection. On a phone, test gesture comfort, accidental dives, precise aim and performance around the canopy.

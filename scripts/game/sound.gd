@@ -3,6 +3,7 @@ extends Node
 
 # Short enveloped, pitch-swept pulses and filtered noise. No external samples.
 const TONES={
+	"rush":[.42,222,-156,.91],"scramble":[.14,168,-81,.81],"land":[.24,103,-70,.55],
 	"swing":[.22,310,-220,.85],"chop":[.19,156,-114,.38],
 	"boom":[.84,119,-96,.54],
 	"confirm":[.21,829,362,.08],"snap":[.18,214,-147,.55],
@@ -64,6 +65,7 @@ func synth(key,cfg):
 		var f=float(i)/n
 		var a=min(f*90,1)*pow(1-f,2.4)
 		var hz=cfg[1]+cfg[2]*f
+		if key=="rush": a=pow(sin(f*PI),1.4)*.6
 		if key=="call":
 			a=pow(abs(sin(f*PI*3)),.7)*(1-f*.62)
 			hz+=sin(f*26)*221

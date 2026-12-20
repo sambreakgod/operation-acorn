@@ -35,6 +35,11 @@ const DISTANCES=[4.4,2.85,7.1]
 var view_distance=4.4
 var camera_arm=1.0
 var grip_view=0.0
+var pace_view=0.0
+var landing_dip=0.0
+var sprinting=false
+var dive_buffer=0.0
+var leaves=preload("res://scripts/art/leaf_kick.gd").new()
 var camera_probe=PhysicsShapeQueryParameters3D.new()
 var zoom=0.0
 var aiming=false
@@ -63,6 +68,7 @@ const CONTACT=.18
 var hatchet=false
 var axe_near=false
 var busy=0.0
+var action_duration=0.0
 var activity=""
 var med=""
 var hit=0.0
@@ -91,6 +97,7 @@ func init(owner_raid,save_data):
 	shape.position.y=.875
 	add_child(shape)
 	add_child(model)
+	add_child(leaves)
 	sync()
 	weapon=slots[0]
 	model.build(species,weapon,profile.data.style)
@@ -209,6 +216,7 @@ func tick(dt,c):
 			elif c.has("strike") or (hatchet and (c.fire_held or c.has("fire"))):
 				cooldown=CHOP_INTERVAL
 				busy=SWING
+				action_duration=busy
 				activity="strike"
 				raid.sound.play("swing")
 			elif c.fire_held or c.has("fire"): shoot(c.assist)
@@ -219,6 +227,7 @@ func tick(dt,c):
 				raid.sound.play("call")
 			elif (raid.easy or c.get("simple_touch",false)) and not hatchet and loaded[weapon]==0 and wear[weapon]>0: reload()
 	var mode="aim" if aiming or cooldown>.05 else "idle"
+	if sprinting and mode=="idle": mode="sprint"
 	if land>0: mode="land"
 	if low: mode="crouch"
 	if busy>0: mode=activity
@@ -228,6 +237,9 @@ func tick(dt,c):
 	if parkour.side: mode="wallrun"
 	if climbing: mode="climb" if grip.path.is_empty() else "pull"
 	var facing=atan2(grip.normal.x,grip.normal.z)-yaw if climbing else 0.0
+	var local_speed=basis.inverse()*velocity
+	if not climbing and not aiming and busy<=0 and cooldown<=0 and not c.fire_held and not c.has("fire"):
+		facing=clampf(-local_speed.x*.095,-.68,.68)
 	model.rotation.y=lerp_angle(model.rotation.y,facing,minf(1,dt*18))
 	if dodge>0: mode="dive"
 	if raid.gear.throwing>0: mode="throw"
@@ -255,6 +267,8 @@ func tick(dt,c):
 		model.position=Vector3.ZERO
 
 func move_scout(dt,c):
+	sprinting=false
+	dive_buffer=.14 if c.has("dodge") else maxf(0,dive_buffer-dt)
 	rotation.y=yaw
 	if brace>0 and not c.has("jump") and c.move.y<-.25 and c.jump_held:
 		velocity=Vector3.DOWN*.5
@@ -295,18 +309,21 @@ func move_scout(dt,c):
 	else: climbing=false
 	if not c.crouch_held: slide_ready=true
 	var ready=is_on_floor() and can_climb and not climbing and vault<=0 and slide_time<=0 and parkour.roll<=0
-	if ready and c.has("dodge") and stamina>=23:
+	if ready and dive_buffer>0 and stamina>=23:
+		dive_buffer=0
+		leaves.kick()
 		dodge=.42
 		dash=dir.normalized() if dir.length()>.1 else forward
 		velocity=dash*11+Vector3.UP*3.25
 		stamina-=23
-		raid.sound.play("step")
+		raid.sound.play("rush")
 	elif ready and slide_ready and c.crouch_held and dir.length()>.5 and c.sprint_held and stamina>=14:
+		leaves.kick()
 		slide_ready=false
 		slide_time=.57
 		dash=dir.normalized()
 		stamina-=14
-		raid.sound.play("step")
+		raid.sound.play("rush")
 	peeking=false
 	if aiming and c.crouch_held and "Web" not in effects and is_on_floor() and not climbing and dodge<=0 and slide_time<=0:
 		var chest=position+Vector3.UP*.68
@@ -319,6 +336,7 @@ func move_scout(dt,c):
 	shape.shape.height=1.18 if low else 1.75
 	shape.position.y=shape.shape.height*.5
 	var sprint=c.sprint_held and not tired and not aiming and not low and dir.length()>.3 and busy<=0
+	sprinting=sprint and not climbing and not effects.has("Web")
 	var speed=(8.9 if sprint else (2.65 if aiming or low or busy>0 else 5.4))*traits[1]/effort
 	if "Web" in effects: speed*=.22
 	var drain=0.0
@@ -354,15 +372,24 @@ func move_scout(dt,c):
 				return
 	else:
 		if sprint: drain=11
+		if slide_time>0 and dir.length()>.3 and dash.dot(dir)>0:
+			# Bank through a slide without allowing instant reversals.
+			var bend=dash.signed_angle_to(dir.normalized(),Vector3.UP)
+			dash=dash.rotated(Vector3.UP,clampf(bend,-dt*2.1,dt*2.1))
 		if dodge>0 or slide_time>0:
 			jump_buffer=0
 			speed=11 if dodge>0 else 4+slide_time*14
 			dir=dash
 			velocity.x=dir.x*speed
 			velocity.z=dir.z*speed
-		var acceleration=45.0 if is_on_floor() else (2.0 if kick_time>0 else 15.0)
-		velocity.x=move_toward(velocity.x,dir.x*speed,dt*acceleration)
-		velocity.z=move_toward(velocity.z,dir.z*speed,dt*acceleration)
+		var planar=velocity.slide(Vector3.UP)
+		var acceleration=2.0 if kick_time>0 else 15.0
+		if is_on_floor():
+			# Brake harder for a stop or reversal, without a diagonal speed bonus.
+			acceleration=88.0 if dir.length_squared()<.01 or planar.dot(dir)<0 else 58.0
+		planar=planar.move_toward(dir*speed,dt*acceleration)
+		velocity.x=planar.x
+		velocity.z=planar.z
 		velocity.y-=dt*23
 		var launch=0.0
 		if ground_grace>0 and dir.z<-.54 and (c.jump_held or jump_buffer>0) and not low and not tired and busy<=0 and dodge<=0 and "Web" not in effects:
@@ -404,10 +431,14 @@ func move_scout(dt,c):
 	move_and_slide()
 	if not was_grounded and is_on_floor() and falling< -4:
 		land=.16
+		landing_dip=.09*smoothstep(4,15,-falling)
+		if falling< -8:
+			leaves.kick()
+			raid.sound.play("land",.64)
 		parkour.landed(self,dir,falling)
-	if footstep<=0 and (is_on_floor() or climbing) and dir.length()>.2:
-		footstep=.27 if sprint else .4
-		raid.sound.play("step",.45 if low else .8)
+	if footstep<=0 and (is_on_floor() or climbing) and dir.length()>.2 and get_real_velocity().length()>1:
+		footstep=clampf(1.85/get_real_velocity().length(),.22,.48)
+		raid.sound.play("scramble" if climbing else "step",.45 if low else .8)
 
 # Reject slopes, tall walls and low ceilings before starting an automatic vault.
 func low_barrier(dir):
@@ -441,7 +472,10 @@ func follow_heading(dt,c):
 		travel_bias=lerp_angle(travel_bias,0,1-exp(-11*dt))
 		c.move=c.move.rotated(travel_bias)
 		return
-	var target=stick_yaw-atan2(c.move.x,-c.move.y)
+	# A pull straight back is a retreat. Fade the turn through rear diagonals
+	# so a tiny horizontal change cannot flip the camera by half a turn.
+	var steering=1-smoothstep(.04,.83,c.move.normalized().y)
+	var target=stick_yaw-atan2(c.move.x,-c.move.y)*steering
 	yaw=lerp_angle(yaw,target,1-exp(-8.5*dt))
 	# Convert world travel back into the player's local movement frame.
 	travel_bias=yaw-stick_yaw
@@ -451,6 +485,9 @@ func follow_heading(dt,c):
 func view(dt):
 	# Camera inherits the player's translation and yaw, including between ticks.
 	var shake=recoil*profile.data.options.Shake
+	var fast=smoothstep(5.6,9.4,velocity.slide(Vector3.UP).length()) if not climbing else 0.0
+	pace_view=lerpf(pace_view,fast,1-exp(-7*dt))
+	landing_dip*=exp(-16*dt)
 	# Critically damped recoil with a short rise and a longer recovery.
 	recoil_speed+=(-360*recoil-34*recoil_speed)*dt
 	recoil=clampf(recoil+recoil_speed*dt,0,.13)
@@ -461,7 +498,7 @@ func view(dt):
 	var height=lerpf(.84 if low else 1.36,1.15 if low else 1.83,zoom)
 	if raid.course.progress>=0 and not aiming: height+=.52
 	pivot_height=lerpf(pivot_height,height,1-exp(-22*dt))
-	var pivot=Vector3.UP*(pivot_height-.24*grip_view)
+	var pivot=Vector3.UP*(pivot_height-.24*grip_view-landing_dip*profile.data.options.Shake*(1-zoom))
 	offset=lerpf(offset,shoulder*lerpf(.32,.59,zoom),1-exp(-12*dt))
 	var target_distance=DISTANCES[profile.data.camera]
 	view_distance=target_distance if dt==0 else lerpf(view_distance,target_distance,1-exp(-10*dt))
@@ -475,7 +512,7 @@ func view(dt):
 	camera_arm=minf(limit,lerpf(camera_arm,1,1-exp(-9*dt)))
 	camera.position=pivot+arm*camera_arm
 	model.visible=camera.position.distance_to(pivot)>.85
-	camera.fov=66-(41 if weapon=="Precision" and not hatchet else 23)*zoom
+	camera.fov=66+5.0*pace_view*(1-zoom)*profile.data.options.Shake-(41 if weapon=="Precision" and not hatchet else 23)*zoom
 
 func shoot(assist):
 	var w=Catalog.weapon_stats(weapon,profile.bag,profile.data.skills.Combat)
@@ -514,6 +551,7 @@ func shoot(assist):
 func reload():
 	if loaded[weapon]>=min(rounds(weapon),Catalog.GUNS[weapon].mag): return
 	busy=Catalog.weapon_stats(weapon,profile.bag,profile.data.skills.Combat).reload
+	action_duration=busy
 	activity="reload"
 	raid.sound.play("reload")
 
@@ -521,6 +559,7 @@ func heal(id):
 	if busy>0 or not profile.bag.has(id): return false
 	med=id
 	busy=(2.6 if id=="Medkit" else 1.42)*(1-profile.data.skills.Survival*.06)
+	action_duration=busy
 	activity="heal"
 	return true
 

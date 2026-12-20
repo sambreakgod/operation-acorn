@@ -130,7 +130,12 @@ func _draw():
 		hit_pos+=Vector2(27,-19-(.54-raid.damage_time)*65)
 		var tint=GOLD if raid.critical else CREAM
 		text_at(hit_pos,("◆ " if raid.critical else "")+str(raid.damage_sum),tint,23,true)
-	if player.busy>0: text_at(mid+Vector2(0,44),player.activity.to_upper()+"   %.1f"%player.busy,GOLD,16,true)
+	if player.busy>0 and player.action_duration>0:
+		var progress=clampf(1-player.busy/player.action_duration,0,1)
+		draw_arc(mid,26,0,TAU,48,INK,5,true)
+		draw_arc(mid,26,-PI*.5,TAU*progress-PI*.5,48,MINT if player.activity=="heal" else GOLD,3,true)
+		if player.activity!="strike":
+			text_at(mid+Vector2(0,52),player.activity.to_upper()+"   %.1f"%player.busy,GOLD,16,true)
 	plate(Vector2(left,base-89),Vector2(288,89))
 	text_at(Vector2(left+15,base-59),"+  %d"%ceil(player.hp),CREAM,22)
 	text_at(Vector2(left+101,base-60),"ARM   %d"%player.armor,Color("9acbdf"),14)
@@ -247,9 +252,14 @@ func touch_layout():
 		else:
 			text_at(pos+Vector2(0,7),labels.get(key,key.to_upper()),accent,18 if key in ["trap","grenade","reload"] else 22,true)
 	var p=pad.origin if pad.fingers.values().has("move") else pad.rest
-	var sprint=pad.sprinting and not pad.aiming and not pad.crouching
+	var sprint=raid.player.sprinting and not layout.editing
 	draw_circle(p,94,Color("113a648e"))
 	draw_arc(p,94,0,TAU,60,Color("fffbe699"),3,true)
+	if pad.stick.length()>.05:
+		var angle=pad.stick.angle()
+		var span=.15+.44*pad.stick.length()
+		draw_arc(p,94,angle-span,angle+span,20,MINT if sprint else GOLD,7,true)
+		draw_line(p,p+pad.stick*64,Color("fffbe655"),14,true)
 	for i in 2:
 		var tip=p-Vector2(0,101+i*14)
 		draw_polyline(PackedVector2Array([tip+Vector2(-15,10),tip,tip+Vector2(15,10)]),MINT if sprint else CREAM,4,true)

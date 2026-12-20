@@ -50,6 +50,7 @@ func run():
 	root.add_child(game)
 	game.profile=Profile.new()
 	game.profile.path="user://free-climb.json"
+	game.profile.data.easy=false # Keep the unopened crate in place during setup.
 	game.deploy()
 	raid=game.raid
 	player=raid.player

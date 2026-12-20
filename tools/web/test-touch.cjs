@@ -42,4 +42,17 @@ for (const reverse of [false, true]) {
     batches.push(input.drain());
     input.enable(false);
 }
+// Keep steering while three separate right-thumb pointer IDs arrive.
+// A cancellation cannot count as the first half of a dive.
+input.enable(true);
+emit('pointerdown', 201, .16, .65);
+emit('pointermove', 201, .16, .47);
+for (const id of [202, 203, 204]) {
+    emit('pointerdown', id, .565, .39);
+    emit(id === 202 ? 'pointercancel' : 'pointerup', id, .565, .39);
+    emit('lostpointercapture', id, .565, .39);
+    batches.push(input.drain());
+}
+emit('pointerup', 201, .16, .47);
+batches.push(input.drain());
 console.log(JSON.stringify(batches));
