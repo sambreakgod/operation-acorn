@@ -90,7 +90,7 @@ func home_scene():
 	set_companion()
 	portrait=preload("res://scenes/squirrel.tscn").instantiate()
 	home.add_child(portrait)
-	portrait.build(profile.data.species,"Rifle")
+	portrait.build(profile.data.species,"Rifle",profile.data.style)
 	portrait.position=Vector3(1.22,0,1.04)
 	portrait.rotation.y=2.48
 	lens=Camera3D.new()
@@ -150,6 +150,17 @@ func return_home():
 	home_scene()
 	menus.change("Treehouse")
 
+func dress(style):
+	var angle=portrait.rotation.y
+	portrait.hide()
+	portrait.queue_free()
+	portrait=preload("res://scenes/squirrel.tscn").instantiate()
+	home.add_child(portrait)
+	portrait.build(profile.data.species,primary(),style)
+	portrait.equip(primary(),profile.data.kit)
+	portrait.position=Vector3(1.22,0,1.04)
+	portrait.rotation.y=angle
+
 func primary():
 	for id in profile.data.kit:
 		if id in Catalog.GUNS: return id
@@ -162,7 +173,7 @@ func mode(page):
 		companion.visible=page in ["Walk","Treehouse"]
 		if page=="Treehouse": set_companion()
 		portrait.rotation.y=2.48
-		if page=="Treehouse": portrait.equip(primary(),profile.data.kit)
+		if page in ["Treehouse","Wardrobe"]: portrait.equip(primary(),profile.data.kit)
 		else: portrait.equip("Rifle")
 	controls.reset()
 	if controls.web_input: controls.web_input.enable(page in ["","Walk"])
@@ -281,7 +292,7 @@ func _process(dt):
 	if home and not walk.visible:
 		portrait.pose(dt)
 		var title=menus.state=="Title"
-		var lobby=menus.state=="Treehouse"
+		var lobby=menus.state in ["Treehouse","Wardrobe"]
 		if lobby:
 			companion.position.y=.055+.063*pow(maxf(0,sin(time*3.1)),4)
 			companion.rotation.y=2.82+sin(time*1.72)*.22

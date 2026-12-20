@@ -9,6 +9,8 @@ const BADGE=preload("res://assets/badge.svg")
 var main
 var profile
 var state=""
+const Styles=preload("res://data/wardrobe.gd")
+var draft={}
 var shop=0
 var workshop_origin="Treehouse"
 var preview_gun="Sling"
@@ -93,6 +95,8 @@ func badge(x,y,side):
 	place(icon,x,y,side,side)
 
 func change(page):
+	if page=="Wardrobe": draft=profile.data.style.duplicate()
+	elif state=="Wardrobe": main.dress(profile.data.style)
 	if page=="Workshop" and state not in ["Workshop","Blueprints"]:
 		workshop_origin=state
 		preview_gun=main.primary()
@@ -126,7 +130,7 @@ func refresh():
 	bg.texture=tex
 	bg.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	bg.mouse_filter=MOUSE_FILTER_IGNORE
-	bg.visible=state not in ["Title","Treehouse"]
+	bg.visible=state not in ["Title","Treehouse","Wardrobe"]
 	place(bg,-frame.position.x,-frame.position.y,size.x,size.y)
 	if state=="Splash":
 		panel(-frame.position.x,-frame.position.y,size.x,size.y,Color("12527c"))
@@ -136,6 +140,8 @@ func refresh():
 		start_page()
 	elif state=="Treehouse":
 		lobby()
+	elif state=="Wardrobe":
+		wardrobe()
 	else:
 		panel(50,36,1180,648)
 		badge(80,63,44)
@@ -263,7 +269,8 @@ func lobby():
 	button("Workshop",216,481,150,change.bind("Workshop"),false,57)
 	button("‹   Main menu",53,596,161,change.bind("Title"),false,57)
 	button("Walk deck",224,596,163,change.bind("Walk"),false,57).add_theme_font_size_override("font_size",19)
-	var inspect=place(Control.new(),395,135,463,515)
+	button("Wardrobe",524,592,232,change.bind("Wardrobe"),false,55)
+	var inspect=place(Control.new(),395,135,463,450)
 	inspect.mouse_default_cursor_shape=Control.CURSOR_DRAG
 	inspect.gui_input.connect(rotate_operator)
 	label("Drag to rotate",488,653,305,17,PAPER,heavy,1).add_theme_constant_override("outline_size",6)
@@ -633,3 +640,63 @@ func results():
 	var l=label("     •     ".join(stacks) if stacks else "No items recovered",86,366,1070,20,PAPER)
 	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	button("Return to treehouse    ›",838,602,354,main.return_home,true)
+
+func wardrobe():
+	panel(52,43,1176,79)
+	badge(78,58,47)
+	label("WARDROBE",144,60,450,30,GOLD,title_font)
+	label("Appearance only   •   "+profile.data.species+" squirrel",680,68,511,19,PAPER,heavy,2)
+	panel(52,149,338,420)
+	label("FUR COLOUR",76,170,286,19,GOLD,heavy)
+	for i in Styles.COATS.size():
+		var id=Styles.COATS.keys()[i]
+		var x=73+i%2*151
+		var y=215+64*(i/2)
+		button("    "+id,x,y,142,try_style.bind("Coat",id),draft.Coat==id,54)
+		var colour=Styles.COATS[id] if i else main.portrait.COATS[profile.data.species]
+		panel(x+9,y+15,22,24,Color(colour)).mouse_filter=Control.MOUSE_FILTER_IGNORE
+	label("MARKINGS",76,411,280,18,GOLD,heavy)
+	for i in Styles.PATTERNS.size():
+		var id=Styles.PATTERNS[i]
+		button(id,73+i%2*151,446+57*(i/2),142,try_style.bind("Pattern",id),draft.Pattern==id)
+	panel(886,149,342,420)
+	label("FIELD OUTFIT",909,170,302,19,GOLD,heavy)
+	var stats=profile.data.stats
+	for i in Styles.SETS.size():
+		var id=Styles.SETS.keys()[i]
+		var rule=Styles.SETS[id]
+		var locked=stats.get(rule[3],0)<rule[4]
+		button(id+("   •   Preview" if locked else ""),906,214+59*i,300,try_style.bind("Outfit",id),draft.Outfit==id,51)
+	var rule=Styles.SETS[draft.Outfit]
+	var ready=Styles.unlocked(draft,stats)
+	var goal={"kills":"Defeat enemies","escapes":"Extract safely","queens":"Defeat the Queen"}
+	var line="Available" if ready else "%s   %d / %d"%[goal[rule[3]],stats[rule[3]],rule[4]]
+	label(line,898,519,320,17,PAPER,heavy,1)
+	var turn=place(Control.new(),393,130,489,450)
+	turn.gui_input.connect(rotate_operator)
+	panel(52,591,1176,85)
+	button("Cancel",72,607,146,main.back)
+	button("Turn around",234,607,181,turn_around)
+	label("Drag to rotate" if not feedback else feedback,430,620,426,17,PAPER,heavy,1)
+	if ready: button("Save look",907,606,299,save_style,true,55)
+	else: label("Preview only",907,615,299,20,GOLD,heavy,1)
+
+func turn_around():
+	main.portrait.rotation.y+=PI
+
+func try_style(key,id):
+	draft[key]=id
+	feedback=""
+	main.dress(draft)
+	refresh()
+
+func save_style():
+	if not Styles.valid(draft,profile.data.stats): return
+	var old=profile.data.style
+	profile.data.style=draft.duplicate()
+	if profile.save():
+		change("Treehouse")
+	else:
+		profile.data.style=old
+		feedback="Unable to save appearance"
+		refresh()

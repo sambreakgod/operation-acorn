@@ -18,6 +18,17 @@ func start():
 	await shot("tips")
 	game.menus.change("Treehouse")
 	await shot("home")
+	var packed=game.profile.data.kit
+	game.profile.data.kit={"Rifle":1,"Pistol":1,"Helmet":1,"Pack":1,"Vest":1}
+	game.menus.change("Wardrobe")
+	game.menus.try_style("Coat","Honey")
+	game.menus.try_style("Pattern","Bandit")
+	game.menus.try_style("Outfit","Night watch")
+	await shot("wardrobe")
+	game.menus.turn_around()
+	await shot("kit")
+	game.profile.data.kit=packed
+	game.back()
 	game.menus.change("Workshop")
 	await shot("workshop")
 	game.menus.preview_gun="Rifle"

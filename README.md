@@ -6,6 +6,12 @@
 
 Recover supplies from Oakwood as a tactical squirrel. Use the trees to reach high-value caches, pick your fights, and call a rescue bird before the forest goes dark. Stay late to hunt the Ant Queen for her Royal jelly.
 
+## Wardrobe
+
+Choose from six coats, four markings and five field outfits at the treehouse. Earn Fern patrol by extracting once, Night watch by defeating eight enemies and Royal guard by defeating the Ant Queen. Colours are cosmetic. Helmet, vest, backpack and weapon models reflect your loadout.
+
+![Wardrobe preview with Honey fur and Bandit markings](docs/images/wardrobe.png)
+
 ## Play
 
 Open `project.godot` in Godot 4.7.2 standard and press **F5**. No add-ons, account, asset downloads or servers are required. See [Sam’s walkthrough](docs/FOR_SAM.md) for the full first run.
