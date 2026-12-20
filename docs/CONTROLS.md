@@ -32,3 +32,9 @@ The map, pack and pause menu suspend the offline simulation. Click or tap to clo
 During a raid, tap **Ⅱ → Edit touch layout**. Drag one control at a time. The editor shows even the conditional buttons for a lure and nearby loot. Keep the stick on the left, leave room around the crosshair and avoid overlapping controls. Tap **Save** to keep your changes on this device, then **Resume**. **Reset** previews the default layout. Save to keep it or cancel to discard the edits. A layout that no longer fits a resized screen falls back to the defaults.
 
 Hold the stick to run and swipe with a second thumb to look. Either finger can touch first. Dragging on the trigger also aims while firing. Releasing the movement stick and pushing again restores automatic camera follow.
+
+## Treehouse deck
+
+Use **Walk deck** from the lobby. Move with WASD, the left stick or the touch joystick. Press E or the controller's west face button on a station mat. Tapping or clicking a station sends your squirrel there automatically. Steering cancels the route. Escape or Start returns from a station, leaves practice or closes the deck.
+
+In Practice, click or tap the moving target. A controller uses the left stick to aim and the west face button to shoot. The score counts hits and shots for 30 seconds. The range uses its own targets and unlimited practice ammunition.

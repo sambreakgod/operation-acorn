@@ -9,7 +9,7 @@
 
 ## Art and base expansion
 
-Follow [the replacement brief](ASSET_REQUIREMENTS.md). Give the headquarters navigable interiors, merchant characters, a practice range, a living space, room placement and decorations. Expand crafting and merchant questlines. Build traversal tools on top of tested climbing and landing rules.
+Follow [the replacement brief](ASSET_REQUIREMENTS.md). Give the headquarters navigable interiors, individual merchant characters, a full projectile training range, a living space, room placement and decorations. Expand crafting and merchant questlines. Build traversal tools on top of tested climbing and landing rules.
 
 ## Online milestone
 
