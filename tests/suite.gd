@@ -119,12 +119,47 @@ func touch():
 		drag.relative=Vector2(3,5)
 		controls.handle(drag,1280)
 	var cmd=controls.sample(.016)
-	check(cmd.move.y== -1 and cmd.look.x==3 and cmd.fire_held and cmd.aim_held,"four simultaneous touch inputs")
+	check(cmd.move.y== -1 and cmd.look.x>3 and cmd.fire_held and cmd.aim_held,"four simultaneous touch inputs")
 	var up=InputEventScreenTouch.new()
 	up.index=2
 	controls.handle(up,1280)
 	cmd=controls.sample(.016)
 	check(not cmd.fire_held and cmd.aim_held,"independent touch release")
+
+	up.index=3
+	controls.handle(up,1280)
+	check(controls.sample(.2).aim_held,"tap aim stays engaged")
+	controls.reset()
+	var mouse=InputEventMouseButton.new()
+	mouse.device=InputEvent.DEVICE_ID_EMULATION
+	mouse.button_index=MOUSE_BUTTON_LEFT
+	mouse.pressed=true
+	controls.handle(mouse,1280)
+	check(not controls.sample(.016).has("fire"),"emulated joystick clicks cannot shoot")
+	var press=InputEventScreenTouch.new()
+	press.pressed=true
+	press.index=3
+	press.position=controls.buttons.aim
+	controls.handle(press,1280)
+	controls.sample(.4)
+	controls.handle(up,1280)
+	check(not controls.sample(.016).aim_held,"hold aim releases on lift")
+	press.position=Vector2(120,410)
+	controls.handle(press,1280)
+	var swipe=InputEventScreenDrag.new()
+	swipe.index=3
+	swipe.position=Vector2(123,408)
+	controls.handle(swipe,1280)
+	check(controls.sample(.016).move==Vector2.ZERO,"ignore joystick jitter")
+	swipe.position=Vector2(260,410)
+	controls.handle(swipe,1280)
+	check(not controls.sample(.016).sprint_held,"strafe without accidental sprint")
+	swipe.position=Vector2(135,270)
+	controls.handle(swipe,1280)
+	check(controls.sample(.016).sprint_held,"full forward sprint")
+	up.canceled=true
+	controls.handle(up,1280)
+	check(controls.sample(.016).move==Vector2.ZERO,"cancelled touch stops movement")
 
 func integration():
 	var fresh=Profile.new()
@@ -148,10 +183,24 @@ func integration():
 	var p=r.player
 	check(p.is_on_floor() and r.enemies.size()>=25,"spawn grounded with wildlife")
 	var start=p.position
+	var camera_start=p.camera.global_position
+	var heading=p.yaw
+	var travel=Vector2.ZERO
+	for i in 90:
+		var cmd={"move_id":12,"move":Vector2.RIGHT,"aim_held":false,"fire_held":false,"look":Vector2.ZERO}
+		p.follow_heading(1.0/60,cmd)
+		travel=cmd.move
+	check(abs(p.yaw+PI/2)<.001 and travel.distance_to(Vector2.UP)<.001,"held joystick turns camera once without orbiting")
+	var cmd_aim={"move_id":13,"move":Vector2.LEFT,"aim_held":true,"fire_held":false,"look":Vector2.ZERO}
+	var before_aim=p.yaw
+	p.follow_heading(1.0/60,cmd_aim)
+	check(p.yaw==before_aim and cmd_aim.move==Vector2.LEFT,"aim preserves strafing")
+	p.yaw=heading
 	Input.action_press("forward")
 	await frames(55)
 	Input.action_release("forward")
 	await frames(9)
+	check((p.camera.global_position-camera_start).distance_to(p.position-start)<.01,"camera tracks player displacement")
 	check(start.z-p.position.z>4 and r.near!=null,"movement reaches supply crate")
 	game.controls.taps.use=true
 	await frames(2)
@@ -177,6 +226,7 @@ func integration():
 	Input.action_press("forward")
 	Input.action_press("jump")
 	await frames(48)
+	check(not p.camera.is_position_behind(p.global_position) and p.camera.global_position.y>floor_y+3,"climbing camera stays with player")
 	check(p.climbing and p.position.y>floor_y+3,"climb marked trunk")
 	Input.action_release("forward")
 	Input.action_release("jump")

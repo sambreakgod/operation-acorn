@@ -14,7 +14,13 @@ var effects={}
 var yaw=0.0
 var pitch=-.16
 var shoulder=1
-var offset=.72
+var offset=.32
+var stick_id=-1
+var stick_yaw=0.0
+var manual_view=false
+var pitch_delay=0.0
+var camera_arm=1.0
+var camera_probe=PhysicsShapeQueryParameters3D.new()
 var zoom=0.0
 var aiming=false
 var low=false
@@ -62,7 +68,11 @@ func init(owner_raid,save_data):
 	weapon=slots[0]
 	model.build(species,weapon)
 	add_child(camera)
-	camera.top_level=true
+	var ball=SphereShape3D.new()
+	ball.radius=.21
+	camera_probe.shape=ball
+	camera_probe.collision_mask=1
+	view(0.0)
 	camera.current=true
 	camera.near=.07
 	camera.far=150
@@ -126,6 +136,7 @@ func tick(dt,c):
 	for i in min(3,slots.size()):
 		if c.has("slot"+str(i+1)): select(slots[i])
 	if c.has("cycle"): select(slots[(slots.find(weapon)+1)%slots.size()])
+	follow_heading(dt,c)
 	move_scout(dt,c)
 	view(dt)
 	if busy>0:
@@ -244,29 +255,48 @@ func mantle():
 	raid.sound.play("step")
 
 var was_grounded=true
+func follow_heading(dt,c):
+	# Keep a steady world heading for a held stick. Reapplying the full
+	# stick angle to a rotating camera every frame would make it orbit.
+	var id=c.get("move_id",-1)
+	if id!=stick_id:
+		stick_id=id
+		stick_yaw=yaw
+		manual_view=false
+	pitch_delay=maxf(0,pitch_delay-dt)
+	if c.look.length_squared()>0 or c.aim_held or c.fire_held or c.has("fire"):
+		pitch_delay=1.25
+		manual_view=true
+	if id<0 or manual_view or climbing or dodge>0: return
+	var target=stick_yaw-atan2(c.move.x,-c.move.y)
+	yaw=lerp_angle(yaw,target,1-exp(-8.5*dt))
+	# Convert world travel back into the player's local movement frame.
+	c.move=c.move.rotated(yaw-stick_yaw)
+	if pitch_delay<=0: pitch=lerpf(pitch,-.16,1-exp(-3*dt))
+
 func view(dt):
+	# Camera inherits the player's translation and yaw, including between ticks.
 	var shake=recoil*profile.data.options.Shake
-	camera.rotation=Vector3(pitch+recoil,yaw,shake*.14)
+	camera.rotation=Vector3(pitch+recoil,0,shake*.14)
 	recoil=move_toward(recoil,0,dt*.21)
-	var pivot=position+Vector3.UP*(1.15 if low else 1.83)
-	offset=lerp(offset,shoulder*(.78-.19*zoom),min(1,dt*12))
-	var desired=pivot+camera.basis*Vector3(offset,.21,3.86-2.1*zoom+(.75 if climbing else 0.0))
-	var query=PhysicsShapeQueryParameters3D.new()
-	var ball=SphereShape3D.new()
-	ball.radius=.21
-	query.shape=ball
-	query.transform=Transform3D(Basis.IDENTITY,pivot)
-	query.motion=desired-pivot
-	query.collision_mask=1
-	var safe=get_world_3d().direct_space_state.cast_motion(query)
-	camera.position=pivot.lerp(desired,safe[0] if safe.size() else 1.0)
+	var pivot=Vector3.UP*lerpf(.84 if low else 1.36,1.15 if low else 1.83,zoom)
+	offset=lerpf(offset,shoulder*lerpf(.32,.59,zoom),1-exp(-12*dt))
+	var length=lerpf(4.4,1.76,zoom)+(.75 if climbing else 0.0)
+	var arm=camera.basis*Vector3(offset,lerpf(.68,.21,zoom),length)
+	camera_probe.transform=Transform3D(Basis.IDENTITY,to_global(pivot))
+	camera_probe.motion=global_basis*arm
+	var safe=get_world_3d().direct_space_state.cast_motion(camera_probe)
+	var limit=safe[0] if safe.size() else 1.0
+	# Retract immediately at walls, ease back out once the obstruction clears.
+	camera_arm=minf(limit,lerpf(camera_arm,1,1-exp(-9*dt)))
+	camera.position=pivot+arm*camera_arm
 	model.visible=camera.position.distance_to(pivot)>.85
 	camera.fov=66-(41 if weapon=="Precision" else 23)*zoom
 
 func shoot(assist):
 	var w=Catalog.GUNS[weapon]
 	if rounds(weapon)<=0 or wear[weapon]<=0:
-		raid.message("Out of ammo or jammed  •  V to switch")
+		raid.message("Out of ammo or jammed  •  Switch weapons")
 		cooldown=.4
 		return
 	if loaded[weapon]<=0:
@@ -276,8 +306,8 @@ func shoot(assist):
 	Catalog.add(profile.bag,w.ammo,-1)
 	wear[weapon]=max(0,wear[weapon]-(0 if weapon=="Sling" else .36))
 	var origin=position+Vector3.UP*(.86 if low else 1.14)+transform.basis.x*.26
-	var sight=raid.ray(camera.position,camera.position-camera.basis.z*110,3,[get_rid()])
-	var point=sight.get("position",camera.position-camera.basis.z*110)
+	var sight=raid.ray(camera.global_position,camera.global_position-camera.global_basis.z*110,3,[get_rid()])
+	var point=sight.get("position",camera.global_position-camera.global_basis.z*110)
 	if assist: point=raid.correct_aim(point,profile.data.options.Assist)
 	var spread=deg_to_rad(w.spread)*(1-profile.data.skills.Combat*.06)
 	if aiming: spread*=.76 if weapon=="Scatter" else .26

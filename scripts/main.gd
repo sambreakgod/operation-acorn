@@ -17,7 +17,7 @@ var loading=false
 
 func _ready():
 	if "--test-profile" in OS.get_cmdline_user_args(): profile.path="user://automation.json"
-	if not profile.restore() and OS.has_feature("mobile"):
+	if not profile.restore() and (controls.mobile or OS.has_feature("web")):
 		profile.data.options.merge({"Resolution":70,"Shadows":0,"FPS":30},true)
 	add_child(sfx)
 	home_scene()
@@ -37,7 +37,10 @@ func _ready():
 	apply_options()
 
 func safe_area():
-	if OS.has_feature("mobile"):
+	controls.reset()
+	if OS.has_feature("web") and controls.mobile:
+		hud.inset=Vector2(32,8)
+	elif OS.has_feature("mobile"):
 		var safe=DisplayServer.get_display_safe_area()
 		var window=DisplayServer.window_get_size()
 		hud.inset=Vector2(safe.position.max(window-safe.end))*hud.size/Vector2(window)
@@ -83,6 +86,7 @@ func deploy():
 	raid=Raid.new()
 	add_child(raid)
 	raid.start(profile,sfx)
+	if controls.mobile: raid.message("Swipe to look   •   Tap AIM   •   Drag the gold trigger to fire")
 	raid.settled.connect(func(): menus.change("Results"))
 	hud.raid=raid
 	menus.change("")
@@ -126,7 +130,10 @@ func _notification(what):
 
 func _input(event):
 	if menus.state!="":
-		if event.is_action_pressed("pause") or (menus.state=="Pack" and event.is_action_pressed("bag")) or (show_map and (event.is_action_pressed("map") or event is InputEventScreenTouch or event is InputEventMouseButton)):
+		var close_map=event.is_action_pressed("map")
+		if event is InputEventScreenTouch: close_map=event.pressed
+		if event is InputEventMouseButton: close_map=event.pressed and not controls.mobile
+		if event.is_action_pressed("pause") or (menus.state=="Pack" and event.is_action_pressed("bag")) or (show_map and close_map):
 			back()
 			get_viewport().set_input_as_handled()
 		return
@@ -143,7 +150,12 @@ func _input(event):
 
 func _physics_process(dt):
 	if raid and menus.state=="":
-		raid.tick(dt,controls.sample(dt))
+		var cmd=controls.sample(dt)
+		var climbing=raid.player.climbing
+		var cooldown=raid.player.cooldown
+		raid.tick(dt,cmd)
+		if climbing: controls.crouching=false
+		if raid.player.cooldown>cooldown or raid.player.busy>0: controls.fire_buffer=0
 		hud.queue_redraw()
 
 func _process(dt):

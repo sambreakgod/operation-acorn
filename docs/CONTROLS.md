@@ -21,7 +21,7 @@
 
 The flying squirrel glides while jump is held on descent. Start climbing on marked trunks and outpost barricades while facing them. Use movement to traverse sideways. Jump away before stamina runs out.
 
-**Touch** uses a floating stick on the left. Push it fully out to sprint. Drag on the right or across Fire to look. Hold Aim and Fire with independent touches. Use appears only near a case or open beacon. Tap an item to transfer it and the smaller action buttons to equip, use or drop it. Touch controls are enabled on mobile. Launch with `godot -- --touch` to inspect the overlay on desktop. A dedicated touch dodge and shoulder toggle are outstanding.
+**Touch** uses the left stick or a floating movement origin. Push beyond the ring towards the arrows to sprint. The camera turns behind your direction of travel. Aiming, firing or swiping gives manual steering until you release the stick. Swipe open space on the right to look. Tap Aim to lock zoom and tap Exit to release it, or hold Aim for temporary zoom. Hold the gold trigger to fire and drag it to track targets. Tap the gun panel to cycle weapons. Swap changes shoulder. Duck toggles crouch and releases a climb. Jump again to leap from a trunk. Tap Use or the interaction prompt to loot or call a bird. Tap + HP to treat injuries. The pause button opens a touch guide. Adjust sensitivity and assistance under Settings. Launch with `godot -- --touch` to inspect the overlay on desktop.
 
 **Settings** control volume, look sensitivity, gamepad and touch aim assistance, roll shake, shadows, 3D resolution and the frame cap. Menus use the platform's default UI navigation. Gamepad focus and physical phone layouts still require device testing.
 
