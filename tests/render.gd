@@ -42,6 +42,10 @@ func start():
 	game.deploy()
 	await physics_frame
 	await shot("hud")
+	for label in ["close","wide","standard"]:
+		game.controls.taps.camera=true
+		for j in 22: await physics_frame
+		await shot(label)
 	var p=game.raid.player
 	var spawn=p.position
 	var route=game.raid.forest.high_paths[1]

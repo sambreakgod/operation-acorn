@@ -30,6 +30,9 @@ var pivot_height=1.36
 var recoil_speed=0.0
 var lateral_kick=0.0
 var pitch_delay=0.0
+const VIEWS=["Standard","Close","Wide"]
+const DISTANCES=[4.4,2.85,7.1]
+var view_distance=4.4
 var camera_arm=1.0
 var grip_view=0.0
 var camera_probe=PhysicsShapeQueryParameters3D.new()
@@ -148,6 +151,9 @@ func tick(dt,c):
 	var delta_look=c.look*sensitivity*(1-.44*zoom)
 	yaw-=delta_look.x
 	pitch=clamp(pitch-delta_look.y,-1.17,1.14)
+	if c.has("camera"):
+		profile.data.camera=(profile.data.camera+1)%VIEWS.size()
+		raid.message(VIEWS[profile.data.camera]+" view")
 	if c.has("shoulder"): shoulder*=-1
 	for i in min(3,slots.size()):
 		if c.has("slot"+str(i+1)): select(slots[i])
@@ -391,7 +397,9 @@ func view(dt):
 	pivot_height=lerpf(pivot_height,height,1-exp(-22*dt))
 	var pivot=Vector3.UP*(pivot_height-.24*grip_view)
 	offset=lerpf(offset,shoulder*lerpf(.32,.59,zoom),1-exp(-12*dt))
-	var length=lerpf(4.4,1.76,zoom)+(.75*grip_view)
+	var target_distance=DISTANCES[profile.data.camera]
+	view_distance=target_distance if dt==0 else lerpf(view_distance,target_distance,1-exp(-10*dt))
+	var length=lerpf(view_distance,1.76,zoom)+(.75*grip_view)
 	var arm=camera.basis*Vector3(offset,lerpf(.68,.21,zoom)-.62*grip_view,length)
 	camera_probe.transform=Transform3D(Basis.IDENTITY,to_global(pivot))
 	camera_probe.motion=global_basis*arm

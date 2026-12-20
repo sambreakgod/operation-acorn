@@ -49,16 +49,30 @@ func arrange(size,inset):
 	var left=inset.x
 	var top=inset.y
 	area=Rect2(inset,size-inset*2)
+	# Stagger the rows to leave the central swipe lane open.
 	defaults={
-		"fire":Vector2(w-178,h-292),"aim":Vector2(w-328,h-278),
-		"jump":Vector2(w-76,h-174),"dodge":Vector2(w-186,h-167),
-		"crouch":Vector2(w-298,h-165),"reload":Vector2(w-71,h-390),
-		"strike":Vector2(w-212,h-433),"heal":Vector2(left+81,h-430),
-		"pause":Vector2(w-68,top+141),"map":Vector2(w-174,top+141),
-		"bag":Vector2(w-280,top+141),"shoulder":Vector2(left+80,top+146),
-		"gadget":Vector2(left+203,h-430),"use":Vector2(w-355,h-415),
-		"stick":Vector2(left+205,h-253)}
-	radii={"fire":76,"aim":58,"jump":55,"reload":51,"use":56,"stick":94}
+		"fire":Vector2(w-146,h-311),"aim":Vector2(w-309,h-311),
+		"jump":Vector2(w-73,h-181),"dodge":Vector2(w-211,h-175),
+		"crouch":Vector2(w-344,h-175),"reload":Vector2(w-74,h-447),
+		"strike":Vector2(w-217,h-447),"heal":Vector2(left+205,top+area.size.y*.42),
+		"pause":Vector2(w-132,top+146),"map":Vector2(w-263,top+146),
+		"bag":Vector2(w-394,top+146),"shoulder":Vector2(left+74,top+area.size.y*.42),
+		"gadget":Vector2(left+336,top+area.size.y*.42),"use":Vector2(w-354,h-440),
+		"camera":Vector2(left+313,top+156),"stick":Vector2(left+205,h-250)}
+	radii={"fire":86,"aim":70,"jump":64,"reload":61,"use":65,"stick":94}
+	for id in defaults:
+		if id not in radii: radii[id]=58
+	# Compress the right-hand rows between the timer and ammo on notched screens.
+	if area.size.y<704:
+		var factor=(area.size.y-198)/506.0
+		for id in defaults:
+			if id in ["camera","stick","shoulder","heal","gadget"]: continue
+			var y=defaults[id].y-top
+			if id not in ["bag","map","pause"]: y+=704-area.size.y
+			defaults[id].y=top+88+(y-88)*factor
+			radii[id]=floor(radii[id]*factor)
+		for id in ["shoulder","heal","gadget"]: defaults[id].y=top+284
+		defaults.stick.y=top+448
 	positions=defaults.duplicate()
 	var offsets=draft if editing else saved
 	for key in positions: positions[key]+=offsets.get(key,Vector2.ZERO)
@@ -73,6 +87,7 @@ func arrange(size,inset):
 func valid(key,p):
 	var r=radii.get(key,49)
 	if not area.grow(-r).has_point(p): return false
+	if p.distance_to(area.position+Vector2(120,118))<r+106: return false
 	if key=="stick" and p.x>area.get_center().x*.68: return false
 	if p.y-r<area.position.y+88 or p.y+r>area.end.y-110: return false
 	if p.distance_to(area.get_center())<r+56: return false

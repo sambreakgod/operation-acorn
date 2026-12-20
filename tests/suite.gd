@@ -211,6 +211,10 @@ func integration():
 	var p=r.player
 	check(p.is_on_floor() and r.enemies.size()==17 and r.rivals.size()==3,"grounded with 14 insects and three rivals")
 	var start=p.position
+	for distance in [2.85,7.1,4.4]:
+		game.controls.taps.camera=true
+		await frames(40)
+		check(absf(p.view_distance-distance)<.03,"camera settles at "+str(distance))
 	var camera_start=p.camera.global_position
 	var heading=p.yaw
 	var travel=Vector2.ZERO
