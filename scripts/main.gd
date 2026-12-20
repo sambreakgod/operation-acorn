@@ -277,7 +277,7 @@ func _physics_process(dt):
 					raid_input(controls.web_event(row,hud.size))
 					if menus.state!="": return
 		var cmd=controls.sample(dt)
-		if controls.mobile and hud.layout.simple: cmd.auto_reload=true
+		if controls.mobile and hud.layout.simple: cmd.simple_touch=true
 		var climbing=raid.player.climbing
 		var cooldown=raid.player.cooldown
 		raid.tick(dt,cmd)

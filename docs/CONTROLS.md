@@ -76,3 +76,9 @@ The minimap turns with the camera. The arrow points ahead, gold N marks north, g
 - B or Bomb throws a bouncing acorn grenade. Aim higher for distance. It detonates on enemy contact or after 1.65 seconds. Hard cover shields against blast damage. Stay outside the 5.2 m blast.
 - T or Trap places a root snare at your feet. It arms in just over half a second and catches one ground enemy. The Queen breaks free early.
 - Each raid issues two grenades and one snare. These are separate from the tradeable decoy. Controllers with extra paddles can use paddles 1 and 2.
+
+### Oak hatchet
+
+Quick chop with **F**, left shoulder or **Axe**. In Simple mode the button appears with a target in reach and is also available under More. The squirrel switches back after swinging. To wield the hatchet continuously, cycle past the last ranged weapon with **V**, right shoulder or the weapon panel. Hold Fire to chop and turn to track enemies. The closest enemy ahead within 2.4 units takes the hit if there is a clear path when the blade lands. Swings require no ammunition.
+
+![Oak hatchet equipped in Simple mode](images/hatchet.png)

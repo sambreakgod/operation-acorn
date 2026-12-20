@@ -90,3 +90,7 @@ The 14 wardrobe checks passed on Godot 4.7.2, covering profile migration, invali
 ### Simple mobile controls
 
 Run `godot --headless --fixed-fps 60 -s tests/simple_touch.gd -- --test-profile`. This checks the default controls, expanding and collapsing while running, contextual actions, unavailable medicine, tapping the compass, automatic reload, switching modes and retaining custom positions. On a physical phone also check the reach of Fire and Jump, resume after switching apps and reload the browser to confirm the saved mode.
+
+### Oak hatchet
+
+Run `godot --headless --fixed-fps 60 -s tests/hatchet.gd -- --test-profile`. Check target priority, obstruction, the wind-up and hit, single and repeated swings, ammunition and returning to ranged weapons. On a phone, also approach an enemy with a gun equipped and tap Axe, then cycle to the hatchet and drag Chop while moving.

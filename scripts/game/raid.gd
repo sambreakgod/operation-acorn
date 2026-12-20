@@ -102,14 +102,24 @@ func noise(p,radius):
 		if is_instance_valid(unit) and not unit.dead and unit.position.distance_to(p)<radius:
 			unit.investigate(p)
 
-func melee():
-	sound.play("Sling")
+func axe_target():
+	var closest=null
+	var reach=2.4
 	for unit in enemies:
 		if not is_instance_valid(unit) or unit.dead: continue
 		var d=unit.center()-player.position-Vector3.UP*.85
-		if d.length()<2.4 and d.normalized().dot(-player.basis.z)>.22 and not blocked(player.position+Vector3.UP,unit.center()):
-			damage(unit,86 if player.species=="Fox" else 43,player.position,true)
-			return
+		if d.length()>=reach or d.normalized().dot(-player.basis.z)<=.22: continue
+		if blocked(player.position+Vector3.UP,unit.center()): continue
+		closest=unit
+		reach=d.length()
+	return closest
+
+func melee():
+	var unit=axe_target()
+	if not unit: return
+	burst(unit.center())
+	sound.play("chop")
+	damage(unit,86 if player.species=="Fox" else 43,player.position,true)
 
 func correct_aim(point,strength,speed):
 	if strength<=0: return point

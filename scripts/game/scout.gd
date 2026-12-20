@@ -57,6 +57,11 @@ var slots=[]
 var loaded={}
 var wear={}
 var cooldown=0.0
+const CHOP_INTERVAL=.62
+const SWING=.41
+const CONTACT=.18
+var hatchet=false
+var axe_near=false
 var busy=0.0
 var activity=""
 var med=""
@@ -123,6 +128,7 @@ func fill(id):
 
 func select(id):
 	if id not in slots or busy>0: return
+	hatchet=false
 	weapon=id
 	loaded[id]=min(loaded[id],rounds(id))
 	model.equip(id,profile.bag)
@@ -153,7 +159,7 @@ func tick(dt,c):
 	var sensitivity=profile.data.options.Sensitivity*.000049
 	aiming=c.aim_held and busy<=0
 	zoom=move_toward(zoom,float(aiming),dt*5.7)
-	var delta_look=c.look*sensitivity*(1-(.68 if weapon=="Precision" else .44)*zoom)
+	var delta_look=c.look*sensitivity*(1-(.68 if weapon=="Precision" and not hatchet else .44)*zoom)
 	yaw-=delta_look.x
 	pitch=clamp(pitch-delta_look.y,-1.17,1.14)
 	if c.has("camera"):
@@ -162,11 +168,20 @@ func tick(dt,c):
 	if c.has("shoulder"): shoulder*=-1
 	for i in min(3,slots.size()):
 		if c.has("slot"+str(i+1)): select(slots[i])
-	if c.has("cycle"): select(slots[(slots.find(weapon)+1)%slots.size()])
+	if c.has("cycle") and busy<=0:
+		var next=slots.find(weapon)+1
+		if hatchet: select(slots[0])
+		elif next<slots.size(): select(slots[next])
+		else:
+			hatchet=true
+			raid.sound.play("click")
+			raid.message("Oak hatchet   •   Hold Fire to chop")
 	follow_heading(dt,c)
 	move_scout(dt,c)
 	view(dt)
 	if busy>0:
+		if activity=="strike" and busy>SWING-CONTACT and busy-dt<=SWING-CONTACT:
+			raid.melee()
 		busy-=dt
 		if busy<=0: complete_action()
 	elif not climbing and dodge<=0 and vault<=0 and parkour.roll<=0:
@@ -176,22 +191,22 @@ func tick(dt,c):
 				if profile.bag.has(id):
 					heal(id)
 					break
-		elif c.has("reload"): reload()
+		elif c.has("reload") and not hatchet: reload()
 		elif cooldown<=0:
 			if c.has("grenade"): raid.gear.throw_nut(self)
 			elif c.has("trap"): raid.gear.place(self)
-			elif c.has("strike"):
-				cooldown=.62
-				busy=.24
+			elif c.has("strike") or (hatchet and (c.fire_held or c.has("fire"))):
+				cooldown=CHOP_INTERVAL
+				busy=SWING
 				activity="strike"
-				raid.melee()
+				raid.sound.play("swing")
 			elif c.fire_held or c.has("fire"): shoot(c.assist)
 			elif c.has("gadget") and profile.bag.has("Decoy"):
 				Catalog.add(profile.bag,"Decoy",-1)
 				raid.noise(position-transform.basis.z*12,32)
 				raid.message("Decoy deployed")
 				raid.sound.play("call")
-			elif c.get("auto_reload",false) and loaded[weapon]==0 and wear[weapon]>0: reload()
+			elif c.get("simple_touch",false) and not hatchet and loaded[weapon]==0 and wear[weapon]>0: reload()
 	var mode="aim" if aiming or cooldown>.05 else "idle"
 	if land>0: mode="land"
 	if low: mode="crouch"
@@ -207,6 +222,11 @@ func tick(dt,c):
 	if raid.gear.throwing>0: mode="throw"
 	if vault>0: mode="vault"
 	if kick_time>0: mode="kick"
+	axe_near=c.get("simple_touch",false) and not hatchet and not climbing and raid.axe_target()!=null
+	model.axe_ready=hatchet
+	if activity=="strike":
+		mode="strike"
+		model.swing=1.0-busy/SWING
 	model.pose(dt,velocity.length(),mode,delta_look.x*9+velocity.dot(basis.x)*.042,pitch)
 	model.rotation.z=lerp_angle(model.rotation.z,sin(dodge/.42*PI)*.27*sign(dash.dot(transform.basis.x))-parkour.side*.59,minf(dt*21,1))
 	if dodge>0:
@@ -443,7 +463,7 @@ func view(dt):
 	camera_arm=minf(limit,lerpf(camera_arm,1,1-exp(-9*dt)))
 	camera.position=pivot+arm*camera_arm
 	model.visible=camera.position.distance_to(pivot)>.85
-	camera.fov=66-(41 if weapon=="Precision" else 23)*zoom
+	camera.fov=66-(41 if weapon=="Precision" and not hatchet else 23)*zoom
 
 func shoot(assist):
 	var w=Catalog.weapon_stats(weapon,profile.bag,profile.data.skills.Combat)
