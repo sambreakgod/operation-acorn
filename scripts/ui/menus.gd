@@ -133,7 +133,8 @@ func refresh():
 		label("O A K W O O D     •     O F F L I N E    P v E",80,418,530,15,PAPER,heavy)
 		button("ENTER TREEHOUSE     ›",80,505,318,change.bind("Treehouse"),true,60)
 		button("Settings",80,579,153,change.bind("Settings"))
-		button("Quit",245,579,153,main.quit_game)
+		if OS.has_feature("web"): button("Play now",245,579,153,change.bind("Deploy"))
+		else: button("Quit",245,579,153,main.quit_game)
 	elif state=="Treehouse":
 		badge(59,53,54)
 		label("T R E E H O U S E    /    0"+str(profile.data.pouch-1),127,55,450,15,GOLD,heavy)
@@ -453,6 +454,19 @@ func pause_menu():
 	button("Settings",82,232,298,change.bind("Settings"))
 	button("Abandon raid",82,296,298,confirm_loss)
 	label("FIELD MANUAL",475,160,450,25,GOLD,heavy)
+	if main.controls.mobile:
+		var tips=[
+			"Move with your left thumb. Push farther forward to sprint.",
+			"Swipe the open right side to look. Tap AIM to zoom in or out.",
+			"Hold the gold trigger to fire. Drag it to follow your target.",
+			"Tap the ammo panel to switch weapons. SWAP changes shoulder.",
+			"Move into a trunk and hold JUMP to climb. DUCK lets go.",
+			"Tap DUCK to crouch, DODGE to evade and + HP to heal.",
+			"Tap USE or the message near a supply case or beacon.",
+			"Defend the beacon. Stand inside the ring when the bird arrives."
+		]
+		for i in tips.size(): label(tips[i],470,218+43*i,715,18)
+		return
 	for i in 8:
 		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dodge","Space   Jump   /   Face a trunk and hold forward + jump to climb","Jump again to leap off   •   Crouch to drop","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons      V   Cycle      F   Strike      G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Keep valuables in your pouch. Everything else is at risk.","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 

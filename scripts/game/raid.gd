@@ -199,7 +199,7 @@ func interact():
 		take_all(near,profile.bag)
 		player.sync()
 		sound.play("loot")
-		message("Pack full  •  Tab to manage" if near.items.size() else label+"  •  Supplies taken")
+		message("Pack full  •  Open your pack" if near.items.size() else label+"  •  Supplies taken")
 		near=null
 	elif exit_index!=-1 and clock.call_bird(exit_index):
 		var p=forest.beacons[exit_index].position

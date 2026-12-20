@@ -266,7 +266,7 @@ func view(dt):
 func shoot(assist):
 	var w=Catalog.GUNS[weapon]
 	if rounds(weapon)<=0 or wear[weapon]<=0:
-		raid.message("Out of ammo or jammed  •  V to switch")
+		raid.message("Out of ammo or jammed  •  Switch weapons")
 		cooldown=.4
 		return
 	if loaded[weapon]<=0:

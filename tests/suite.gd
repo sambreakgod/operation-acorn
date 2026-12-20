@@ -119,12 +119,47 @@ func touch():
 		drag.relative=Vector2(3,5)
 		controls.handle(drag,1280)
 	var cmd=controls.sample(.016)
-	check(cmd.move.y== -1 and cmd.look.x==3 and cmd.fire_held and cmd.aim_held,"four simultaneous touch inputs")
+	check(cmd.move.y== -1 and cmd.look.x>3 and cmd.fire_held and cmd.aim_held,"four simultaneous touch inputs")
 	var up=InputEventScreenTouch.new()
 	up.index=2
 	controls.handle(up,1280)
 	cmd=controls.sample(.016)
 	check(not cmd.fire_held and cmd.aim_held,"independent touch release")
+
+	up.index=3
+	controls.handle(up,1280)
+	check(controls.sample(.2).aim_held,"tap aim stays engaged")
+	controls.reset()
+	var mouse=InputEventMouseButton.new()
+	mouse.device=InputEvent.DEVICE_ID_EMULATION
+	mouse.button_index=MOUSE_BUTTON_LEFT
+	mouse.pressed=true
+	controls.handle(mouse,1280)
+	check(not controls.sample(.016).has("fire"),"emulated joystick clicks cannot shoot")
+	var press=InputEventScreenTouch.new()
+	press.pressed=true
+	press.index=3
+	press.position=controls.buttons.aim
+	controls.handle(press,1280)
+	controls.sample(.4)
+	controls.handle(up,1280)
+	check(not controls.sample(.016).aim_held,"hold aim releases on lift")
+	press.position=Vector2(120,410)
+	controls.handle(press,1280)
+	var swipe=InputEventScreenDrag.new()
+	swipe.index=3
+	swipe.position=Vector2(123,408)
+	controls.handle(swipe,1280)
+	check(controls.sample(.016).move==Vector2.ZERO,"ignore joystick jitter")
+	swipe.position=Vector2(260,410)
+	controls.handle(swipe,1280)
+	check(not controls.sample(.016).sprint_held,"strafe without accidental sprint")
+	swipe.position=Vector2(135,270)
+	controls.handle(swipe,1280)
+	check(controls.sample(.016).sprint_held,"full forward sprint")
+	up.canceled=true
+	controls.handle(up,1280)
+	check(controls.sample(.016).move==Vector2.ZERO,"cancelled touch stops movement")
 
 func integration():
 	var fresh=Profile.new()

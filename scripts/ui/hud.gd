@@ -122,20 +122,54 @@ func _draw():
 func touch_layout():
 	var w=size.x-inset.x
 	var h=size.y-inset.y
-	controls.buttons={
-		"fire":Vector2(w-115,h-223),"aim":Vector2(w-215,h-180),"jump":Vector2(w-58,h-145),
-		"reload":Vector2(w-320,h-173),"crouch":Vector2(w-310,h-263),"cycle":Vector2(w-205,h-274),
-		"bag":Vector2(w-64,142+inset.y),"map":Vector2(w-158,142+inset.y),"pause":Vector2(w-252,142+inset.y),
-		"heal":Vector2(w-410,h-163),"strike":Vector2(w-67,h-320),"gadget":Vector2(w-159,h-361)}
-	if raid.prompt!="": controls.buttons.use=Vector2(w-408,h-268)
-	for key in controls.buttons:
-		var pos=controls.buttons[key]
-		draw_circle(pos,38,Color("172825c0"))
-		draw_arc(pos,38,0,TAU,36,GOLD if key in ["fire","use"] else CREAM,2)
-		text_at(pos+Vector2(0,5),key.to_upper(),CREAM,14,true)
-	var p=controls.origin if controls.fingers.values().has("move") else Vector2(inset.x+166,h-226)
-	draw_circle(p,74,Color("16232282"))
-	draw_circle(p+controls.stick*52,28,Color("fff5db9d"))
+	var left=inset.x
+	var top=inset.y
+	var pad=controls
+	pad.rest=Vector2(left+205,h-253)
+	pad.weapon_panel=Rect2(w-314,h-113,284,89)
+	pad.use_panel=Rect2()
+	# Leave the middle of the right half clear for camera swipes.
+	pad.buttons={
+		"fire":Vector2(w-178,h-292),"aim":Vector2(w-328,h-278),
+		"jump":Vector2(w-76,h-174),"dodge":Vector2(w-186,h-167),
+		"crouch":Vector2(w-298,h-165),"reload":Vector2(w-71,h-390),
+		"strike":Vector2(w-212,h-433),"heal":Vector2(left+81,h-430),
+		"pause":Vector2(w-68,top+141),"map":Vector2(w-174,top+141),
+		"bag":Vector2(w-280,top+141),"shoulder":Vector2(left+80,top+146)}
+	pad.radii={"fire":76,"aim":58,"jump":55,"reload":51,"use":56}
+	if raid.profile.bag.has("Decoy"): pad.buttons.gadget=Vector2(left+203,h-430)
+	if raid.prompt!="":
+		pad.buttons.use=Vector2(w-355,h-415)
+		pad.use_panel=Rect2(size*.5+Vector2(-162,86),Vector2(324,44))
+	var labels={"crouch":"STAND" if pad.crouching else "DUCK","shoulder":"SWAP",
+		"aim":"EXIT" if pad.aiming else "AIM","strike":"HIT","heal":"+ HP","gadget":"LURE",
+		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
+	for key in pad.buttons:
+		var pos=pad.buttons[key]
+		var radius=pad.radii.get(key,49)-4
+		pad.radii[key]=radius+4
+		var active=key in pad.fingers.values() or (key=="aim" and pad.aiming) or (key=="crouch" and pad.crouching)
+		var accent=GOLD if key in ["fire","use"] else CREAM
+		if active: accent=MINT
+		draw_circle(pos,radius,Color("125e4fe8") if active else Color("10201dcc"))
+		draw_arc(pos,radius,0,TAU,48,accent,4 if active or key=="fire" else 2,true)
+		if key=="fire":
+			draw_arc(pos,32,0,TAU,36,accent,3,true)
+			draw_circle(pos,6,accent)
+			for i in 4:
+				var d=Vector2.RIGHT.rotated(i*PI*.5)
+				draw_line(pos+d*21,pos+d*46,accent,4,true)
+		else:
+			text_at(pos+Vector2(0,7),labels.get(key,key.to_upper()),accent,19 if key!="reload" else 17,true)
+	var p=pad.origin if pad.fingers.values().has("move") else pad.rest
+	var sprint=pad.sprinting and not pad.aiming and not pad.crouching
+	draw_circle(p,94,Color("10201d80"))
+	draw_arc(p,94,0,TAU,60,Color("fff5db99"),3,true)
+	for i in 2:
+		var tip=p-Vector2(0,101+i*14)
+		draw_polyline(PackedVector2Array([tip+Vector2(-15,10),tip,tip+Vector2(15,10)]),MINT if sprint else CREAM,4,true)
+	draw_circle(p+pad.stick*64,36,MINT if sprint else Color("fff5dbcc"))
+	text_at(Vector2(w-78,h-83),"NEXT",GOLD,14,true)
 
 func draw_map():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("0b1e1bef"))
