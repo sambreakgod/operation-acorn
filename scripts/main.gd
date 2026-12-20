@@ -137,7 +137,8 @@ func deploy():
 	raid=Raid.new()
 	add_child(raid)
 	raid.start(profile,sfx)
-	if controls.mobile: raid.message("Left thumb moves   •   Swipe to look   •   Drag the gold trigger to shoot")
+	if controls.mobile:
+		raid.message("Left thumb moves   •   Walk up to the crate for supplies" if raid.easy else "Left thumb moves   •   Swipe to look   •   Drag the gold trigger to shoot")
 	raid.settled.connect(func(): menus.change("Results"))
 	hud.raid=raid
 	menus.change("")

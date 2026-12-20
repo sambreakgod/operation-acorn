@@ -36,6 +36,9 @@ var exit_index=-1
 var ending=0.0
 var outcome=""
 var fast=false
+var easy=false
+var supply=null
+var last_pickup=0
 # Total active AI, including the three rival scouts. Keep room for the Queen.
 const PATROL_LIMIT=19
 const NIGHT_LIMIT=23
@@ -45,9 +48,13 @@ var reinforcement=PATROL_INTERVAL
 
 func start(save_data,audio):
 	profile=save_data
+	easy=profile.data.easy
 	sound=audio
 	add_child(forest)
 	forest.setup(false)
+	if easy:
+		for entry in forest.caches:
+			if entry.place=="Forward supply": supply=entry.object
 	flash=forest.glow(Vector3.ZERO,"ffae47",4.3)
 	flash.light_energy=0
 	if "Armoury" in profile.data.rooms:
@@ -76,7 +83,7 @@ func start(save_data,audio):
 		spawn(group[0],Oakwood.at(Vector2(group[1],group[2]))+Vector3.UP*.44)
 	for i in range(-1,2):
 		spawn("Ant",Vector3(-38+i*2,-4.69,-30))
-	message("Supply crate ahead   /   E to loot   •   M for map")
+	message("Walk up to the crate to collect supplies" if easy else "Supply crate ahead   /   E to loot   •   M for map")
 
 func spawn(kind,p):
 	var unit=Enemy.new()
@@ -124,7 +131,7 @@ func melee():
 func correct_aim(point,strength,speed):
 	if strength<=0: return point
 	var camera=player.camera
-	var best=.103*strength/100
+	var best=(.244 if easy else .103)*strength/100
 	for unit in enemies:
 		if not is_instance_valid(unit) or unit.dead: continue
 		var delta=unit.center()-camera.global_position
@@ -256,23 +263,31 @@ func take_all(entry,dst):
 func interact():
 	if near:
 		var label=near.place
+		var equip=easy and label=="Forward supply" and player.slots.size()==1 and not player.hatchet
 		take_all(near,profile.bag)
 		player.sync()
 		sound.play("loot")
+		if easy and label=="Forward supply":
+			supply=null
+			if equip and "Scatter" in player.slots and player.rounds("Scatter")>0:
+				player.select("Scatter")
 		message("Pack full  •  Open your pack" if near.items.size() else label+"  •  Supplies taken")
+		if equip and player.weapon=="Scatter": message("Shotgun ready   •   Follow the arrow to the bird beacon")
 		if label=="Alarm lockbox": message("Lockbox alarm   •   Hostiles at the entrance")
 		near=null
+		prompt=""
 	elif exit_index!=-1 and clock.call_bird(exit_index):
 		var p=forest.beacons[exit_index].position
-		noise(p,38)
-		if enemies.size()<AI_LIMIT and not enemies.any(func(unit): return not unit.dead and unit.position.distance_to(p)<18):
+		noise(p,18 if easy else 38)
+		if not easy and enemies.size()<AI_LIMIT and not enemies.any(func(unit): return not unit.dead and unit.position.distance_to(p)<18):
 			var flank=Oakwood.flat(p)+Vector2(8,-12)
 			spawn("Ant",Oakwood.at(flank)+Vector3.UP*.46).investigate(p)
 		bird=preload("res://scenes/bird.tscn").instantiate()
 		add_child(bird)
 		bird.rotation.y=PI
 		sound.play("call")
-		message("Beacon live  •  Return to the ring for pickup")
+		message("Stay inside the ring until pickup" if easy else "Beacon live  •  Return to the ring for pickup")
+		prompt=""
 
 func contextual():
 	near=null
@@ -354,7 +369,13 @@ func tick(dt,c):
 	projectiles(dt)
 	gear.tick(self,dt)
 	contextual()
-	if c.has("use") and player.hp>0: interact()
+	if not near: last_pickup=0
+	if player.hp>0:
+		# Try each ordinary cache once per approach. Full packs can retry manually.
+		var collect=easy and near and near.object.get_instance_id()!=last_pickup and near.place!="Alarm lockbox"
+		if c.has("use") or collect:
+			if near: last_pickup=near.object.get_instance_id()
+			interact()
 	var before=clock.elapsed
 	var inside=false
 	if clock.beacon!=-1:

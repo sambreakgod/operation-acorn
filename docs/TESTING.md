@@ -94,3 +94,7 @@ Run `godot --headless --fixed-fps 60 -s tests/simple_touch.gd -- --test-profile`
 ### Oak hatchet
 
 Run `godot --headless --fixed-fps 60 -s tests/hatchet.gd -- --test-profile`. Check target priority, obstruction, the wind-up and hit, single and repeated swings, ammunition and returning to ranged weapons. On a phone, also approach an enemy with a gun equipped and tap Axe, then cycle to the hatchet and drag Chop while moving.
+
+## Easy and Standard
+
+Run `godot --headless --fixed-fps 60 -s tests/easy.gd -- --test-profile`. The test checks migration and the difficulty switch, automatic supplies and shotgun selection, damage and recovery, a manual beacon call, extraction and replay. It advances the clock near pickup. The main integration suite explicitly selects Standard to retain manual looting coverage. The artificial momentum platforms sit above the canopy to avoid overlapping scenery.

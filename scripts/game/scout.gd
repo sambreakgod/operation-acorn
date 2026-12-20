@@ -69,6 +69,7 @@ var hit=0.0
 var pain=0.0
 var direction=0.0
 var recoil=0.0
+var recovery_delay=0.0
 var dead=false
 var armor_spent=0.0
 var shape=CollisionShape3D.new()
@@ -137,6 +138,9 @@ func select(id):
 
 func hurt(amount,from,status=""):
 	if hp<=0 or raid.clock.done: return
+	if raid.easy:
+		amount*=.5
+		recovery_delay=5.0
 	var soak=min(armor,amount*.6)
 	armor-=soak
 	armor_spent+=soak
@@ -147,7 +151,14 @@ func hurt(amount,from,status=""):
 	model.sting=1
 	raid.sound.play("hurt")
 
+func recovering():
+	return raid.easy and recovery_delay<=0 and hp>0 and hp<traits[4] and not effects.has("Venom") and not effects.has("Bleed")
+
 func tick(dt,c):
+	if raid.easy and hp>0:
+		recovery_delay=maxf(0,recovery_delay-dt)
+		if recovering():
+			hp=minf(traits[4],hp+dt*6)
 	for effect in effects.keys():
 		effects[effect]-=dt
 		if effects[effect]<=0: effects.erase(effect)
@@ -206,7 +217,7 @@ func tick(dt,c):
 				raid.noise(position-transform.basis.z*12,32)
 				raid.message("Decoy deployed")
 				raid.sound.play("call")
-			elif c.get("simple_touch",false) and not hatchet and loaded[weapon]==0 and wear[weapon]>0: reload()
+			elif (raid.easy or c.get("simple_touch",false)) and not hatchet and loaded[weapon]==0 and wear[weapon]>0: reload()
 	var mode="aim" if aiming or cooldown>.05 else "idle"
 	if land>0: mode="land"
 	if low: mode="crouch"
@@ -384,6 +395,7 @@ func move_scout(dt,c):
 		if dir.z>-.35 or kick_time>0 or "Web" in effects: spring=0
 		if spring>0: velocity.z=-spring
 		drain=maxf(drain,parkour.move(self,dt,c,dir,sprint))
+	if raid.easy: drain*=.55
 	stamina=clamp(stamina+dt*(-drain*effort/boost if drain else 14*boost),0,traits[3])
 	if stamina<=0: tired=true
 	elif stamina>20: tired=false
@@ -482,7 +494,7 @@ func shoot(assist):
 	if raid.blocked(muzzle,origin): origin=muzzle
 	var sight=raid.ray(camera.global_position,camera.global_position-camera.global_basis.z*110,3,[get_rid()])
 	var point=sight.get("position",camera.global_position-camera.global_basis.z*110)
-	if assist: point=raid.correct_aim(point,profile.data.options.Assist,w.speed)
+	if assist or raid.easy: point=raid.correct_aim(point,profile.data.options.Assist,w.speed)
 	var spread=deg_to_rad(w.spread)
 	var motion=minf(1,velocity.slide(Vector3.UP).length()/7)
 	var brace_factor=.78 if peeking or (low and slide_time<=0 and not parkour.slide) else 1.0
@@ -491,6 +503,7 @@ func shoot(assist):
 	bloom=minf(1,bloom+.32)
 	raid.volley(self,origin,point,w,spread)
 	var impulse=deg_to_rad(w.kick)*brace_factor*(1+.37*bloom)*(.75 if aiming else 1.0)
+	if raid.easy: impulse*=.55
 	recoil_speed+=impulse*44
 	lateral_kick=impulse*randf_range(-.18,.18)
 	model.kick=1

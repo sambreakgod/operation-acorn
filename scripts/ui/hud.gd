@@ -88,9 +88,21 @@ func _draw():
 			index=i
 	if clock.beacon!=-1: index=clock.beacon
 	var offset=raid.forest.beacons[index].position-player.position
-	if clock.beacon==-1:
+	if raid.easy and clock.beacon==-1:
+		var goal="Bird beacon"
+		var tint=MINT
+		if is_instance_valid(raid.supply) and player.position.distance_to(raid.supply.position)<14 and raid.exit_index<0:
+			offset=raid.supply.position-player.position
+			goal="Walk to crate"
+			tint=GOLD
+		if raid.exit_index>=0: goal="Call the bird"
+		if clock.elapsed>1770: goal="Airspace closed"
+		if clock.elapsed<=1770 and raid.exit_index<0: guide_arrow(offset,tint)
+		text_at(Vector2(x,top+31),goal+("   %d m"%ceil(offset.length()) if raid.exit_index<0 and clock.elapsed<=1770 else ""),tint,20,true)
+	elif clock.beacon==-1:
 		text_at(Vector2(x,top+31),"◆ "+Oakwood.CALLSIGNS[index]+"  %dm"%offset.length(),MINT,20,true)
 	if clock.beacon!=-1:
+		if raid.easy and offset.length()>4: guide_arrow(offset,MINT)
 		var secs=clock.arrival-clock.elapsed
 		var bx=info+148
 		plate(Vector2(info,top),Vector2(296,67))
@@ -126,6 +138,7 @@ func _draw():
 	bar(Vector2(left+15,base-43),258,player.hp/player.traits[4],MINT if player.hp>32 else RED)
 	bar(Vector2(left+15,base-24),258,player.stamina/player.traits[3],GOLD)
 	var status=player.effects.keys()
+	if player.recovering(): status.append("Recovering")
 	if player.peeking: status.append("Peek")
 	if player.dodge>0: status.append("Dive")
 	if player.slide_time>0 and not player.parkour.slide: status.append("Slide")
@@ -156,6 +169,18 @@ func _draw():
 		for item in Catalog.MEDS: meds+=raid.profile.bag.get(item,0)
 		plate(Vector2(x-190,base-48),Vector2(380,45))
 		text_at(Vector2(x,base-20),"H   Meds ×%d       TAB   Pack       M   Map"%meds,CREAM,15,true)
+
+func guide_arrow(offset,tint):
+	var d=Oakwood.flat(offset).rotated(raid.player.yaw).normalized()
+	var center=inset+Vector2(120,118)
+	draw_line(center+d*16,center+d*57,tint,4,true)
+	var side=d.orthogonal()
+	draw_colored_polygon(PackedVector2Array([center+d*73,center+d*51+side*11,center+d*51-side*11]),tint)
+	# A second chevron near the reticle remains legible on small screens.
+	var tip=size*.5+d*83
+	var points=PackedVector2Array([tip-d*14+side*14,tip,tip-d*14-side*14])
+	draw_polyline(points,INK,11,true)
+	draw_polyline(points,tint,6,true)
 
 func prepare_touch():
 	var w=size.x-inset.x

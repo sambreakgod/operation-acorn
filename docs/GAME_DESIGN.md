@@ -86,3 +86,9 @@ The red map markers indicate alarmed cellars under Honeybell and Clover End. Eac
 | Experimental energy cannon | Ant Queen | 2 batteries, 1 royal jelly, 1 amber |
 
 Plans cannot be secured in the pouch. Keep at least one copy in storage for future builds. Each craft consumes materials and adds one weapon to storage.
+
+## Difficulty
+
+Easy is the default, including for older saves. Standard preserves the original raid rules. Both use the same inventory, progression and 30-minute clock. Easy automatically collects ordinary caches within reach, respects pack capacity and leaves alarm lockboxes and bird calls manual. The opening cache equips its shotgun for slingshot users. Markers show direction and distance, without calculating paths around obstacles.
+
+Easy halves direct incoming damage and reduces continuous stamina drain and recoil by 45%. After five seconds without a hit, health returns at six points per second while free of bleeding and venom. Empty guns reload with available ammunition. The wider aim assist cone also supports mouse players and respects Assist set to zero. A bird call draws enemies within 18 metres and spawns no extra attacker.

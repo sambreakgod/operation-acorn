@@ -3,9 +3,17 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/hatchet** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/easy-oakwood** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
+
+## Your first escape on Easy
+
+Choose **Play Oakwood** with an empty loadout. Follow the gold arrow to the first crate. Your squirrel picks up supplies and equips a shotgun automatically. Follow the mint arrow to the bird beacon. Tap **Use** or press **E**, then stay in the ring for 30 seconds. You can leave this early in every raid.
+
+![Mint arrow pointing towards the beacon](images/easy-route.png)
+
+You take half damage from attacks and start recovering after five seconds without a hit, once bleeding and venom clear. You can still die and lose unsecured loot. **Play again** starts another free raid with your recovered items safely in storage. Tap **Difficulty** on the title or deployment screen for Standard.
 
 ## Try the new routes
 
@@ -15,7 +23,7 @@ Open the map and head for a red **!**. The western one is Honeybell. Walk down t
 
 In the treehouse, tap **Deck buddy** to cycle between a rabbit, hedgehog, robin and frog. Choose **Walk deck** to take your buddy for a stroll.
 
-## Try a successful raid
+## Try a successful raid on Standard
 
 For the quickest start, choose **Play Oakwood**. If your raid bag is empty, you go straight into the forest with a free starter kit. Choose **How to play** for the basics.
 
