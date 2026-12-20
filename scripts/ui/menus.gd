@@ -607,7 +607,7 @@ func pause_menu():
 	if main.controls.mobile:
 		var tips=[
 			"Move with your left thumb. Push farther forward to sprint.",
-			"Swipe the open right side to look. Tap AIM to zoom in or out.",
+			"Swipe to look. Tap VIEW for camera distance and AIM to zoom.",
 			"Hold the gold trigger to fire. Drag it to follow your target.",
 			"Tap the ammo panel to switch weapons. SWAP changes shoulder.",
 			"Hold JUMP into walls or trees. Slide sideways or DUCK to drop.",
@@ -618,7 +618,7 @@ func pause_menu():
 		for i in tips.size(): label(tips[i],470,218+43*i,715,18)
 		return
 	for i in 8:
-		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dodge","Space   Jump   /   Hold forward + jump into walls or trees to climb","Jump again to leap off   •   Crouch to drop","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons      V   Cycle      F   Strike      G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Keep valuables in your pouch. Everything else is at risk.","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
+		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dodge","Space   Jump   /   Hold forward + jump into walls or trees to climb","Jump again to leap off   •   Crouch to drop   •   C   Camera distance","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons      V   Cycle      F   Strike      G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Keep valuables in your pouch. Everything else is at risk.","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
 	button("Confirm loss of pack",82,436,298,main.abandon,true)

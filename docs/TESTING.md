@@ -29,7 +29,7 @@ Add `--touch` after `--test-profile` to inspect the touch layout. Frames are sav
 | Check | Observed |
 |---|---|
 | Import and startup | Godot 4.7.2 standard on Linux, clean import and headless launch |
-| Rules and integration | 109 checks passed. Includes start page and lobby button navigation, character rotation, packed weapon preview, loadout review, quick play, initial wildlife density, patrol and night wave limits, weight, transfers, issued items, trade, negative amounts, claim guards, daily rollover, construction, settlement, save reload and invalid-primary recovery. |
+| Rules and integration | 112 checks passed. Includes start page and lobby button navigation, character rotation, packed weapon preview, loadout review, quick play, initial wildlife density, patrol and night wave limits, weight, transfers, issued items, trade, negative amounts, claim guards, daily rollover, construction, settlement, save reload and invalid-primary recovery. |
 | Playable scene | Boot and menu callbacks, physics movement, camera deltas, climb and leap, Great Oak automatic landing, inventory, firing all eleven weapons, shotgun reload, enemy detection, bite, projectile kill, treatment and Queen reward. |
 | Extraction and repeat play | Normal-speed 30-second pickup with a scripted defender, results, second-raid death with pouch recovery and third-raid timeout. Accelerated run reached 1,800 seconds, with health replenished by the harness. Deadline ties and missed pickups also checked directly. |
 | Momentum | Wall run, kick, sustained downslope motion, landing roll and branch steering on a test rig. Climb and jump between the actual Goldleaf trees near spawn. |

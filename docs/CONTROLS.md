@@ -51,3 +51,13 @@ Follow the pink line on the map from the mint flags by the starting supply case 
 - Sprint parallel to a wall and jump close to it. Keep sprinting to run along its side. Tap Jump again to push away. Holding Jump directly into a wall grips it.
 - Move downhill and crouch to slide. On touch, tap Duck again to stand up. Keep moving through a long drop to roll on landing.
 - Find a red **!** on the map and enter from the south. Opening the lockbox calls guards. Extract the plan in your pack to craft weapons. It cannot go into the pouch.
+
+## Compass and camera
+
+Tap **VIEW** or press **C** to cycle through Standard, Close and Wide. Controllers with a Misc1 button can use it as well. Aim zoom is the same in all views. The camera moves inward near obstacles and returns to your chosen distance in open space. Your selection saves with your profile when the raid ends.
+
+The minimap turns with the camera. The arrow points ahead, gold N marks north, green circles show trunks, gold dots mark landmarks and red exclamation marks show alarm lockboxes. Mint diamonds point to extraction beacons, including those beyond the edge of the map. Once a bird is called, only the active beacon remains. Use **MAP** or **M** to see all of Oakwood.
+
+| Close | Wide |
+|---|---|
+| ![Close view](images/close.png) | ![Wide view](images/wide.png) |

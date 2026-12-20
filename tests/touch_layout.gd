@@ -13,6 +13,11 @@ func _initialize():
 	l.path="user://layout-regression.cfg"
 	var size=Vector2(1280,720)
 	var inset=Vector2(32,8)
+	for dimensions in [size,Vector2(1600,720),Vector2(1280,960),Vector2(1280,1280)]:
+		l.arrange(dimensions,inset)
+		for id in l.positions: verify(l.valid(id,l.positions[id]),"clear button "+id)
+	l.arrange(size,Vector2(60,32))
+	for id in l.positions: verify(l.valid(id,l.positions[id]),"notched screen "+id)
 	l.begin()
 	l.arrange(size,inset)
 	var press=InputEventScreenTouch.new()
@@ -22,14 +27,14 @@ func _initialize():
 	l.handle(press)
 	var drag=InputEventScreenDrag.new()
 	drag.index=2
-	drag.position=Vector2(766,221)
+	drag.position=Vector2(685,205)
 	l.handle(drag)
 	verify(l.positions.fire==press.position,"second touch ignored")
 	drag.index=3
 	drag.position=l.positions.aim
 	l.handle(drag)
 	verify(l.positions.fire==press.position,"overlap prevented")
-	drag.position=Vector2(766,221)
+	drag.position=Vector2(685,205)
 	l.handle(drag)
 	verify(l.positions.fire==drag.position,"drag")
 	press.pressed=false

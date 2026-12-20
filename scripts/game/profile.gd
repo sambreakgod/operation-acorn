@@ -4,7 +4,7 @@ extends RefCounted
 const PETS=["Rabbit","Hedgehog","Robin","Frog"]
 var path = "user://oakwood.json"
 var data = {
-	"version":1, "pet":"Rabbit", "coins":110, "xp":0, "species":"Red", "pouch":2,
+	"version":1, "camera":0, "pet":"Rabbit", "coins":110, "xp":0, "species":"Red", "pouch":2,
 	"unlocked":["Red","Grey"], "stash":{"Pistol":1,"Seeds":30,"Medkit":1},
 	"kit":{}, "stats":{"kills":0,"escapes":0,"night":0,"explored":0,"queens":0},
 	"rooms":[], "periods":{}, "claimed":[], "skills":{"Combat":0,"Mobility":0,"Survival":0,"Scavenging":0},
@@ -178,6 +178,8 @@ func progress_award(elapsed):
 func validated(raw):
 	if typeof(raw)!=TYPE_DICTIONARY or raw.get("version")!=1: return false
 	if not raw.has("periods"): raw.periods={}
+	if not raw.has("camera"): raw.camera=0
+	if not integer(raw.camera) or raw.camera>2: return false
 	if not raw.has("pet"): raw.pet="Rabbit"
 	if raw.pet not in PETS: return false
 	if not raw.has("rooms"): raw.rooms=[]

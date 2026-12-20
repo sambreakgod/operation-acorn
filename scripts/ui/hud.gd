@@ -69,22 +69,16 @@ func _draw():
 		draw_rect(Rect2(Vector2.ZERO,size),Color(.88,.13,.08,a))
 		if player.pain>0:
 			draw_arc(mid,112,player.direction-1.38,player.direction-1.79,14,RED,7)
+	minimap(player,clock)
+	var info=left+213
 	if clock.beacon==-1:
-		plate(Vector2(left,top),Vector2(230,67))
-		draw_rect(Rect2(left,top,4,67),GOLD)
-		text_at(Vector2(left+18,top+25),raid.location.to_upper(),GOLD,16)
-		text_at(Vector2(left+18,top+51),"OAKWOOD   /   "+raid.sky.phase.to_upper(),CREAM,13)
+		plate(Vector2(info,top),Vector2(230,67))
+		draw_rect(Rect2(info,top,4,67),GOLD)
+		text_at(Vector2(info+15,top+25),raid.location.to_upper(),GOLD,16)
+		text_at(Vector2(info+15,top+51),"OAKWOOD   /   "+raid.sky.phase.to_upper(),CREAM,13)
 	plate(Vector2(right-193,top),Vector2(193,51))
 	text_at(Vector2(right-178,top+32),clock.phase(),GOLD,14)
 	text_at(Vector2(right-90,top+34),RaidClock.stamp(ceil(1800-clock.elapsed)),CREAM,25)
-	var heading=fposmod(-rad_to_deg(player.yaw),360)
-	for i in range(-8,9):
-		var deg=round(heading/15)*15+i*15
-		var px=x+(deg-heading)*2.12
-		draw_line(Vector2(px,top),Vector2(px,top+6),CREAM)
-		if int(deg)%45==0:
-			text_at(Vector2(px,top+26),["N","NE","E","SE","S","SW","W","NW"][posmod(int(deg/45),8)],CREAM,15,true)
-	draw_line(Vector2(x,top-7),Vector2(x,top+7),GOLD,3)
 	var nearest=INF
 	var index=0
 	for i in raid.forest.beacons.size():
@@ -94,13 +88,12 @@ func _draw():
 			index=i
 	if clock.beacon!=-1: index=clock.beacon
 	var offset=raid.forest.beacons[index].position-player.position
-	var bearing=wrapf(atan2(offset.x,-offset.z)+player.yaw,-PI,PI)
-	var px=x+clamp(rad_to_deg(bearing)*2.12,-286,286)
-	text_at(Vector2(px,top+49),"◆ "+Oakwood.CALLSIGNS[index]+"  %dm"%offset.length(),MINT,16,true)
+	if clock.beacon==-1:
+		text_at(Vector2(x,top+31),"◆ "+Oakwood.CALLSIGNS[index]+"  %dm"%offset.length(),MINT,20,true)
 	if clock.beacon!=-1:
 		var secs=clock.arrival-clock.elapsed
-		var bx=left+148
-		plate(Vector2(left,top),Vector2(296,67))
+		var bx=info+148
+		plate(Vector2(info,top),Vector2(296,67))
 		text_at(Vector2(bx,top+30),("Hold the ring" if offset.length()<=4 else "Return to the ring")+"    /    %02d s"%ceil(secs),MINT,19,true)
 		bar(Vector2(bx-132,top+47),264,1-secs/30,MINT)
 	if is_instance_valid(raid.queen) and not raid.queen.dead:
@@ -170,7 +163,7 @@ func touch_layout():
 		if not raid.profile.bag.has("Decoy"): pad.buttons.erase("gadget")
 		if raid.prompt=="": pad.buttons.erase("use")
 		else: pad.use_panel=Rect2(size*.5+Vector2(-162,86),Vector2(324,44))
-	var labels={"crouch":"STAND" if pad.crouching else "DUCK","shoulder":"SWAP",
+	var labels={"camera":"VIEW","crouch":"STAND" if pad.crouching else "DUCK","shoulder":"SWAP",
 		"aim":"EXIT" if pad.aiming else "AIM","strike":"HIT","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
 	for key in pad.buttons:
@@ -189,7 +182,7 @@ func touch_layout():
 				var d=Vector2.RIGHT.rotated(i*PI*.5)
 				draw_line(pos+d*21,pos+d*46,accent,4,true)
 		else:
-			text_at(pos+Vector2(0,7),labels.get(key,key.to_upper()),accent,19 if key!="reload" else 17,true)
+			text_at(pos+Vector2(0,7),labels.get(key,key.to_upper()),accent,22 if key!="reload" else 19,true)
 	var p=pad.origin if pad.fingers.values().has("move") else pad.rest
 	var sprint=pad.sprinting and not pad.aiming and not pad.crouching
 	draw_circle(p,94,Color("113a648e"))
@@ -234,3 +227,34 @@ func draw_map():
 			text_at(p+Vector2(0,64),name_,CREAM,16,true)
 	text_at(Vector2(59,253),"!   Alarm lockbox",RED,17)
 	text_at(Vector2(59,298),"Tap or press M to close",CREAM,15)
+
+# Heading up. Rotate the world and the compass together around the scout.
+func minimap(player,clock):
+	var center=inset+Vector2(120,118)
+	var origin=Oakwood.flat(player.position)
+	var yaw=player.yaw
+	var projection=Transform2D(yaw,Vector2.ZERO).scaled(Vector2.ONE*2.6)
+	draw_circle(center,108,INK,true,-1,true)
+	draw_circle(center,81,Color("265953"),true,-1,true)
+	draw_arc(center,106,0,TAU,96,GOLD,2,true)
+	draw_arc(center,40,0,TAU,48,Color("c6ffdb31"),1,true)
+	for i in 24:
+		var d=Vector2.UP.rotated(yaw+i*TAU/24)
+		if i%6==0:
+			text_at(center+d*93+Vector2(0,6),["N","E","S","W"][i/6],GOLD if i==0 else CREAM,18,true)
+		else: draw_line(center+d*84,center+d*(99 if i%3==0 else 91),Color("b2ddd5"),2)
+	for tree in raid.forest.trees:
+		var delta=tree[0]-origin
+		if delta.length_squared()<790:
+			draw_circle(center+projection*delta,minf(7,tree[1]*2.4),Color("72a44a"))
+	for site in Oakwood.PLACES.values():
+		var delta=projection*(site-origin)
+		if delta.length()<74: draw_circle(center+delta,5,GOLD)
+	for den in Oakwood.DENS.values():
+		var delta=projection*(den-origin)
+		if delta.length()<72: text_at(center+delta+Vector2(0,7),"!",RED,21,true)
+	for i in Oakwood.EXITS.size():
+		if clock.beacon>=0 and i!=clock.beacon: continue
+		var delta=projection*(Oakwood.EXITS[i]-origin)
+		text_at(center+delta.limit_length(74)+Vector2(0,6),"◆",MINT,18,true)
+	draw_colored_polygon(PackedVector2Array([center+Vector2(0,-13),center+Vector2(10,10),center+Vector2(0,6),center+Vector2(-10,10)]),CREAM)
