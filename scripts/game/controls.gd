@@ -24,6 +24,7 @@ var radii={}
 var aiming=false
 var crouching=false
 var sprinting=false
+var move_id=0
 var weapon_panel=Rect2()
 var use_panel=Rect2()
 var aim_time=0.0
@@ -111,6 +112,7 @@ func handle(e,width):
 				"jump","dodge": crouching=false
 			return
 		if e.position.x<width*.42 and not fingers.values().has("move"):
+			move_id+=1
 			fingers[e.index]="move"
 			origin=e.position
 			if rest!=Vector2.ZERO and rest.distance_to(e.position)<STICK_RADIUS*1.2:
@@ -146,6 +148,7 @@ func sample(dt):
 	if stick.length()>movement.length(): movement=stick
 	var cmd=taps.duplicate()
 	cmd.move=movement
+	cmd.move_id=move_id if stick.length()>.01 else -1
 	cmd.look=look
 	cmd.assist=mobile or not Input.get_connected_joypads().is_empty()
 	for key in ["aim","fire","crouch","sprint","jump"]:

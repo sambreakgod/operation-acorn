@@ -97,8 +97,8 @@ func correct_aim(point,strength):
 	var best=.075*strength/100
 	for unit in enemies:
 		if not is_instance_valid(unit) or unit.dead: continue
-		var angle=(-camera.basis.z).angle_to(unit.center()-camera.position)
-		if angle<best and not blocked(camera.position,unit.center()):
+		var angle=(-camera.global_basis.z).angle_to(unit.center()-camera.global_position)
+		if angle<best and not blocked(camera.global_position,unit.center()):
 			point=unit.center()
 			best=angle
 	return point
@@ -265,7 +265,8 @@ func end(reason):
 	if reason=="Extracted":
 		sound.play("call")
 		bird.position=player.position+Vector3.UP*3.1
-		player.camera.position=player.position+Vector3(5,2.25,7)
+		player.camera.top_level=true
+		player.camera.global_position=player.global_position+Vector3(5,2.25,7)
 		player.camera.look_at(player.position+Vector3.UP*2)
 
 func tick(dt,c):

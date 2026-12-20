@@ -183,10 +183,24 @@ func integration():
 	var p=r.player
 	check(p.is_on_floor() and r.enemies.size()>=25,"spawn grounded with wildlife")
 	var start=p.position
+	var camera_start=p.camera.global_position
+	var heading=p.yaw
+	var travel=Vector2.ZERO
+	for i in 90:
+		var cmd={"move_id":12,"move":Vector2.RIGHT,"aim_held":false,"fire_held":false,"look":Vector2.ZERO}
+		p.follow_heading(1.0/60,cmd)
+		travel=cmd.move
+	check(abs(p.yaw+PI/2)<.001 and travel.distance_to(Vector2.UP)<.001,"held joystick turns camera once without orbiting")
+	var cmd_aim={"move_id":13,"move":Vector2.LEFT,"aim_held":true,"fire_held":false,"look":Vector2.ZERO}
+	var before_aim=p.yaw
+	p.follow_heading(1.0/60,cmd_aim)
+	check(p.yaw==before_aim and cmd_aim.move==Vector2.LEFT,"aim preserves strafing")
+	p.yaw=heading
 	Input.action_press("forward")
 	await frames(55)
 	Input.action_release("forward")
 	await frames(9)
+	check((p.camera.global_position-camera_start).distance_to(p.position-start)<.01,"camera tracks player displacement")
 	check(start.z-p.position.z>4 and r.near!=null,"movement reaches supply crate")
 	game.controls.taps.use=true
 	await frames(2)
@@ -212,6 +226,7 @@ func integration():
 	Input.action_press("forward")
 	Input.action_press("jump")
 	await frames(48)
+	check(not p.camera.is_position_behind(p.global_position) and p.camera.global_position.y>floor_y+3,"climbing camera stays with player")
 	check(p.climbing and p.position.y>floor_y+3,"climb marked trunk")
 	Input.action_release("forward")
 	Input.action_release("jump")
