@@ -38,3 +38,9 @@ Hold the stick to run and swipe with a second thumb to look. Either finger can t
 Use **Walk deck** from the lobby. Move with WASD, the left stick or the touch joystick. Press E or the controller's west face button on a station mat. Tapping or clicking a station sends your squirrel there automatically. Steering cancels the route. Escape or Start returns from a station, leaves practice or closes the deck.
 
 In Practice, click or tap the moving target. A controller uses the left stick to aim and the west face button to shoot. The score counts hits and shots for 30 seconds. The range uses its own targets and unlimited practice ammunition.
+
+## Parkour
+
+Sprint into low cover to vault when there is headroom. On a phone, push past the stick's sprint arrows. Jump towards a wall and tap Jump again while airborne facing it to kick away. You get one wall kick before landing. Holding Jump against a climbable trunk still climbs it.
+
+Follow the pink line on the map from the mint flags by the starting supply case towards the Fallen Log. On this route, tap Jump for each platform or hold it after the hurdle to link jumps. You control sideways steering. Release forward to cancel the forward assist.

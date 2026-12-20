@@ -63,3 +63,14 @@ The 900 × 410 touch render on Mesa llvmpipe with shadows off measured 589 draws
 ## Treehouse deck
 
 Run `godot --headless --fixed-fps 60 -s tests/deck.gd -- --test-profile` separately from the other tests. The 36 checks include simulated thumb movement, six station destinations, label bounds at three sizes, returning after rebuilding the hub, scoring hits and misses, a 30-second timeout, unchanged inventory and replay. The render harness captures the lobby, deck and practice separately. Physical phones and controllers still need testing.
+
+## Parkour and workshop
+
+Run these separately after import.
+
+```sh
+godot --headless --fixed-fps 60 -s tests/parkour.gd -- --test-profile
+godot --headless --fixed-fps 60 -s tests/workshop.gd -- --test-profile
+```
+
+The eleven traversal checks cover two simulated runs and approach camera clearance using individual jumps and held jump, one XP award, wall kick and web restrictions. They isolate the course from enemies. The 41 workshop checks cover all weapon profiles, material costs, capacity, save rollback, crafting, fitting, death, pouch and extraction settlement, live projectile power, reload time and matching visible parts.

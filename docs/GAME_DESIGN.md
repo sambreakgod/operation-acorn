@@ -14,7 +14,7 @@ BreakGod Studios is building a woodland extraction shooter. This milestone is a 
 | 29:30 | 00:30 | Last legal call at this instant |
 | 30:00 | 00:00 | Settle any on-time pickup, then fail remaining raids |
 
-A single active call lasts 30 seconds. It draws nearby enemies and spawns a pair of ant reinforcements. Leaving the four-metre ring temporarily is allowed. Death wins a tie with pickup. A missed pickup clears the reservation. When there is time for another flight the beacon becomes available again. Successful recovery requires a living operator inside the ring. Visibility and lighting change over elapsed simulation time. The debug clock scales raid deadlines and bird arrival independently of movement and combat.
+A single active call lasts 30 seconds. It alerts nearby enemies and can attract one additional ant if the area is empty. Leaving the four-metre ring temporarily is allowed. Death wins a tie with pickup. A missed pickup clears the reservation. When there is time for another flight the beacon becomes available again. Successful recovery requires a living operator inside the ring. Visibility and lighting change over elapsed simulation time. The debug clock scales raid deadlines and bird arrival independently of movement and combat.
 
 ## Field guide
 
@@ -56,3 +56,17 @@ Each 100 lifetime XP grants one point. Combat, Mobility, Survival and Scavenging
 - `scripts/world`, `scripts/art` and `scenes` construct Oakwood and its inhabitants. Menus and the HUD are in `scripts/ui`. `data` holds weapon, species, item, merchant and enemy tuning.
 
 All authority is local. Presentation and simulation still share the scene tree and physics objects. Online authority, serialization, server validation and reconciliation require further engineering.
+
+## Canopy Run and workshop
+
+The timed route is part of the live raid. Land on all four platforms in order within 45 seconds to set a time. Retry from the flags. The fastest time lasts for the current raid and the 25 XP reward pays once per raid. The case above the Fallen Log holds three scrap, a cap and 20 acorns. It follows ordinary loot and extraction rules.
+
+Workshop recipes use stored resources. Fitting a part moves it to the raid kit. Each part type benefits all carried weapons once, regardless of quantity. Moving the last copy to the pouch or dropping it removes its effect. The preview compares hip-fire stats at the current Combat rank, with damage shown per projectile before range and hit location modifiers.
+
+| Part | Materials | Effect |
+|---|---|---|
+| Sight | 3 scrap | 30% less spread |
+| Grip | 2 scrap and 1 cap | 25% less recoil |
+| Quick loader | 1 battery and 2 scrap | 20% shorter reload |
+| Moss wrap | 1 bandage and 1 scrap | 35% smaller AI hearing radius for shots |
+| Royal resin | 1 royal jelly and 1 amber | 12% more damage |

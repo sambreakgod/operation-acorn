@@ -33,6 +33,39 @@ func move_item(src,dst,id,n=1):
 	Catalog.add(dst,id,n)
 	return true
 
+# Stage a workshop transaction in copies. Both crafting and packing must
+# survive validation and the disk write before the player sees the change.
+func workshop(id,action):
+	if active or id not in Catalog.PARTS: return "Unavailable"
+	var stash=data.stash.duplicate()
+	var kit=data.kit.duplicate()
+	match action:
+		"craft":
+			var bill=Catalog.PARTS[id].cost
+			for item in bill:
+				if stash.get(item,0)<bill[item]: return "Need more "+item+" in storage"
+				Catalog.add(stash,item,-bill[item])
+			Catalog.add(stash,id)
+		"pack":
+			if kit.has(id): return "Already fitted"
+			if not stash.has(id): return "Craft or find this part first"
+			Catalog.add(kit,id)
+			if Catalog.mass(kit)>capacity(kit): return "Kit too heavy"
+			Catalog.add(stash,id,-1)
+		"remove":
+			if not kit.has(id): return "No part fitted"
+			Catalog.add(stash,id,kit[id])
+			kit.erase(id)
+		_: return "Unavailable"
+	var old_stash=data.stash
+	var old_kit=data.kit
+	data.stash=stash
+	data.kit=kit
+	if save(): return ""
+	data.stash=old_stash
+	data.kit=old_kit
+	return "Could not save changes"
+
 func construct(id):
 	if id not in Facilities.PLANS or id in data.rooms or active: return false
 	var plan=Facilities.PLANS[id]

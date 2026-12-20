@@ -49,7 +49,7 @@ func enter():
 	var actor=main.portrait
 	actor.position=Vector3(feet.x,.05,feet.y)
 	actor.rotation.y=0
-	actor.equip(main.primary())
+	actor.equip(main.primary(),main.profile.data.kit)
 	deck.shade.position=Vector3(feet.x,.064,feet.y)
 	var cam=main.lens
 	cam.position=Vector3(0,11,14)
@@ -91,7 +91,7 @@ func back():
 		deck.range_marker.show()
 		deck.sign.hide()
 		main.controls.reset()
-		main.portrait.equip(main.primary())
+		main.portrait.equip(main.primary(),main.profile.data.kit)
 		main.portrait.position=Vector3(feet.x,.05,feet.y)
 		deck.shade.position=Vector3(feet.x,.064,feet.y)
 	else: main.menus.change("Treehouse")

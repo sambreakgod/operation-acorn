@@ -5,6 +5,7 @@ signal settled
 var profile
 var sound
 var clock=RaidClock.new()
+var course=preload("res://scripts/world/canopy_run.gd").new()
 var forest=Oakwood.new()
 var player=Scout.new()
 var enemies=[]
@@ -346,6 +347,7 @@ func tick(dt,c):
 		bird=null
 		message("Missed pickup   /   Call again")
 	milestones(before)
+	course.tick(self,dt)
 	forest.cycle(clock.elapsed,player.position)
 	sound.blend(smoothstep(1440,1620,clock.elapsed))
 	location="Oakwood"

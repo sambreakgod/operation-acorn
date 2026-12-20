@@ -37,6 +37,10 @@ const ITEMS = {
 	"Vest":[2,58,1,"Worn automatically • absorbs damage"],
 	"Helmet":[1,38,1,"Worn automatically • extra protection"],
 	"Pack":[1,65,2,"Field rucksack • +9 kg"],
+	"Grip":[0.35,62,1,"Fitted automatically • 25% less recoil"],
+	"Quick loader":[0.55,90,2,"Fitted automatically • 20% faster reload time"],
+	"Moss wrap":[0.2,29,1,"Fitted automatically • 35% smaller noise radius"],
+	"Royal resin":[0.45,370,4,"Fitted automatically • 12% more damage"],
 	"Sight":[0.4,55,2,"Fitted automatically • 30% less spread"],
 	"Bandage":[0.3,9,0,"Stops bleeding • restores 35 HP"],
 	"Medkit":[0.8,22,1,"Stops bleeding • restores 75 HP"],
@@ -50,6 +54,28 @@ const ITEMS = {
 	"Royal jelly":[0.5,235,4,"Queen gland • exclusive salvage"],
 	"Acorns":[0.02,1,0,"Banked on return"]
 }
+# Materials come from storage. Only the presence of a part in the active bag
+# matters, so duplicate loot cannot multiply a weapon bonus.
+const PARTS={
+	"Sight":{"cost":{"Scrap":3},"stat":"spread","factor":.70,"label":"Spread","unit":"°"},
+	"Grip":{"cost":{"Scrap":2,"Cap":1},"stat":"kick","factor":.75,"label":"Recoil","unit":"°"},
+	"Quick loader":{"cost":{"Battery":1,"Scrap":2},"stat":"reload","factor":.80,"label":"Reload","unit":" s"},
+	"Moss wrap":{"cost":{"Bandage":1,"Scrap":1},"stat":"noise","factor":.65,"label":"Noise","unit":" m"},
+	"Royal resin":{"cost":{"Royal jelly":1,"Amber":1},"stat":"damage","factor":1.12,"label":"Damage","unit":""}
+}
+
+static func weapon_stats(id,gear,combat):
+	var w=GUNS[id].duplicate()
+	w.noise={"Sling":11.0,"Bow":6.0}.get(id,26.0)
+	w.spread*=1.0-combat*.06
+	w.kick*=1.0-combat*.06
+	w.reload*=1.0-combat*.055
+	for part in PARTS:
+		if gear.has(part):
+			var rule=PARTS[part]
+			w[rule.stat]*=rule.factor
+	return w
+
 const MEDS = {"Dressing":35,"Bandage":35,"Medkit":75,"Antidote":15,"Energy nut":10}
 const SHOPS = {
 	"General Nibbles":["Pistol","Bow","Scatter","Launcher","Rifle","Blaster","Seeds","Cones","Arrows","Cap","Cells"],

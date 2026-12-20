@@ -150,7 +150,8 @@ func mode(page):
 	if home:
 		title_scene(page=="Title")
 		portrait.rotation.y=2.48
-		portrait.equip(primary() if page=="Treehouse" else "Rifle")
+		if page=="Treehouse": portrait.equip(primary(),profile.data.kit)
+		else: portrait.equip("Rifle")
 	controls.reset()
 	if controls.web_input: controls.web_input.enable(page in ["","Walk"])
 	if page=="Layout": hud.layout.begin()
@@ -166,6 +167,9 @@ func mode(page):
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if page=="" and not controls.mobile else Input.MOUSE_MODE_VISIBLE
 
 func back():
+	if menus.state=="Workshop":
+		menus.change(menus.workshop_origin)
+		return
 	if menus.state=="Walk":
 		walk.back()
 		return
