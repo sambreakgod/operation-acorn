@@ -17,7 +17,7 @@ static func distant_oak(index):
 		m.oval(p+Vector3.UP,Vector3(4.6,2.4,4.6),LEAF[(index+i)%5],7,3)
 	return m.bake()
 
-static func oak(index):
+static func oak(index,forks=null):
 	var m=Carve.new()
 	var rings=[]
 	var count=18
@@ -42,6 +42,7 @@ static func oak(index):
 		var p=Vector3.UP*randf_range(8,17)
 		var elbow=p+d*2.1+Vector3.UP*1.6
 		var end=elbow+d*randf_range(2.6,4.3)+Vector3.UP*randf_range(.4,3)
+		if forks!=null: forks.append([p,elbow,end])
 		m.beam(p,elbow,.52,.31,BARK[1])
 		m.beam(elbow,end,.331,.12,BARK[2])
 		m.beam(elbow,end*.5+elbow*.5+Vector3.UP*2,.22,.02,BARK[1])
@@ -62,13 +63,14 @@ static func rock():
 		m.oval(p+Vector3.UP*r.y*.35,r*Vector3(.88,.73,.89),MOSS.pick_random(),7,4,.19)
 	return m.bake()
 
-static func cluster(kind):
+static func cluster(kind,caps=null):
 	var m=Carve.new()
 	for i in (3 if kind==0 else (6 if kind==1 else 14)):
 		var p=Vector3(randf()-.5,0,randf()-.5)
 		var h=randf_range(.2,.65)
 		var tip=p+Vector3.UP*h
 		if kind==0:
+			if caps!=null: caps.append([tip,h])
 			m.beam(p,tip,h*.143,h*.09,"ffdfac")
 			m.oval(tip,Vector3(.55,.36,.55)*h,"ff3028",9,5)
 			m.oval(tip-Vector3.UP*h*.08,Vector3(.525,.16,.525)*h,"ffd4a2",9,4)

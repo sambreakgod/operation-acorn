@@ -38,6 +38,25 @@ func start():
 	game.deploy()
 	await physics_frame
 	await shot("hud")
+	var p=game.raid.player
+	var spawn=p.position
+	var route=game.raid.forest.high_paths[1]
+	var tree=Oakwood.at(route[3])
+	var inward=(tree-route[0]).slide(Vector3.UP).normalized()
+	p.position=route[0]+inward*.46
+	p.position.y=Oakwood.height(p.position.x,p.position.z)+.15
+	p.yaw=atan2(-inward.x,-inward.z)
+	Input.action_press("forward")
+	Input.action_press("jump")
+	for i in 32: await physics_frame
+	Input.action_release("forward")
+	Input.action_release("jump")
+	p.yaw+=1.05
+	await shot("climb")
+	p.grip.stop(p)
+	p.position=spawn
+	p.yaw=0
+	p.stamina=p.traits[3]
 	game.menus.change("Layout")
 	await shot("editor")
 	game.menus.change("Map")

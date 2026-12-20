@@ -7,6 +7,7 @@ From the repository root with the standard Godot 4.7.2 executable on PATH, run t
 ```sh
 godot --headless --import
 godot --headless --fixed-fps 60 -s tests/suite.gd -- --test-profile
+godot --headless --fixed-fps 60 -s tests/free_climb.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/routes.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/layout.gd -- --test-profile
 ```

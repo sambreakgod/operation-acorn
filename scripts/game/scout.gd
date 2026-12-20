@@ -24,17 +24,20 @@ var ground_grace=0.0
 var vault=0.0
 var kick_time=0.0
 var wall_used=false
+var brace=0.0
 var spring=0.0
 var pivot_height=1.36
 var recoil_speed=0.0
 var lateral_kick=0.0
 var pitch_delay=0.0
 var camera_arm=1.0
+var grip_view=0.0
 var camera_probe=PhysicsShapeQueryParameters3D.new()
 var zoom=0.0
 var aiming=false
 var low=false
 var climbing=false
+var grip=preload("res://scripts/game/free_climb.gd").new()
 var lock=0.0
 var tired=false
 var dodge=0.0
@@ -136,7 +139,7 @@ func tick(dt,c):
 		if effects[effect]<=0: effects.erase(effect)
 		elif effect in ["Venom","Bleed"]: hp=max(0,hp-dt*1.15)
 	if hp<=0: return
-	for timer in ["pain","hit","lock","cooldown","land","dodge","footstep","vault","kick_time"]:
+	for timer in ["pain","hit","lock","cooldown","land","dodge","footstep","vault","kick_time","brace"]:
 		set(timer,max(0,get(timer)-dt))
 	var sensitivity=profile.data.options.Sensitivity*.000049
 	aiming=c.aim_held and busy<=0
@@ -179,7 +182,9 @@ func tick(dt,c):
 	if low: mode="crouch"
 	if busy>0: mode=activity
 	if not is_on_floor(): mode="air"
-	if climbing: mode="climb"
+	if climbing: mode="climb" if grip.path.is_empty() else "pull"
+	var facing=atan2(grip.normal.x,grip.normal.z)-yaw if climbing else 0.0
+	model.rotation.y=lerp_angle(model.rotation.y,facing,minf(1,dt*18))
 	if dodge>0: mode="dodge"
 	if vault>0: mode="vault"
 	if kick_time>0: mode="kick"
@@ -188,6 +193,14 @@ func tick(dt,c):
 
 func move_scout(dt,c):
 	rotation.y=yaw
+	if brace>0 and not c.has("jump") and c.move.y<-.25 and c.jump_held:
+		velocity=Vector3.DOWN*.5
+		move_and_slide()
+		return
+	brace=0
+	if not grip.path.is_empty():
+		grip.advance(self,dt,c)
+		return
 	var dir=transform.basis*Vector3(c.move.x,0,c.move.y)
 	var effort=1.0+Catalog.mass(profile.bag)*.014
 	var boost=1+profile.data.skills.Mobility*.04
@@ -210,8 +223,12 @@ func move_scout(dt,c):
 		wall_used=true
 		stamina-=12
 		raid.sound.play("step")
-	var can_climb=wall and wall.collider.is_in_group("climb") and not tired and lock<=0
-	climbing=can_climb and (climbing or (c.move.y<-.25 and c.jump_held))
+	var reaching=c.jump_held and dir.length()>.25 and not c.crouch_held
+	var can_climb=not tired and lock<=0 and dodge<=0 and busy<=0 and "Web" not in effects
+	if can_climb and (was_climbing or reaching):
+		wall=grip.find(self,dir)
+		climbing=not wall.is_empty()
+	else: climbing=false
 	low=c.crouch_held and not climbing
 	if not low and shape.shape.height<1.6:
 		low=not raid.ray(position+Vector3.UP,position+Vector3.UP*1.84,1).is_empty()
@@ -222,20 +239,33 @@ func move_scout(dt,c):
 	if "Web" in effects: speed*=.22
 	var drain=0.0
 	if climbing:
-		drain=12
+		drain=3+9*minf(1,c.move.length())
 		jump_buffer=0
 		ground_grace=0
-		velocity=-wall.normal*1.3+Vector3.UP*(-c.move.y)*4.3*traits[2]*boost+transform.basis.x*c.move.x*3
+		var tangent=Vector3.UP.cross(grip.normal)
+		var vertical=-c.move.y if was_climbing else dir.length()
+		var pull=clampf((wall.position-position).slide(Vector3.UP).length()*7,1.4,4.6)
+		velocity=-grip.normal*pull+Vector3.UP*vertical*4.3*traits[2]*boost+tangent*c.move.x*3
+		spring=0
 		if c.has("jump") and was_climbing:
-			velocity=wall.normal*6.9+Vector3.UP*8+transform.basis.x*c.move.x*6
+			var leap=(grip.normal+tangent*c.move.x).normalized()
+			if dir.dot(grip.normal)>.16: leap=dir.normalized()
+			velocity=leap*8.1+Vector3.UP*8
 			lock=.42
 			wall_used=true
 			kick_time=.28
 			climbing=false
 			stamina-=9
-		elif c.crouch_held:
+		elif c.crouch_held or (c.move.y>.3 and is_on_floor()):
 			climbing=false
 			lock=.4
+			velocity=grip.normal*2
+		elif vertical>.1:
+			grip.plan(self,wall)
+			if not grip.path.is_empty():
+				stamina=maxf(0,stamina-3)
+				grip.advance(self,dt,c)
+				return
 	else:
 		if sprint: drain=11
 		if c.has("dodge") and is_on_floor() and stamina>24 and "Web" not in effects:
@@ -284,7 +314,6 @@ func move_scout(dt,c):
 	was_grounded=is_on_floor()
 	var falling=velocity.y
 	move_and_slide()
-	if climbing and c.move.y<-.1: mantle()
 	if not was_grounded and is_on_floor() and falling< -4: land=.16
 	if footstep<=0 and (is_on_floor() or climbing) and dir.length()>.2:
 		footstep=.27 if sprint else .4
@@ -301,26 +330,6 @@ func low_barrier(dir):
 	var raised=global_transform
 	raised.origin+=Vector3.UP*1.4
 	return not test_move(raised,dir*1.83)
-
-# If the climber reaches the underside of a marked landing, swing around
-# its lip onto the top. The destination must have full standing clearance.
-func mantle():
-	var roof=raid.ray(position+Vector3.UP*1.28,position+Vector3.UP*2.03,1)
-	if roof.is_empty() or not roof.collider.is_in_group("landing"): return
-	var shelf=roof.collider
-	var point=position+shelf.get_meta("outward")*1.3
-	point.y=shelf.position.y+.18
-	var test=PhysicsShapeQueryParameters3D.new()
-	test.shape=shape.shape
-	test.transform=Transform3D(Basis.IDENTITY,point+Vector3.UP*.89)
-	test.exclude=[get_rid()]
-	if not get_world_3d().direct_space_state.intersect_shape(test).is_empty(): return
-	position=point
-	velocity=Vector3.ZERO
-	climbing=false
-	lock=.57
-	land=.21
-	raid.sound.play("step")
 
 var was_grounded=true
 func follow_heading(dt,c):
@@ -356,14 +365,16 @@ func view(dt):
 	recoil_speed+=(-360*recoil-34*recoil_speed)*dt
 	recoil=clampf(recoil+recoil_speed*dt,0,.13)
 	lateral_kick*=exp(-16*dt)
-	camera.rotation=Vector3(pitch+recoil,lateral_kick,shake*.14)
+	# Look up the trunk and keep the boom beneath the next branch.
+	grip_view=lerpf(grip_view,1.0 if climbing and not aiming else 0.0,1-exp(-12*dt))
+	camera.rotation=Vector3(pitch+recoil+.23*grip_view,lateral_kick,shake*.14)
 	var height=lerpf(.84 if low else 1.36,1.15 if low else 1.83,zoom)
 	if raid.course.progress>=0 and not aiming: height+=.52
 	pivot_height=lerpf(pivot_height,height,1-exp(-22*dt))
-	var pivot=Vector3.UP*pivot_height
+	var pivot=Vector3.UP*(pivot_height-.24*grip_view)
 	offset=lerpf(offset,shoulder*lerpf(.32,.59,zoom),1-exp(-12*dt))
-	var length=lerpf(4.4,1.76,zoom)+(.75 if climbing else 0.0)
-	var arm=camera.basis*Vector3(offset,lerpf(.68,.21,zoom),length)
+	var length=lerpf(4.4,1.76,zoom)+(.75*grip_view)
+	var arm=camera.basis*Vector3(offset,lerpf(.68,.21,zoom)-.62*grip_view,length)
 	camera_probe.transform=Transform3D(Basis.IDENTITY,to_global(pivot))
 	camera_probe.motion=global_basis*arm
 	var safe=get_world_3d().direct_space_state.cast_motion(camera_probe)
