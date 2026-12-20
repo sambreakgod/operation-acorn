@@ -1,0 +1,9 @@
+.godot/
+build/
+*.tmp
+*.log
+.DS_Store
+export_credentials.cfg
+*.keystore
+*.p12
+*.mobileprovision

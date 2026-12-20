@@ -1,0 +1,319 @@
+class_name Raid
+extends Node3D
+
+signal settled
+var profile
+var sound
+var clock=RaidClock.new()
+var forest=Oakwood.new()
+var player=Scout.new()
+var enemies=[]
+var rivals=[]
+var queen
+var bird
+var bullets=[]
+var pool=[]
+var spark_mesh
+var explored=[]
+var location="South approach"
+var toast=""
+var toast_time=0.0
+var prompt=""
+var near=null
+var exit_index=-1
+var ending=0.0
+var outcome=""
+var fast=false
+var reinforcement=150.0
+
+func start(save_data,audio):
+	profile=save_data
+	sound=audio
+	add_child(forest)
+	forest.setup(false)
+	if "Armoury" in profile.data.rooms:
+		for entry in forest.caches:
+			for ammo in ["Seeds","Arrows","Cones","Pebbles","Cells"]:
+				if entry.items.has(ammo): entry.items[ammo]+=int(ceil(entry.items[ammo]*.25))
+	forest.light.shadow_enabled=profile.data.options.Shadows==1
+	for clump in forest.lod: clump.visibility_range_end=34 if forest.light.shadow_enabled else 23
+	add_child(player)
+	player.position=Oakwood.at(Oakwood.SPAWNS[0])+Vector3.UP*.35
+	player.init(self,profile)
+	var m=Carve.new()
+	m.beam(Vector3.ZERO,Vector3.FORWARD,.039,.019,"fff082",6)
+	spark_mesh=m.bake()
+	var mat=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color=Color("ffde69")
+	spark_mesh.surface_set_material(0,mat)
+	for i in range(1,4): spawn("Rival",Oakwood.at(Oakwood.SPAWNS[i])+Vector3.UP)
+	for group in [
+		["Ant",0,51],["Ant",4,49],["Ladybird",-14,43],["Spider",-22,48],
+		["Mosquito",-17,51],["Stag",-37,17],["Ant",-43,20],["Ant",-12,4],
+		["Ladybird",8,9],["Stag",40,-16],["Spider",37,-25],["Spider",11,30],
+		["Dragonfly",40,19],["Dragonfly",38,30],["Mosquito",32,25],["Ant",2,-47],
+		["Ladybird",19,-33],["Ant",22,44],["Stag",-4,-25],["Ant",21,38]]:
+		spawn(group[0],Oakwood.at(Vector2(group[1],group[2]))+Vector3.UP*.44)
+	for i in range(-3,4):
+		spawn("Ant",Vector3(-38+i*2,-4.69,-30))
+	message("Supply crate ahead   /   E to loot   •   M for map")
+
+func spawn(kind,p):
+	var unit=Enemy.new()
+	add_child(unit)
+	unit.spawn(self,kind,p)
+	enemies.append(unit)
+	if unit.rival: rivals.append(unit)
+	return unit
+
+func message(line):
+	toast=line
+	toast_time=3.4
+
+func ray(a,b,mask=1,exclude=[]):
+	var q=PhysicsRayQueryParameters3D.create(a,b,mask,exclude)
+	return get_world_3d().direct_space_state.intersect_ray(q)
+
+func blocked(a,b):
+	return not ray(a,b+Vector3.UP*.04).is_empty()
+
+func noise(p,radius):
+	for unit in enemies:
+		if is_instance_valid(unit) and not unit.dead and unit.position.distance_to(p)<radius:
+			unit.investigate(p)
+
+func melee():
+	sound.play("Sling")
+	for unit in enemies:
+		if not is_instance_valid(unit) or unit.dead: continue
+		var d=unit.center()-player.position-Vector3.UP*.85
+		if d.length()<2.4 and d.normalized().dot(-player.basis.z)>.22 and not blocked(player.position+Vector3.UP,unit.center()):
+			damage(unit,86 if player.species=="Fox" else 43,player.position,true)
+			return
+
+func correct_aim(point,strength):
+	var camera=player.camera
+	var best=.075*strength/100
+	for unit in enemies:
+		if not is_instance_valid(unit) or unit.dead: continue
+		var angle=(-camera.basis.z).angle_to(unit.center()-camera.position)
+		if angle<best and not blocked(camera.position,unit.center()):
+			point=unit.center()
+			best=angle
+	return point
+
+func tracer(p,dir,size):
+	var node
+	if pool.is_empty():
+		node=MeshInstance3D.new()
+		node.mesh=spark_mesh
+		add_child(node)
+	else:
+		node=pool.pop_back()
+		node.show()
+	node.position=p
+	node.scale=Vector3.ONE
+	node.look_at(p+dir,Vector3.RIGHT if abs(dir.y)>.99 else Vector3.UP)
+	node.scale=Vector3(1,1,size)
+	return node
+
+func recycle(node):
+	node.hide()
+	pool.append(node)
+
+func burst(point):
+	for i in 5:
+		var dir=Vector3(randf()-.5,randf()-.5,randf()-.5).normalized()
+		var mote=tracer(point,dir,.16)
+		var tw=create_tween()
+		tw.tween_property(mote,"position",point+dir*.39,.095)
+		tw.tween_callback(recycle.bind(mote))
+
+func volley(unit,origin,point,w,spread):
+	var dir=(point-origin).normalized()
+	burst(origin+dir*.54)
+	for i in w.pellets:
+		var jitter=Vector3(randfn(0,spread*.52),randfn(0,spread*.52),randfn(0,spread*.52))
+		var step=(dir+jitter).normalized()
+		bullets.append({"node":tracer(origin,step,.7),"v":step*w.speed,"distance":0.0,"gravity":w.get("gravity",0),"blast":w.get("blast",0),
+			"power":w.damage if unit==player else w.damage*.49,"start":origin,"rid":unit.get_rid(),"friendly":unit==player})
+
+func projectiles(dt):
+	for bullet in bullets.duplicate():
+		var p=bullet.node.position
+		bullet.v.y-=dt*bullet.gravity
+		var end=p+bullet.v*dt
+		var impact=ray(p,end,3,[bullet.rid])
+		bullet.distance+=p.distance_to(end)
+		if impact:
+			var target=impact.collider
+			if target==player:
+				player.hurt(bullet.power,bullet.start)
+			elif target is Enemy and not target.dead:
+				var headshot=impact.position.y-target.position.y>target.mid*1.42
+				var amount=bullet.power*(1.72 if headshot else 1.0)*clamp(1.15-bullet.distance*.008,.51,1)
+				damage(target,amount,bullet.start,bullet.friendly)
+			burst(impact.position)
+			if bullet.blast>0:
+				splash(bullet,impact.position+impact.normal*.08,target)
+		if impact or bullet.distance>108:
+			recycle(bullet.node)
+			bullets.erase(bullet)
+		else: bullet.node.position=end
+
+func splash(bullet,point,direct):
+	for i in 6:
+		burst(point+Vector3.RIGHT.rotated(Vector3.UP,i*PI/3)*bullet.blast*.38)
+	for unit in enemies:
+		if not is_instance_valid(unit) or unit.dead or unit==direct: continue
+		var dist=point.distance_to(unit.center())
+		if dist<=bullet.blast and not blocked(point,unit.center()):
+			damage(unit,bullet.power*(1.0-.7*dist/bullet.blast),bullet.start,bullet.friendly)
+
+func damage(target,amount,from,friendly):
+	target.hurt(amount,from)
+	if friendly:
+		player.hit=.16
+		sound.play("hit",.62)
+		if target.dead:
+			profile.progress("kills",20)
+			if target.boss: profile.progress("queens",180)
+			else: message(target.kind+" down   +20 XP")
+
+func take_all(entry,dst):
+	for id in entry.items.keys():
+		var count=entry.items[id]
+		if is_same(dst,profile.bag):
+			while count>0 and not profile.move_item(entry.items,dst,id,count): count-=1
+		else:
+			Catalog.add(dst,id,count)
+			entry.items.erase(id)
+	if entry.items.is_empty():
+		entry.object.queue_free()
+		forest.caches.erase(entry)
+
+func interact():
+	if near:
+		var label=near.place
+		take_all(near,profile.bag)
+		player.sync()
+		sound.play("loot")
+		message("Pack full  •  Tab to manage" if near.items.size() else label+"  •  Supplies taken")
+		near=null
+	elif exit_index!=-1 and clock.call_bird(exit_index):
+		var p=forest.beacons[exit_index].position
+		noise(p,38)
+		for i in [-1,1]:
+			var flank=Oakwood.flat(p)+Vector2(8*i,-12)
+			spawn("Ant",Oakwood.at(flank)+Vector3.UP*.46).investigate(p)
+		bird=preload("res://scenes/bird.tscn").instantiate()
+		add_child(bird)
+		bird.rotation.y=PI
+		sound.play("call")
+		message("Beacon live  •  Return to the ring for pickup")
+
+func contextual():
+	near=null
+	exit_index=-1
+	prompt=""
+	var p=player.position
+	var best=2.55
+	for entry in forest.caches:
+		var dist=entry.object.position.distance_to(p)
+		if dist<best and not blocked(p+Vector3.UP,entry.object.position+Vector3.UP*.5):
+			near=entry
+			best=dist
+	if near:
+		prompt="Loot   /   "+near.place
+		return
+	for i in forest.beacons.size():
+		if p.distance_to(forest.beacons[i].position)<=3.96 and clock.beacon==-1 and clock.elapsed<=1770:
+			exit_index=i
+			prompt="Call "+Oakwood.CALLSIGNS[i]+"   /   30 s"
+			return
+
+func milestones(before):
+	if before<1440 and clock.elapsed>=1440:
+		message("Dusk   /   Amber caches exposed")
+		for place in Oakwood.PLACES:
+			var p=Oakwood.PLACES[place]+Vector2(3,2)
+			forest.cache(Oakwood.at(p),{"Amber":1,"Battery":1},"Twilight cache")
+	if before<1500 and clock.elapsed>=1500:
+		queen=spawn("Queen",Oakwood.at(Oakwood.PLACES["Queen's Hollow"])+Vector3.UP)
+		message("The Ant Queen has emerged   /   North")
+		sound.play("boss")
+	if before<1620 and clock.elapsed>=1620:
+		for p in Oakwood.PLACES.values(): spawn("Mosquito",Oakwood.at(p)+Vector3.UP)
+	if before<1740 and clock.elapsed>=1740:
+		message("Final minute  •  Call a bird before 00:30")
+		sound.play("call")
+	if clock.elapsed>=reinforcement:
+		reinforcement+=150
+		for p in Oakwood.PLACES.values():
+			if enemies.size()<42 and Oakwood.flat(player.position).distance_to(p)>18:
+				spawn(["Ant","Spider","Ladybird","Mosquito"].pick_random(),Oakwood.at(p)+Vector3.UP*.45)
+
+func end(reason):
+	if outcome!="": return
+	clock.done=true
+	outcome=reason
+	if outcome!="Extracted": forest.cache(player.position,profile.bag.duplicate(),"Lost kit",true)
+	profile.finish(reason,clock.elapsed)
+	ending=2.4 if outcome=="Extracted" else 1.5
+	player.model.visible=true
+	if reason=="Extracted":
+		sound.play("call")
+		bird.position=player.position+Vector3.UP*3.1
+		player.camera.position=player.position+Vector3(5,2.25,7)
+		player.camera.look_at(player.position+Vector3.UP*2)
+
+func tick(dt,c):
+	if outcome!="":
+		ending-=dt
+		if outcome=="Extracted":
+			var rise=dt*(2.4-ending)*3.6
+			bird.flap(dt)
+			bird.position.y+=rise
+			player.position.y+=rise
+			player.camera.look_at(player.position+Vector3.UP*2)
+			player.model.pose(dt,0,"lift")
+		else: player.model.pose(dt,0,"dead")
+		if ending<=0: settled.emit()
+		return
+	toast_time-=dt
+	player.tick(dt,c)
+	enemies=enemies.filter(func(unit): return is_instance_valid(unit) and not unit.dead)
+	rivals=rivals.filter(func(unit): return is_instance_valid(unit) and not unit.dead)
+	for unit in enemies.duplicate(): unit.tick(dt)
+	projectiles(dt)
+	contextual()
+	if c.has("use") and player.hp>0: interact()
+	var before=clock.elapsed
+	var inside=false
+	if clock.beacon!=-1:
+		var p=forest.beacons[clock.beacon].position
+		inside=player.position.distance_to(p)<=4
+		var left=max(clock.arrival-clock.elapsed,0)
+		bird.position=p.lerp(player.position,1-smoothstep(0,2,left))+Vector3(0,3.14+left*.54,-left*2.05)
+		bird.flap(dt)
+	var result=clock.advance(dt*(30 if fast else 1),inside,player.hp>0)
+	if result!="":
+		end(result)
+		return
+	if bird and clock.beacon==-1:
+		bird.queue_free()
+		bird=null
+		message("Missed pickup   /   Call again")
+	milestones(before)
+	forest.cycle(clock.elapsed,player.position)
+	sound.blend(smoothstep(1440,1620,clock.elapsed))
+	location="Oakwood"
+	for name_ in Oakwood.PLACES:
+		if Oakwood.flat(player.position).distance_to(Oakwood.PLACES[name_])<13:
+			location=name_
+			if name_ not in explored:
+				explored.append(name_)
+				profile.progress("explored",12)
+				message(name_+" discovered   +12 XP")
+			break

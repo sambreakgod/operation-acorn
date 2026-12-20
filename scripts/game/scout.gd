@@ -1,0 +1,317 @@
+class_name Scout
+extends CharacterBody3D
+
+var camera=Camera3D.new()
+var model=preload("res://scenes/squirrel.tscn").instantiate()
+var profile
+var raid
+var species
+var traits
+var hp=100.0
+var stamina=100.0
+var armor=0.0
+var effects={}
+var yaw=0.0
+var pitch=-.16
+var shoulder=1
+var offset=.72
+var zoom=0.0
+var aiming=false
+var low=false
+var climbing=false
+var lock=0.0
+var tired=false
+var dodge=0.0
+var dash=Vector3.ZERO
+var land=0.0
+var footstep=0.0
+var weapon="Sling"
+var slots=[]
+var loaded={}
+var wear={}
+var cooldown=0.0
+var busy=0.0
+var activity=""
+var med=""
+var hit=0.0
+var pain=0.0
+var direction=0.0
+var recoil=0.0
+var dead=false
+var armor_spent=0.0
+var shape=CollisionShape3D.new()
+
+func init(owner_raid,save_data):
+	raid=owner_raid
+	profile=save_data
+	species=profile.data.species
+	traits=Catalog.SPECIES[species]
+	hp=traits[4]
+	stamina=traits[3]
+	collision_layer=2
+	collision_mask=3
+	floor_snap_length=.43
+	floor_max_angle=1.05
+	shape.shape=CapsuleShape3D.new()
+	shape.shape.radius=.345
+	shape.shape.height=1.75
+	shape.position.y=.875
+	add_child(shape)
+	add_child(model)
+	sync()
+	weapon=slots[0]
+	model.build(species,weapon)
+	add_child(camera)
+	camera.top_level=true
+	camera.current=true
+	camera.near=.07
+	camera.far=150
+
+# Rounds in the magazine remain part of the owned stack until fired.
+func sync():
+	slots=[]
+	for item in profile.bag:
+		if item in Catalog.GUNS:
+			slots.append(item)
+			if not loaded.has(item):
+				loaded[item]=0
+				wear[item]=100.0
+				fill(item)
+	if weapon not in slots: weapon="Sling"
+	armor=max(0,(45 if profile.bag.has("Vest") else 0)+(20 if profile.bag.has("Helmet") else 0)-armor_spent)
+	for id in slots:
+		loaded[id]=min(loaded[id],rounds(id))
+
+func rounds(id):
+	return profile.bag.get(Catalog.GUNS[id].ammo,0)
+
+func fill(id):
+	loaded[id]=min(Catalog.GUNS[id].mag,rounds(id))
+
+func select(id):
+	if id not in slots or busy>0: return
+	weapon=id
+	loaded[id]=min(loaded[id],rounds(id))
+	model.equip(id)
+	cooldown=max(.2,cooldown)
+	raid.sound.play("click")
+
+func hurt(amount,from,status=""):
+	if hp<=0 or raid.clock.done: return
+	var soak=min(armor,amount*.6)
+	armor-=soak
+	armor_spent+=soak
+	hp=max(0,hp-(amount-soak)*(1-profile.data.skills.Survival*.04))
+	if status!="": effects[status]=3.0 if status=="Web" else 7.0
+	pain=.51
+	direction=Vector2(from.x-position.x,from.z-position.z).angle()+PI*.5+yaw
+	model.sting=1
+	raid.sound.play("hurt")
+
+func tick(dt,c):
+	for effect in effects.keys():
+		effects[effect]-=dt
+		if effects[effect]<=0: effects.erase(effect)
+		elif effect in ["Venom","Bleed"]: hp=max(0,hp-dt*1.15)
+	if hp<=0: return
+	for timer in ["pain","hit","lock","cooldown","land","dodge","footstep"]:
+		set(timer,max(0,get(timer)-dt))
+	var sensitivity=profile.data.options.Sensitivity*.000049
+	aiming=c.aim_held and busy<=0
+	zoom=move_toward(zoom,float(aiming),dt*5.7)
+	var delta_look=c.look*sensitivity*(1-.44*zoom)
+	yaw-=delta_look.x
+	pitch=clamp(pitch-delta_look.y,-1.17,1.14)
+	if c.has("shoulder"): shoulder*=-1
+	for i in min(3,slots.size()):
+		if c.has("slot"+str(i+1)): select(slots[i])
+	if c.has("cycle"): select(slots[(slots.find(weapon)+1)%slots.size()])
+	move_scout(dt,c)
+	view(dt)
+	if busy>0:
+		busy-=dt
+		if busy<=0: complete_action()
+	elif not climbing and dodge<=0:
+		if c.has("heal"):
+			for id in ["Antidote","Dressing","Bandage","Medkit","Energy nut"]:
+				if id=="Antidote" and not effects.has("Venom") and not effects.has("Web"): continue
+				if profile.bag.has(id):
+					heal(id)
+					break
+		elif c.has("reload"): reload()
+		elif cooldown<=0:
+			if c.has("strike"):
+				cooldown=.62
+				busy=.24
+				activity="strike"
+				raid.melee()
+			elif c.fire_held or c.has("fire"): shoot(c.assist)
+			elif c.has("gadget") and profile.bag.has("Decoy"):
+				Catalog.add(profile.bag,"Decoy",-1)
+				raid.noise(position-transform.basis.z*12,32)
+				raid.message("Decoy deployed")
+				raid.sound.play("call")
+	var mode="aim" if aiming or cooldown>.05 else "idle"
+	if land>0: mode="land"
+	if low: mode="crouch"
+	if busy>0: mode=activity
+	if not is_on_floor(): mode="air"
+	if climbing: mode="climb"
+	if dodge>0: mode="dodge"
+	model.pose(dt,velocity.length(),mode,delta_look.x*9,pitch)
+	model.rotation.z=sin(dodge/.26*PI)*.61*sign(dash.dot(transform.basis.x))
+
+func move_scout(dt,c):
+	rotation.y=yaw
+	var dir=transform.basis*Vector3(c.move.x,0,c.move.y)
+	var effort=1.0+Catalog.mass(profile.bag)*.014
+	var boost=1+profile.data.skills.Mobility*.04
+	var forward=-transform.basis.z
+	var wall=raid.ray(position+Vector3.UP*.89,position+Vector3.UP*.89+forward*1.08,1)
+	var was_climbing=climbing
+	var can_climb=wall and wall.collider.is_in_group("climb") and not tired and lock<=0
+	climbing=can_climb and (climbing or (c.move.y<-.25 and c.jump_held))
+	low=c.crouch_held and not climbing
+	if not low and shape.shape.height<1.6:
+		low=not raid.ray(position+Vector3.UP,position+Vector3.UP*1.84,1).is_empty()
+	shape.shape.height=1.18 if low else 1.75
+	shape.position.y=shape.shape.height*.5
+	var sprint=c.sprint_held and not tired and not aiming and not low and dir.length()>.3 and busy<=0
+	var speed=(8.9 if sprint else (2.65 if aiming or low or busy>0 else 5.4))*traits[1]/effort
+	if "Web" in effects: speed*=.22
+	var drain=0.0
+	if climbing:
+		drain=12
+		velocity=-wall.normal*1.3+Vector3.UP*(-c.move.y)*4.3*traits[2]*boost+transform.basis.x*c.move.x*3
+		if c.has("jump") and was_climbing:
+			velocity=wall.normal*6.9+Vector3.UP*8+transform.basis.x*c.move.x*6
+			lock=.42
+			climbing=false
+			stamina-=9
+		elif c.crouch_held:
+			climbing=false
+			lock=.4
+	else:
+		if sprint: drain=11
+		if c.has("dodge") and is_on_floor() and stamina>24 and "Web" not in effects:
+			dodge=.26
+			dash=dir.normalized() if dir.length()>.1 else forward
+			stamina-=23
+		if dodge>0:
+			speed=13
+			dir=dash
+		var acceleration=45.0 if is_on_floor() else 15.0
+		velocity.x=move_toward(velocity.x,dir.x*speed,dt*acceleration)
+		velocity.z=move_toward(velocity.z,dir.z*speed,dt*acceleration)
+		velocity.y-=dt*23
+		if c.has("jump") and is_on_floor() and stamina>9:
+			velocity.y=8.7*boost
+			stamina-=9
+			raid.sound.play("step")
+		elif species=="Flying" and c.jump_held and velocity.y< -2 and not tired:
+			velocity.y=-2
+			drain=9
+	stamina=clamp(stamina+dt*(-drain*effort/boost if drain else 14*boost),0,traits[3])
+	if stamina<=0: tired=true
+	elif stamina>20: tired=false
+	was_grounded=is_on_floor()
+	var falling=velocity.y
+	move_and_slide()
+	if climbing and c.move.y<-.1: mantle()
+	if not was_grounded and is_on_floor() and falling< -4: land=.16
+	if footstep<=0 and (is_on_floor() or climbing) and dir.length()>.2:
+		footstep=.27 if sprint else .4
+		raid.sound.play("step",.45 if low else .8)
+
+# If the climber reaches the underside of a marked landing, swing around
+# its lip onto the top. The destination must have full standing clearance.
+func mantle():
+	var roof=raid.ray(position+Vector3.UP*1.28,position+Vector3.UP*2.03,1)
+	if roof.is_empty() or not roof.collider.is_in_group("landing"): return
+	var shelf=roof.collider
+	var point=position+shelf.get_meta("outward")*1.3
+	point.y=shelf.position.y+.18
+	var test=PhysicsShapeQueryParameters3D.new()
+	test.shape=shape.shape
+	test.transform=Transform3D(Basis.IDENTITY,point+Vector3.UP*.89)
+	test.exclude=[get_rid()]
+	if not get_world_3d().direct_space_state.intersect_shape(test).is_empty(): return
+	position=point
+	velocity=Vector3.ZERO
+	climbing=false
+	lock=.57
+	land=.21
+	raid.sound.play("step")
+
+var was_grounded=true
+func view(dt):
+	var shake=recoil*profile.data.options.Shake
+	camera.rotation=Vector3(pitch+recoil,yaw,shake*.14)
+	recoil=move_toward(recoil,0,dt*.21)
+	var pivot=position+Vector3.UP*(1.15 if low else 1.83)
+	offset=lerp(offset,shoulder*(.78-.19*zoom),min(1,dt*12))
+	var desired=pivot+camera.basis*Vector3(offset,.21,3.86-2.1*zoom+(.75 if climbing else 0.0))
+	var query=PhysicsShapeQueryParameters3D.new()
+	var ball=SphereShape3D.new()
+	ball.radius=.21
+	query.shape=ball
+	query.transform=Transform3D(Basis.IDENTITY,pivot)
+	query.motion=desired-pivot
+	query.collision_mask=1
+	var safe=get_world_3d().direct_space_state.cast_motion(query)
+	camera.position=pivot.lerp(desired,safe[0] if safe.size() else 1.0)
+	model.visible=camera.position.distance_to(pivot)>.85
+	camera.fov=66-(41 if weapon=="Precision" else 23)*zoom
+
+func shoot(assist):
+	var w=Catalog.GUNS[weapon]
+	if rounds(weapon)<=0 or wear[weapon]<=0:
+		raid.message("Out of ammo or jammed  •  V to switch")
+		cooldown=.4
+		return
+	if loaded[weapon]<=0:
+		reload()
+		return
+	loaded[weapon]-=1
+	Catalog.add(profile.bag,w.ammo,-1)
+	wear[weapon]=max(0,wear[weapon]-(0 if weapon=="Sling" else .36))
+	var origin=position+Vector3.UP*(.86 if low else 1.14)+transform.basis.x*.26
+	var sight=raid.ray(camera.position,camera.position-camera.basis.z*110,3,[get_rid()])
+	var point=sight.get("position",camera.position-camera.basis.z*110)
+	if assist: point=raid.correct_aim(point,profile.data.options.Assist)
+	var spread=deg_to_rad(w.spread)*(1-profile.data.skills.Combat*.06)
+	if aiming: spread*=.76 if weapon=="Scatter" else .26
+	if profile.bag.has("Sight"): spread*=.7
+	raid.volley(self,origin,point,w,spread)
+	recoil+=deg_to_rad(w.kick)*(1-.06*profile.data.skills.Combat)
+	model.kick=1
+	cooldown=w.delay
+	raid.sound.play(weapon)
+	raid.noise(position,{"Sling":11,"Bow":6}.get(weapon,26))
+
+func reload():
+	if loaded[weapon]>=min(rounds(weapon),Catalog.GUNS[weapon].mag): return
+	busy=Catalog.GUNS[weapon].reload*(1-.055*profile.data.skills.Combat)
+	activity="reload"
+	raid.sound.play("reload")
+
+func heal(id):
+	if busy>0 or not profile.bag.has(id): return false
+	med=id
+	busy=(2.6 if id=="Medkit" else 1.42)*(1-profile.data.skills.Survival*.06)
+	activity="heal"
+	return true
+
+func complete_action():
+	if activity=="reload": fill(weapon)
+	if activity=="heal" and profile.bag.has(med):
+		Catalog.add(profile.bag,med,-1)
+		if med in ["Dressing","Bandage","Medkit"]: effects.erase("Bleed")
+		if med=="Antidote":
+			effects.erase("Web")
+			effects.erase("Venom")
+		if med=="Energy nut": stamina=traits[3]
+		hp=min(traits[4],hp+Catalog.MEDS[med])
+		raid.message("Recovered  •  "+med)
+		raid.sound.play("loot")
+	activity=""

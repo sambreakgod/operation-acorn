@@ -1,0 +1,276 @@
+class_name Enemy
+extends CharacterBody3D
+var raid
+var kind=""
+var rival=false
+var boss=false
+var flying=false
+var home
+var target=null
+var goal
+var memory=0.0
+var think=0.0
+var patrol=0.0
+var hp
+var cfg
+var visual
+var cooldown=0.0
+var charge=0.0
+var windup=0.0
+var heading=Vector3.ZERO
+var summon=5.0
+var gear={}
+var weapon
+var exit_time=0.0
+var dead=false
+var retreat=0.0
+var strafe=1
+var seen=false
+var mid
+var aggression
+var warning
+var stomp=7.5
+var stomp_windup=0.0
+var cover=Vector3.ZERO
+var shelter=0.0
+
+func spawn(world,id,p):
+	raid=world
+	position=p
+	home=p
+	goal=p
+	kind=id
+	rival=id=="Rival"
+	boss=id=="Queen"
+	cfg=Creatures.TYPES[id]
+	hp=float(cfg[0])
+	flying=cfg[5]>0
+	collision_layer=2
+	collision_mask=3
+	var hitbox=CollisionShape3D.new()
+	hitbox.shape=CapsuleShape3D.new()
+	hitbox.shape.radius=.379*cfg[4]
+	mid=.88 if rival else .47*cfg[4]
+	hitbox.shape.height=mid*2
+	hitbox.position.y=mid
+	add_child(hitbox)
+	floor_max_angle=1.12
+	floor_snap_length=.31
+	aggression=randf_range(.74,1.18)
+	if rival:
+		visual=preload("res://scenes/squirrel.tscn").instantiate()
+		add_child(visual)
+		weapon=["Pistol","Rifle","Scatter"].pick_random()
+		gear={weapon:1,"Bandage":1}
+		gear[Catalog.GUNS[weapon].ammo]=24
+		visual.build(["Fox","Black","Grey"].pick_random(),weapon)
+	else:
+		visual=preload("res://scenes/insect.tscn").instantiate()
+		add_child(visual)
+		visual.scale*=cfg[4]
+		visual.build(kind,cfg[6])
+		gear={"Acorns":randi_range(3,12),"Scrap":1}
+		if boss:
+			gear={"Royal":1,"Royal jelly":1,"Seeds":30,"Acorns":100,"Cannon":1,"Cells":12}
+			var m=Carve.new()
+			for i in 40:
+				var edge=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/40)
+				m.beam(edge*5.8,edge*6.3+Vector3.UP*.31,.17,.05,"ff522e",5)
+			warning=m.attach(self,Vector3.UP*.15)
+			warning.hide()
+	think=randf()*.28
+
+func center():
+	return position+Vector3.UP*mid
+
+func hurt(amount,source,status=""):
+	if dead: return
+	hp-=amount
+	visual.sting=1
+	investigate(source)
+	if hp<=0:
+		dead=true
+		collision_layer=0
+		raid.forest.cache(position,gear,"Field salvage",true)
+		if boss: raid.message("Queen neutralised  •  Golden Nutcracker dropped")
+		var tw=create_tween()
+		tw.tween_property(visual,"rotation:z",1.61,.26)
+		tw.tween_property(visual,"scale",Vector3.ZERO,.76)
+		tw.tween_callback(queue_free)
+
+func investigate(point):
+	if not seen:
+		goal=point
+		memory=4
+
+func choose_target():
+	var closest=cfg[3]*aggression*(1.52 if raid.clock.elapsed>=1620 and not rival else 1.0)
+	if memory>0: closest*=1.31
+	target=null
+	var options=[raid.player]
+	if rival: options.append_array(raid.enemies)
+	else: options.append_array(raid.rivals)
+	for agent in options:
+		if not is_instance_valid(agent) or agent==self or agent.hp<=0: continue
+		var dist=position.distance_to(agent.position)
+		if agent==raid.player:
+			dist*=1+(.52 if agent.low else 0.0)+(.2 if agent.species=="Black" else 0.0)+agent.profile.data.skills.Survival*.04
+		if dist>=closest: continue
+		if raid.ray(center(),agent.position+Vector3.UP*.74,1).is_empty():
+			target=agent
+			closest=dist
+	seen=target!=null
+	if seen:
+		goal=target.position
+		memory=3.6
+	elif memory<=0:
+		if rival:
+			var best=INF
+			var escape=gear.get("Acorns",0)>=24 or not gear.has(Catalog.GUNS[weapon].ammo)
+			for entry in (raid.forest.beacons if escape else raid.forest.caches):
+				var object=entry if escape else entry.object
+				var dist=position.distance_to(object.position)
+				if dist<best and abs(object.position.y-position.y)<5:
+					goal=object.position
+					best=dist
+					if dist<1.7 and not escape and not raid.blocked(center(),goal):
+						raid.take_all(entry,gear)
+						break
+			if escape and best<3.8:
+				exit_time+=.24
+				if exit_time>=30:
+					dead=true
+					queue_free()
+		elif patrol<=0:
+			patrol=randf_range(2,6)
+			goal=home+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*randf_range(.6,6.8)
+			if kind=="Spider": goal=home
+
+func seek_cover():
+	var best=INF
+	for entry in raid.forest.obstacles:
+		var point=Oakwood.at(entry[0])
+		if position.distance_squared_to(point)>144: continue
+		var candidate=point+(point-target.position).normalized()*(entry[1]+1.1)
+		candidate=Oakwood.at(Oakwood.flat(candidate))
+		var dist=position.distance_to(candidate)
+		if dist<best and raid.blocked(candidate+Vector3.UP,target.position+Vector3.UP):
+			cover=candidate
+			best=dist
+	if best<INF: shelter=3.6
+
+func shockwave():
+	warning.hide()
+	raid.sound.play("boss")
+	for unit in [raid.player]+raid.rivals:
+		if not is_instance_valid(unit) or unit.hp<=0: continue
+		var dest=unit.position+Vector3.UP*.6
+		if position.distance_to(unit.position)<=6 and unit.is_on_floor() and not raid.blocked(center(),dest):
+			unit.hurt(29,position,"Web")
+	for i in 8:
+		raid.burst(position+Vector3.UP*.55+Vector3.RIGHT.rotated(Vector3.UP,i*PI/4)*4)
+	stomp=5.4 if hp<570 else 9.0
+	cooldown=1.45
+
+func tick(dt):
+	if dead: return
+	for key in ["cooldown","think","memory","patrol","summon","retreat","stomp","shelter"]:
+		set(key,get(key)-dt)
+	if think<=0:
+		think=.24 if rival or position.distance_squared_to(raid.player.position)<1225 else .72
+		choose_target()
+	if dead: return
+	if not is_instance_valid(target) or target.hp<=0: seen=false
+	if boss and stomp_windup>0:
+		stomp_windup-=dt
+		warning.scale=Vector3.ONE*(1+.044*sin(stomp_windup*24))
+		visual.pose(dt,0,"warn")
+		if stomp_windup<=0: shockwave()
+		return
+	if rival and shelter>0: goal=cover
+	var dir=goal-position
+	dir.y=0
+	var distance=dir.length()
+	dir=dir.normalized()
+	var speed=cfg[1]*(1.43 if boss and hp<570 else 1.0)
+	if not seen and memory<=0 and not rival: speed*=.38
+	if distance<.61: speed=0.0
+	var mode="idle"
+	if rival and retreat>0 and retreat<.16 and gear.has("Bandage"):
+		Catalog.add(gear,"Bandage",-1)
+		hp+=35
+		retreat=0
+	if seen and windup<=0 and charge<=0 and shelter<=0:
+		if boss and stomp<=0 and distance<6.5:
+			stomp_windup=1.2
+			warning.show()
+			raid.message("Queen shockwave   /   Jump or clear the red ring")
+			raid.sound.play("buzz")
+			return
+		if boss and summon<=0 and raid.enemies.size()<56:
+			summon=6 if hp<570 else 11
+			for s in [-1,1]:
+				raid.spawn("Ant",position+Vector3(s*2,1,0))
+			raid.sound.play("boss")
+		if rival:
+			mode="aim"
+			if hp<39 and gear.has("Bandage"):
+				if retreat<=0:
+					retreat=2.6
+					seek_cover()
+				dir=-dir
+				mode="heal"
+			elif distance<15 and gear.has(Catalog.GUNS[weapon].ammo):
+				dir=dir.rotated(Vector3.UP,strafe*1.58)
+				speed*=.48
+				if cooldown<=0:
+					var w=Catalog.GUNS[weapon]
+					raid.volley(self,center()+Vector3.UP*.21,target.position+Vector3.UP*.68,w,.114 if weapon=="Scatter" else .062)
+					Catalog.add(gear,w.ammo,-1)
+					cooldown=randf_range(.84,1.48)/aggression
+					visual.kick=1
+					if position.distance_to(raid.player.position)<30: raid.sound.play(weapon,.39)
+		if kind in ["Ladybird","Queen","Stag","Dragonfly"] and distance<10 and distance>2 and cooldown<=0:
+			windup=.84 if boss else .52
+			heading=dir
+			if position.distance_to(raid.player.position)<24: raid.sound.play("buzz")
+		if distance<mid+1.12 and cooldown<=0 and windup<=0: bite()
+	if windup>0:
+		windup-=dt
+		speed=0
+		mode="warn"
+		if windup<=0: charge=.57
+	elif charge>0:
+		charge-=dt
+		speed=15
+		dir=heading
+		if seen and position.distance_to(target.position)<mid+1.65: bite()
+		if charge<=0: cooldown=1.52
+	elif speed>0:
+		var obstacle=raid.ray(center(),center()+dir*(mid+1),1)
+		if obstacle:
+			dir=dir.rotated(Vector3.UP,strafe*1.27)
+			if is_on_wall() and randf()<.05: strafe*=-1
+	velocity.x=dir.x*speed
+	velocity.z=dir.z*speed
+	if flying:
+		var ground=Oakwood.height(position.x,position.z)
+		var altitude=ground+cfg[5]+sin(raid.clock.elapsed*4)*.29
+		if seen and distance<4: altitude=target.position.y+.61
+		velocity.y=clamp((altitude-position.y)*4,-6,6)
+	else: velocity.y=max(-16,velocity.y-dt*23)
+	var face=goal-position if seen else dir
+	if Vector2(face.x,face.z).length()>.03:
+		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),min(1,dt*9))
+	move_and_slide()
+	if retreat>0: mode="heal"
+	if position.distance_squared_to(raid.player.position)<1600: visual.pose(dt,speed,mode)
+
+func bite():
+	if not is_instance_valid(target) or target.hp<=0: return
+	var dest=target.position+Vector3.UP*.67
+	if center().distance_to(dest)>mid+1.65 or raid.blocked(center(),dest): return
+	target.hurt(cfg[2],position,cfg[7])
+	if kind=="Mosquito": hp=min(cfg[0],hp+4)
+	cooldown=1.25 if not boss else .93
+	charge=0

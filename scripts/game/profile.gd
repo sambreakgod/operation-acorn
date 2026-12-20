@@ -1,0 +1,200 @@
+class_name Profile
+extends RefCounted
+
+var path = "user://oakwood.json"
+var data = {
+	"version":1, "coins":110, "xp":0, "species":"Red", "pouch":2,
+	"unlocked":["Red","Grey"], "stash":{"Pistol":1,"Seeds":30,"Medkit":1},
+	"kit":{}, "stats":{"kills":0,"escapes":0,"night":0,"explored":0,"queens":0},
+	"rooms":[], "periods":{}, "claimed":[], "skills":{"Combat":0,"Mobility":0,"Survival":0,"Scavenging":0},
+	"options":{"Volume":65,"Sensitivity":50,"Assist":40,"Shadows":1,"Shake":1,"Resolution":100,"FPS":60}
+}
+var bag = {}
+var secure = {}
+var active = false
+var report = {}
+var save_error = false
+
+func capacity(items):
+	return Catalog.SPECIES[data.species][0]+data.skills.Scavenging+(9 if items.has("Pack") else 0)
+
+func move_item(src,dst,id,n=1):
+	if n<=0 or src.get(id,0)<n or is_same(src,dst):
+		return false
+	var trial = dst.duplicate()
+	Catalog.add(trial,id,n)
+	if is_same(dst,secure) and (trial.size()>data.pouch or trial[id]>1 or Catalog.ITEMS[id][1]==0):
+		return false
+	if not is_same(dst,data.stash) and Catalog.mass(trial)>capacity(trial):
+		return false
+	if id=="Pack" and src[id]==n and not is_same(src,data.stash) and Catalog.mass(src)-n>capacity({}):
+		return false
+	Catalog.add(src,id,-n)
+	Catalog.add(dst,id,n)
+	return true
+
+func construct(id):
+	if id not in Facilities.PLANS or id in data.rooms or active: return false
+	var plan=Facilities.PLANS[id]
+	if data.coins<plan[0] or data.stash.get(plan[1],0)<plan[2]: return false
+	data.coins-=plan[0]
+	Catalog.add(data.stash,plan[1],-plan[2])
+	data.rooms.append(id)
+	return save()
+
+func buy(id):
+	if id=="Pouch upgrade":
+		if data.coins<100 or data.pouch>=6: return false
+		data.coins-=100
+		data.pouch+=1
+	else:
+		var stocked=false
+		for shelf in Catalog.SHOPS.values():
+			if id in shelf: stocked=true
+		if not stocked: return false
+		var n = bundle(id)
+		var price = n*Catalog.ITEMS[id][1]
+		if price>data.coins: return false
+		data.coins-=price
+		Catalog.add(data.stash,id,n)
+	return save()
+
+func bundle(id):
+	return {"Seeds":20,"Cones":6,"Cells":10,"Arrows":10}.get(id,1)
+
+func sell(id):
+	if not data.stash.has(id) or Catalog.ITEMS[id][1]<=0: return false
+	var n = min(bundle(id),data.stash[id])
+	data.coins+=max(1,int(Catalog.ITEMS[id][1]*0.5))*n
+	Catalog.add(data.stash,id,-n)
+	return save()
+
+func train(branch):
+	if data.skills[branch]>=5 or points()<1: return
+	data.skills[branch]+=1
+	save()
+
+func points():
+	return int(data.xp/100.0)-data.skills.values().reduce(func(a,b):return a+b,0)
+
+func claim(job):
+	if job in Assignments.JOBS:
+		update_jobs()
+		return Assignments.redeem(data,job) and save()
+	var c = Catalog.CONTRACTS[job]
+	if job in data.claimed or data.stats[c[0]]<c[1]: return false
+	data.coins+=c[2]
+	data.xp+=50
+	data.claimed.append(job)
+	return save()
+
+func deploy():
+	if active or Catalog.mass(data.kit)>capacity(data.kit): return false
+	bag = data.kit
+	data.kit={}
+	if not save():
+		data.kit=bag
+		bag={}
+		return false
+	bag.merge({"Sling":1,"Pebbles":30,"Dressing":2 if "Medical room" in data.rooms else 1})
+	secure={}
+	active=true
+	report={"kills":0,"xp":0,"found":{},"reason":"","time":0}
+	return true
+
+func update_jobs():
+	Assignments.update(data,int(Time.get_unix_time_from_system()))
+
+func progress(stat,xp):
+	if not active: return
+	update_jobs()
+	data.stats[stat]+=1
+	if stat=="kills": report.kills+=1
+	if stat=="queens" and "Trophy room" in data.rooms: xp+=40
+	data.xp+=xp
+	report.xp+=xp
+
+func finish(reason,elapsed):
+	if not active: return false
+	active=false
+	report.reason=reason
+	report.time=int(elapsed)
+	if reason=="Extracted":
+		progress_award(elapsed)
+		if "Bird perch" in data.rooms: Catalog.add(bag,"Acorns",10)
+		for id in bag:
+			if Catalog.ITEMS[id][1]>0: Catalog.add(secure,id,bag[id])
+	report.found=secure.duplicate()
+	for id in secure:
+		if id=="Acorns": data.coins+=secure[id]
+		else: Catalog.add(data.stash,id,secure[id])
+	bag={}
+	secure={}
+	return save()
+
+func progress_award(elapsed):
+	update_jobs()
+	data.stats.escapes+=1
+	if elapsed>=1440: data.stats.night+=1
+	report.xp+=60
+	data.xp+=60
+
+func validated(raw):
+	if typeof(raw)!=TYPE_DICTIONARY or raw.get("version")!=1: return false
+	if not raw.has("periods"): raw.periods={}
+	if not raw.has("rooms"): raw.rooms=[]
+	for k in data:
+		if not raw.has(k): return false
+		if typeof(data[k])==TYPE_INT:
+			if not integer(raw[k]): return false
+			raw[k]=int(raw[k])
+		elif typeof(data[k])!=typeof(raw[k]): return false
+	for k in ["stats","skills","options","stash","kit"]:
+		if k not in ["stash","kit"] and raw[k].size()!=data[k].size(): return false
+		for key in raw[k]:
+			if not integer(raw[k][key]): return false
+			raw[k][key]=int(raw[k][key])
+			if k in ["stash","kit"]:
+				if key not in Catalog.ITEMS or not raw[k][key] or not Catalog.ITEMS[key][1]: return false
+			elif key not in data[k]: return false
+			elif k=="skills" and raw[k][key]>5: return false
+			elif k=="options" and raw[k][key]>100: return false
+	for key in raw.periods:
+		var row=raw.periods[key]
+		if key not in Assignments.JOBS or typeof(row)!=TYPE_DICTIONARY: return false
+		if not integer(row.get("window")) or not integer(row.get("start")) or typeof(row.get("paid"))!=TYPE_BOOL: return false
+		for n in ["window","start"]: row[n]=int(row[n])
+	for id in raw.rooms:
+		if id not in Facilities.PLANS: return false
+	for id in raw.unlocked:
+		if id not in Catalog.SPECIES: return false
+	for id in raw.claimed:
+		if id not in Catalog.CONTRACTS: return false
+	if raw.options.FPS not in [30,60] or raw.options.Sensitivity<10: return false
+	if raw.options.Shadows>1 or raw.options.Shake>1: return false
+	return raw.species in raw.unlocked and raw.pouch>=2 and raw.pouch<=6
+
+func integer(x):
+	return typeof(x) in [TYPE_INT,TYPE_FLOAT] and x>=0 and x<1000000000 and x==floor(x)
+
+func restore():
+	for suffix in ["",".tmp",".bak"]:
+		if not FileAccess.file_exists(path+suffix): continue
+		var raw = JSON.parse_string(FileAccess.get_file_as_string(path+suffix))
+		if validated(raw):
+			data=raw
+			return true
+	return false
+
+func save():
+	save_error=true
+	var f=FileAccess.open(path+".tmp",FileAccess.WRITE)
+	if not f: return false
+	f.store_string(JSON.stringify(data))
+	f.flush()
+	f.close()
+	if not validated(JSON.parse_string(FileAccess.get_file_as_string(path+".tmp"))): return false
+	if FileAccess.file_exists(path) and validated(JSON.parse_string(FileAccess.get_file_as_string(path))):
+		if DirAccess.rename_absolute(path,path+".bak")!=OK: return false
+	save_error=DirAccess.rename_absolute(path+".tmp",path)!=OK
+	return not save_error

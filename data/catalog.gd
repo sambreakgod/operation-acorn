@@ -1,0 +1,92 @@
+class_name Catalog
+extends RefCounted
+
+# Weapon profiles use metres, seconds and degrees.
+const GUNS = {
+	"Bow": { "name":"Twig bow", "damage":68, "speed":42, "delay":0.25, "spread":0.5, "mag":1, "reload":0.62, "ammo":"Arrows", "pellets":1, "kick":0.24, "gravity":8.0 },
+	"Launcher": { "name":"Bottle-cap launcher", "damage":74, "speed":28, "delay":0.74, "spread":2.1, "mag":2, "reload":2.24, "ammo":"Cap", "pellets":1, "kick":3.9, "gravity":12.0, "blast":4.8 },
+	"Blaster": { "name":"Battery blaster", "damage":42, "speed":62, "delay":0.34, "spread":0.8, "mag":8, "reload":1.48, "ammo":"Cells", "pellets":1, "kick":0.45, "blast":1.65 },
+	"Tactical": { "name":"Mini tactical rifle", "damage":23, "speed":132, "delay":0.087, "spread":1.02, "mag":24, "reload":1.6, "ammo":"Seeds", "pellets":1, "kick":0.54 },
+	"Precision": { "name":"Woodland precision rifle", "damage":108, "speed":185, "delay":1.12, "spread":0.17, "mag":4, "reload":1.99, "ammo":"Seeds", "pellets":1, "kick":3.0 },
+	"Cannon": { "name":"Experimental energy cannon", "damage":146, "speed":41, "delay":1.35, "spread":1.7, "mag":3, "reload":2.56, "ammo":"Cells", "pellets":1, "kick":4.5, "blast":5.4 },
+	"Sling": { "name":"Wooden slingshot", "damage":34, "speed":50, "delay":0.49, "spread":1.1, "mag":5, "reload":1.05, "ammo":"Pebbles", "pellets":1, "kick":0.8 },
+	"Pistol": { "name":"Acorn pistol", "damage":27, "speed":88, "delay":0.21, "spread":1.6, "mag":10, "reload":1.3, "ammo":"Seeds", "pellets":1, "kick":1.1 },
+	"Scatter": { "name":"Pinecone shotgun", "damage":16, "speed":66, "delay":0.86, "spread":6.2, "mag":3, "reload":2.0, "ammo":"Cones", "pellets":8, "kick":3.6 },
+	"Rifle": { "name":"Scrap rifle", "damage":20, "speed":114, "delay":0.116, "spread":1.25, "mag":18, "reload":1.85, "ammo":"Seeds", "pellets":1, "kick":0.64 },
+	"Royal": { "name":"Golden Nutcracker", "damage":92, "speed":145, "delay":0.56, "spread":0.35, "mag":6, "reload":1.5, "ammo":"Seeds", "pellets":1, "kick":2.4 }
+}
+# mass, purchase cost per unit, rarity, purpose
+const ITEMS = {
+	"Bow":[1,22,0,"Silent arcing shot • one arrow per draw"],
+	"Arrows":[.06,2,0,"Twig bow ammunition"],
+	"Launcher":[3.6,80,1,"Arcing caps • 4.8 m blast"],
+	"Blaster":[2.2,120,2,"Electric splash • 1.65 m radius"],
+	"Cells":[.07,3,2,"Blaster or cannon power"],
+	"Tactical":[2.4,250,3,"Rapid automatic fire"],
+	"Precision":[3.8,260,3,"Deep zoom • slow bolt action"],
+	"Cannon":[4.5,530,4,"Prototype • 5.4 m blast"],
+	"Sling":[0,0,0,"Issued • elastic five-stone feed"],
+	"Pebbles":[0,0,0,"Issued • slingshot ammunition"],
+	"Dressing":[0,0,0,"Issued bandage • stops bleeding +35 HP"],
+	"Pistol":[1,35,0,"Sidearm • quick follow-up shots"],
+	"Scatter":[3,75,1,"Eight pellets • close range"],
+	"Rifle":[3,115,2,"Automatic • medium range"],
+	"Royal":[3,450,4,"Queen's trophy • precision"],
+	"Seeds":[0.03,1,0,"Pistol, rifle and Nutcracker rounds"],
+	"Cones":[0.15,3,1,"Pinecone shotgun shells"],
+	"Vest":[2,58,1,"Worn automatically • absorbs damage"],
+	"Helmet":[1,38,1,"Worn automatically • extra protection"],
+	"Pack":[1,65,2,"Field rucksack • +9 kg"],
+	"Sight":[0.4,55,2,"Fitted automatically • 30% less spread"],
+	"Bandage":[0.3,9,0,"Stops bleeding • restores 35 HP"],
+	"Medkit":[0.8,22,1,"Stops bleeding • restores 75 HP"],
+	"Antidote":[0.2,10,1,"Clears venom and webs • restores 15 HP"],
+	"Energy nut":[0.2,7,0,"Restores stamina • restores 10 HP"],
+	"Decoy":[0.5,15,1,"Throw a noisy lure with G"],
+	"Scrap":[0.6,14,0,"Salvaged metal • workshop stock"],
+	"Cap":[0.3,24,1,"Launcher ammunition and salvage"],
+	"Battery":[1,64,2,"Power cell • valuable salvage"],
+	"Amber":[0.5,105,3,"Fossilised sap • vault treasure"],
+	"Royal jelly":[0.5,235,4,"Queen gland • exclusive salvage"],
+	"Acorns":[0.02,1,0,"Banked on return"]
+}
+const MEDS = {"Dressing":35,"Bandage":35,"Medkit":75,"Antidote":15,"Energy nut":10}
+const SHOPS = {
+	"General Nibbles":["Pistol","Bow","Scatter","Launcher","Rifle","Blaster","Seeds","Cones","Arrows","Cap","Cells"],
+	"Doctor Hazel":["Bandage","Medkit","Antidote","Energy nut"],
+	"Rusty Red":["Scrap","Sight","Battery"],
+	"Big Barry":["Vest","Helmet","Pack"],
+	"Captain Beak":["Decoy"],
+	"Old Nut":["Pouch upgrade"]
+}
+const SPECIES = {
+	"Red":[14,1.0,1.3,100,100,"Fast climber",0],
+	"Grey":[19,0.93,1.0,100,100,"Heavy hauler",0],
+	"Black":[16,1.0,1.0,85,100,"Quiet paws",1],
+	"Flying":[15,1.0,1.0,100,85,"Hold jump to glide",2],
+	"Fox":[17,1.0,0.8,100,100,"Double melee damage",3]
+}
+const CONTRACTS = {
+	"First flight":["escapes",1,45],
+	"Pest control":["kills",8,65],
+	"Survey patrol":["explored",6,50],
+	"Graveyard shift":["night",1,90],
+	"Regicide":["queens",1,180]
+}
+const COLORS = ["c3c8bf","92d689","80c9ff","d396ff","ffca60"]
+static func title(id):
+	return GUNS[id].name if id in GUNS else id
+
+static func color(id):
+	return Color(COLORS[ITEMS[id][2]])
+
+static func add(items, id, count=1):
+	items[id] = items.get(id,0) + count
+	if items[id] <= 0:
+		items.erase(id)
+
+static func mass(items):
+	var total = 0.0
+	for id in items:
+		total += items[id]*ITEMS[id][0]
+	return total

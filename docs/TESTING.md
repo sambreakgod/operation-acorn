@@ -1,0 +1,44 @@
+# Oakwood verification
+
+## Repeatable checks
+
+From the repository root with the standard Godot 4.7.2 executable on PATH, run the following commands sequentially. Substitute the executable path if necessary.
+
+```sh
+godot --headless --import
+godot --headless --fixed-fps 60 -s tests/suite.gd -- --test-profile
+godot --headless --fixed-fps 60 -s tests/routes.gd -- --test-profile
+godot --headless --fixed-fps 60 -s tests/layout.gd -- --test-profile
+```
+
+The scripts require the test switch and write only to separate test filenames in the Godot user-data directory. They share an automation save. Run one at a time. Read the log for script errors as well as the exit code. A fixed time step makes physics checks reproducible without waiting for wall-clock time.
+
+For real rendering, use a display with OpenGL support.
+
+```sh
+godot --audio-driver Dummy --resolution 960x540 --fixed-fps 60 -s tests/render.gd -- --test-profile
+```
+
+Add `--touch` after `--test-profile` to inspect the touch layout. Frames are saved under the printed user-data paths. The render harness moves the player and sets the clock for visual inspection. It is separate from gameplay assertions.
+
+## Development run results
+
+| Check | Observed |
+|---|---|
+| Import and startup | Godot 4.7.2 standard on Linux, clean import and headless launch |
+| Rules and integration | 77 checks passed. Includes weight, transfers, issued items, trade, negative amounts, claim guards, daily rollover, construction, settlement, save reload and invalid-primary recovery. |
+| Playable scene | Boot and menu callbacks, physics movement, camera deltas, climb and leap, Great Oak automatic landing, inventory, firing all eleven weapons, shotgun reload, enemy detection, bite, projectile kill, treatment and Queen reward. |
+| Extraction and repeat play | Normal-speed 30-second pickup with a scripted defender, results, second-raid death with pouch recovery and third-raid timeout. Accelerated run reached 1,800 seconds, with health replenished by the harness. Deadline ties and missed pickups also checked directly. |
+| Travel | With actors removed, movement crossed the hollow log, both tunnel axes and the elevated east branch. Interaction was available at all three beacons. |
+| Touch and layout | Four synthetic fingers moved, aimed, looked and fired. Release was independent. Direct menu buttons stayed in bounds on 960×540, 1024×768 and 1280×576 windows. This does not check every nested row or physical device. |
+| Rendering | Godot compatibility renderer on Mesa llvmpipe. Inspected title, storage, HUD, field pack, map, bird and night views, with an additional Queen check. The initial scene measured about 2.53 million primitives. After distance detail and shadow changes the representative opening view measured about 0.54 million including extra passes. Counts vary with scene and camera. |
+
+No desktop or mobile FPS target has been verified. The renderer was software-based and the test runner uses a fixed timestep. Sound synthesis ran with dummy playback disabled. No network behavior was tested.
+
+## Before distribution
+
+- Follow [the first patrol](FOR_SAM.md) using physical mouse and keyboard. Repeat the raid after fully restarting the game. Use the store, inspect prices, drag between columns, equip a second weapon, protect loot, die and verify the pouch.
+- Play the full 30 minutes at normal speed with an untouched profile. Confirm visibility, dusk rewards, Queen behavior, final warning, death during pickup, escape, beacon failure, agency while healing and the lack of repeated rewards.
+- Test several controller layouts and actual multi-touch, including cancelled touches, backgrounding, display cutouts and controller disconnection. Review menu focus and play the smallest supported screens in each orientation permitted by the project.
+- Install matching export templates and required SDKs. Review the initial bundle identifiers and configure signing outside source control. Export and exercise Windows, macOS, Android and iOS builds on physical hardware. Collect CPU/GPU frame times, peak memory, battery cost and audio levels.
+- Interrupt saves at each write and rename boundary using a disposable profile. Test unavailable storage, bad files, backups, migrations and different system clocks.

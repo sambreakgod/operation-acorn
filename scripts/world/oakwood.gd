@@ -1,0 +1,384 @@
+class_name Oakwood
+extends Node3D
+
+const PLACES={
+	"The Great Oak":Vector2.ZERO, "Ant Colony":Vector2(-38,-30),
+	"Abandoned Outpost":Vector2(-42,21), "The Pond":Vector2(43,25),
+	"Scrap Heap":Vector2(42,-22), "Mushroom Grove":Vector2(-21,48),
+	"The Fallen Log":Vector2(12,34), "Queen's Hollow":Vector2(1,-52)
+}
+const EXITS=[Vector2(17,59),Vector2(-62,0),Vector2(54,-50)]
+const CALLSIGNS=["Kestrel","Osprey","Merlin"]
+const SPAWNS=[Vector2(0,69),Vector2(-67,-47),Vector2(67,4),Vector2(32,-68)]
+const TABLES={
+	"The Great Oak":["Rifle","Precision","Tactical","Amber"],"Ant Colony":["Battery","Amber","Antidote"],
+	"Abandoned Outpost":["Scatter","Pistol","Helmet","Vest","Bow","Launcher"],"The Pond":["Cap","Amber","Energy nut"],
+	"Scrap Heap":["Scrap","Battery","Sight","Cap","Blaster"],"Mushroom Grove":["Medkit","Antidote","Bandage"],
+	"The Fallen Log":["Pack","Decoy","Cap"],"Queen's Hollow":["Amber","Rifle","Battery"]
+}
+var trees=[]
+var caches=[]
+var beacons=[]
+var obstacles=[]
+var rng=RandomNumberGenerator.new()
+var oak_meshes=[]
+var far_meshes=[]
+var light
+var env
+var dust
+var lamp
+var terra
+var lod=[]
+var weather=ShaderMaterial.new()
+var leaves=ShaderMaterial.new()
+
+static func height(x,z):
+	var base=1.31*sin(.085*x)*cos(.092*z)+.87*sin(z*.142+x*.05)+.42*cos(x*.22-z*.121)
+	var pond=Vector2(x-43,z-25).length()
+	base=lerp(-1.95,base,smoothstep(8,14,pond))
+	var a=abs(x+38)
+	var b=abs(z+30)
+	var tunnels=max(min(5-a,20-b),min(5-b,20-a))
+	return lerp(base,-5.0,smoothstep(-4,3,tunnels))
+
+static func at(p):
+	return Vector3(p.x,height(p.x,p.y),p.y)
+
+static func flat(p):
+	return Vector2(p.x,p.z)
+
+func landscape():
+	var m=Carve.new()
+	var paths=[]
+	for point in PLACES.values()+EXITS+SPAWNS: paths.append(point)
+	for x in range(-90,90,2):
+		for z in range(-90,90,2):
+			var p=Vector2(x,z)
+			var trail=false
+			for end in paths:
+				if p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2.ZERO,end))<2.5+sin(z*.3):
+					trail=true
+					break
+			var tint=Color("a37043") if trail else Color("79833e").lerp(Color("996038"),.5+.43*sin(x*.16+cos(z*.31)*3))
+			if height(x,z)<-2.7: tint=Color("5b3b39")
+			tint=tint.darkened(rng.randf()*.14)
+			m.quad(at(p),at(p+Vector2(2,0)),at(p+Vector2(2,2)),at(p+Vector2(0,2)),tint)
+	terra=m.attach(self)
+	terra.material_override=weather
+	terra.create_trimesh_collision()
+	for i in [-1,1]:
+		solid(Vector3(i*79,6,0),Vector3(1,40,160))
+		solid(Vector3(0,6,i*79),Vector3(160,40,1))
+
+func solid(pos,size):
+	var body=StaticBody3D.new()
+	var node=CollisionShape3D.new()
+	if size is Vector3:
+		var box=BoxShape3D.new()
+		box.size=size
+		node.shape=box
+	else:
+		var cylinder=CylinderShape3D.new()
+		cylinder.radius=size.x
+		cylinder.height=size.y
+		node.shape=cylinder
+	body.add_child(node)
+	add_child(body)
+	body.position=pos
+	return body
+
+func put(mesh,p,scale3=Vector3.ONE,limit=0):
+	var obj=MeshInstance3D.new()
+	obj.mesh=mesh
+	add_child(obj)
+	obj.position=p
+	obj.scale=scale3
+	obj.rotation.y=rng.randf_range(-PI,PI)
+	obj.visibility_range_end=limit
+	return obj
+
+func plant(p,r):
+	var point=at(p)
+	var index=trees.size()%3
+	var high=put(oak_meshes[index],point,Vector3(r,max(1,r*.4),r),38 if r<4 else 90)
+	var low=MeshInstance3D.new()
+	low.mesh=far_meshes[index]
+	add_child(low)
+	low.transform=high.transform
+	low.visibility_range_begin=high.visibility_range_end
+	low.visibility_range_end=112
+	low.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var trunk=solid(point+Vector3.UP*10,Vector2(r,24))
+	trunk.add_to_group("climb")
+	trees.append([p,r])
+	obstacles.append([p,r])
+
+func scatter():
+	var rocks=[Woodland.rock(),Woodland.rock(),Woodland.rock()]
+	for i in 370:
+		var p=Vector2(rng.randf_range(-78,78),rng.randf_range(-78,78))
+		var radius=rng.randf_range(1,2.34)
+		if abs(p.x)<5 and p.y>0: continue
+		if not clear(p,radius+1.5): continue
+		if i%3:
+			plant(p,radius)
+		else:
+			put(rocks[i%rocks.size()],at(p),Vector3.ONE*radius,77)
+			solid(at(p),Vector2(radius,1.55*radius))
+			obstacles.append([p,radius])
+	for i in range(-84,85,8):
+		for p in [Vector2(i,-84),Vector2(i,84),Vector2(-84,i),Vector2(84,i)]:
+			put(far_meshes[abs(i)%3],at(p),Vector3(3.8,1.65,3.8),109)
+	var shapes=[]
+	for kind in 4: shapes.append(Woodland.cluster(kind))
+	for x in range(-80,80,20):
+		for z in range(-80,80,20):
+			for kind in 4:
+				var multi=MultiMesh.new()
+				multi.transform_format=MultiMesh.TRANSFORM_3D
+				multi.mesh=shapes[kind]
+				multi.instance_count=[4,5,84,48][kind]
+				for j in multi.instance_count:
+					var p=Vector2(x+rng.randf()*20,z+rng.randf()*20)
+					var scale3=rng.randf_range(.54,1.55)
+					multi.set_instance_transform(j,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale3),at(p)+Vector3.UP*.046))
+				var clump=MultiMeshInstance3D.new()
+				clump.multimesh=multi
+				clump.material_override=leaves
+				clump.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				clump.visibility_range_end=34
+				add_child(clump)
+				lod.append(clump)
+	for i in 65:
+		var p=PLACES["Mushroom Grove"]+Vector2.RIGHT.rotated(rng.randf()*TAU)*rng.randf_range(2,12)
+		put(shapes[0],at(p),Vector3.ONE*rng.randf_range(1.3,4.6),54)
+
+func clear(p,r):
+	if p.distance_to(PLACES["Ant Colony"])<23 or p.distance_to(PLACES["The Pond"])<15: return false
+	for q in PLACES.values()+EXITS+SPAWNS:
+		if p.distance_to(q)<r+7: return false
+	for entry in obstacles:
+		if entry[0].distance_to(p)<r+entry[1]: return false
+	return true
+
+func cache(pos,items,place="",drop=false):
+	var m=Carve.new()
+	Woodland.crate(m,Vector3.ZERO)
+	var obj=m.attach(self,pos,48)
+	if drop: obj.scale=Vector3.ONE*.6
+	var marker=Label3D.new()
+	marker.text="◆"
+	marker.modulate=Color("ffd576")
+	marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	marker.position.y=1.24
+	marker.font_size=96
+	marker.visibility_range_end=17
+	obj.add_child(marker)
+	caches.append({"object":obj,"items":items,"place":place,"drop":drop})
+
+func loot(place):
+	var item=TABLES[place].pick_random()
+	var items={"Acorns":randi_range(7,23)}
+	items[item]=1
+	if item in Catalog.GUNS: items[Catalog.GUNS[item].ammo]=4 if item=="Launcher" else 18
+	else: items["Seeds" if randf()<.5 else "Pebbles"]=12
+	return items
+
+func signpost(p,line):
+	var m=Carve.new()
+	m.beam(Vector3.DOWN*1.45,Vector3.UP*.6,.094,.072,"482d24")
+	m.block(Vector3.UP*.41,Vector3(2.47,.57,.13),"543427")
+	for i in [-1,1]:
+		m.block(Vector3(i*1.087,.419,0),Vector3(.081,.544,.15),"dda34e")
+		var label=Label3D.new()
+		add_child(label)
+		label.text=line
+		label.position=p+Vector3(0,.417,.082*i)
+		label.rotation.y=0 if i==1 else PI
+		label.font_size=43
+		label.modulate=Color("ffe095")
+		label.visibility_range_end=23
+	m.attach(self,p,38)
+
+func landmarks():
+	var m=Carve.new()
+	plant(Vector2.ZERO,5.0)
+	plant(Vector2(15,0),2.2)
+	plant(Vector2(-8,57),1.9)
+	# Ledges leave the southern face open for ascent.
+	for side in [-1,1]:
+		var y=6.0 if side==1 else 9.0
+		var center=Vector3(side*7,y,0)
+		for i in range(-6,7):
+			m.block(center+Vector3(0,0,i*.399),Vector3(5,.247,.396),Woodland.BARK.pick_random())
+		var shelf=solid(center,Vector3(5,.24,5))
+		shelf.add_to_group("landing")
+		shelf.set_meta("outward",Vector3.RIGHT*side)
+		for z in [-2.28,2.28]:
+			for dx in [1.2,2.2]:
+				var peg=center+Vector3(dx*side,0,z)
+				m.beam(peg,peg+Vector3.UP*2.7,.091,.068,"522f23")
+				m.beam(peg+Vector3.UP*2.5,peg+Vector3.UP*2.65,.087,.087,"ffc145")
+			for i in 4:
+				m.block(center+Vector3(side*1.7,2.42-.19*i,z),Vector3(1.06,.194,.038),"e6a845" if i==1 else "a43420")
+		for i in range(2,int(y*2)):
+			var rung=Vector3(5.03*side,.5*i,0)
+			m.beam(rung-Vector3.BACK*.46,rung+Vector3.BACK*.46,.087,.087,"d09751")
+		signpost(Vector3(6.5*side,1,1.3),"↑   CROWN  /  %dm"%int(y))
+		m.beam(center-Vector3.RIGHT*side*2-Vector3.UP*3.6,center+Vector3.RIGHT*side*2,.414,.256,"664024")
+		cache(center+Vector3.UP*.13,loot("The Great Oak"),"The Great Oak")
+	m.beam(Vector3(8,5.67,0),Vector3(15,5.67,0),.54,.43,"79503a")
+	solid(Vector3(11,5.67,0),Vector3(6,.85,1))
+	for place in PLACES:
+		var p=PLACES[place]
+		if place=="The Great Oak": continue
+		if place=="The Pond": p+=Vector2(-11,0)
+		cache(at(p)+Vector3.UP*.09,loot(place),place)
+	# Cross tunnels, timbered ceiling with four open slopes.
+	for axis in [0,1]:
+		var dim=Vector3(11,2,26) if axis==0 else Vector3(26,2,11)
+		var mid=Vector3(-38,-.56,-30)
+		solid(mid,dim)
+		m.block(mid,dim,"704730")
+		for i in range(-12,13,3):
+			var cross=Vector3.RIGHT if axis==0 else Vector3.BACK
+			var p=mid+Vector3.UP.cross(cross)*i
+			m.beam(p-cross*4-Vector3.UP*1.14,p+cross*4-Vector3.UP*1.14,.16,.164,"35211b")
+			for j in [-1,1]:
+				var end=p+cross*3*j
+				m.beam(end,end-Vector3.UP*5,.175,.246,"49282a")
+				m.oval(end-Vector3.UP*1.8,Vector3(.21,.34,.21),"ff932e")
+	for i in 4:
+		var p=PLACES["Ant Colony"]+Vector2.RIGHT.rotated(i*PI/2)*9
+		cache(at(p),loot("Ant Colony"),"Ant Colony")
+		glow(at(p)+Vector3.UP*2,"ff7225",7)
+	# Barricades and watch post
+	for pair in [Vector2(-5,-4),Vector2(4,-4),Vector2(-4,4),Vector2(4,4)]:
+		var p=at(PLACES["Abandoned Outpost"]+pair)
+		for j in 11:
+			var b=p+Vector3((j-5)*.39,-.55,0)
+			m.beam(b,b+Vector3.UP*rng.randf_range(2.1,3.3),.25,.165,Woodland.BARK.pick_random())
+		solid(p,Vector3(4.4,3.8,.39)).add_to_group("climb")
+		m.block(p+Vector3.UP,Vector3(4.42,.231,.53),"43342e")
+		cache(p+Vector3.BACK,loot("Abandoned Outpost"),"Abandoned Outpost")
+	# Hollow shell along Z
+	var log_center=at(PLACES["The Fallen Log"])+Vector3.UP*1.18
+	for i in range(-2,11):
+		var a=i*TAU/16
+		var p=log_center+Vector3(cos(a),sin(a),0)*2.33
+		m.beam(p-Vector3.BACK*8,p+Vector3.BACK*8,.601,.57,Woodland.BARK.pick_random())
+		solid(p,Vector3(.96,1.04,16)).rotation.z=a
+		for side in [-1,1]:
+			m.beam(p+Vector3.BACK*side*8,p+Vector3.BACK*side*8.08,.471,.48,"bf8852")
+	# Pond, lily pads and reeds
+	var pond=Vector3(43,-.81,25)
+	m.oval(pond,Vector3(10.45,.16,10.45),"32968b",40,6)
+	for i in 100:
+		var d=Vector3.RIGHT.rotated(Vector3.UP,rng.randf()*TAU)
+		if i%3:
+			var p=pond+d*rng.randf_range(8.9,10.3)
+			m.beam(p-Vector3.UP,p+Vector3.UP*1.5,.043,.031,"91a64a")
+			m.beam(p+Vector3.UP,p+Vector3.UP*1.6,.102,.086,"773c23")
+		else: m.oval(pond+d*rng.randf_range(1,9)+Vector3.UP*.155,Vector3(.69,.052,.53),"81aa44",8,4)
+	# Discarded cells and ring pulls
+	for i in 10:
+		var p=at(PLACES["Scrap Heap"]+Vector2.RIGHT.rotated(i*.628)*6)
+		var end=p+Vector3(.64,rng.randf_range(2.1,4.5),0)
+		m.beam(p-Vector3.UP,end,1,1,"28545a" if i%2 else "9b2924",18)
+		m.beam(end-Vector3.UP*.81,end,1.08,1.01,"d79a46",18)
+		m.beam(end,end+Vector3.UP*.24,.45,.43,"b3b3a3")
+		solid(p,Vector2(1,5))
+	for i in 14:
+		var p=at(PLACES["Queen's Hollow"]+Vector2.RIGHT.rotated(i*.449)*10)
+		m.beam(p-Vector3.UP,p+Vector3.UP*rng.randf_range(2,6),1.32,.09,"442936")
+		m.oval(p+Vector3.UP,Vector3(.87,1.52,.91),"913d32")
+	m.attach(self)
+	var signs={Vector2(-2.7,61):"↑   GREAT OAK",Vector2(17,46):"↓   KESTREL",
+		Vector2(-36,-13):"↑   COLONY",Vector2(-36,15):"↓   OUTPOST",Vector2(4,-38):"↑   QUEEN"}
+	for point in signs:
+		signpost(at(point)+Vector3.UP*1.23,signs[point])
+
+
+func glow(p,col,radius):
+	var bulb=OmniLight3D.new()
+	add_child(bulb)
+	bulb.position=p
+	bulb.light_color=Color(col)
+	bulb.omni_range=radius
+	bulb.light_energy=1.7
+	return bulb
+
+func setup(hub,upgraded=false):
+	rng.seed=11053
+	weather.shader=preload("res://assets/woodland.gdshader")
+	leaves.shader=weather.shader
+	leaves.set_shader_parameter("foliage",true)
+	var we=WorldEnvironment.new()
+	env=Environment.new()
+	env.background_mode=Environment.BG_COLOR
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.fog_enabled=true
+	env.fog_density=.015 if hub else .010
+	env.fog_sun_scatter=.17
+	we.environment=env
+	add_child(we)
+	light=DirectionalLight3D.new()
+	add_child(light)
+	light.directional_shadow_max_distance=36
+	light.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	light.shadow_bias=.042
+	lamp=glow(Vector3.ZERO,"ffdc92",12)
+	dust=CPUParticles3D.new()
+	dust.amount=165
+	dust.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents=Vector3(13,6,13)
+	dust.gravity=Vector3(.18,-.32,0)
+	dust.lifetime=6
+	dust.preprocess=3
+	dust.angular_velocity_min=42
+	dust.angular_velocity_max=133
+	var leaf=QuadMesh.new()
+	leaf.size=Vector2(.081,.046)
+	var mat=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo=true
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	leaf.material=mat
+	dust.mesh=leaf
+	add_child(dust)
+	cycle(0,Vector3.ZERO)
+	for i in 3:
+		oak_meshes.append(Woodland.oak(i))
+		far_meshes.append(Woodland.distant_oak(i))
+		oak_meshes[i].surface_set_material(0,weather)
+	if hub:
+		Woodland.cabin(upgraded).attach(self).material_override=weather
+		put(oak_meshes[0],Vector3(-6,-2,-7),Vector3(3,1.4,3))
+		for i in 25:
+			put(far_meshes[i%3],Vector3(rng.randf_range(-38,38),-11,rng.randf_range(-42,-19)),Vector3(1.73,1,1.73))
+		glow(Vector3(1,2,2),"ffbb67",6)
+		return
+	landscape()
+	landmarks()
+	scatter()
+	for point in EXITS:
+		beacons.append(Woodland.beacon().attach(self,at(point)))
+		glow(at(point)+Vector3.UP*2,"4effb6",7)
+	cache(at(Vector2(.85,63)),{"Acorns":12,"Scatter":1,"Cones":12},"Forward supply")
+	for p in [Vector2(-22,3),Vector2(26,43),Vector2(-59,-56),Vector2(15,-31),Vector2(-31,61)]:
+		cache(at(p),loot("Scrap Heap"),"Hidden stash")
+
+func cycle(t,p):
+	var dusk=smoothstep(1440,1530,t)
+	var night=smoothstep(1510,1620,t)
+	light.rotation_degrees=Vector3(-47+24*t/1800,-38+t*.056,0)
+	light.light_color=Color("ffebbc").lerp(Color("ff8737"),dusk).lerp(Color("8daaff"),night)
+	light.light_energy=.91-.38*night
+	env.ambient_light_color=Color("d7dfff").lerp(Color("b699b9"),dusk).lerp(Color("6888bd"),night)
+	env.ambient_light_energy=.68-.21*night
+	env.background_color=Color("edce9b").lerp(Color("f48654"),dusk).lerp(Color("14203d"),night)
+	env.fog_light_color=env.background_color
+	dust.position=p+Vector3.UP*4
+	dust.color=Color("ffbf49").lerp(Color("f0ff62"),night)
+	lamp.position=p+Vector3.UP*1.96
+	lamp.light_energy=night*1.9
