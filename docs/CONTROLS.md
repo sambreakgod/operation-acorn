@@ -21,7 +21,13 @@
 
 The flying squirrel glides while jump is held on descent. Hold Jump and move into solid scenery to grip. Push up to climb and pull onto a clear ledge, sideways to shimmy or back to descend. Centre the stick to hang. Orbit the camera while holding on. Tap Jump again to leap away or crouch to drop before stamina runs out. Look for mossy limbs with tiny orange mushrooms to cross between trees.
 
-**Touch** uses the left stick or a floating movement origin. Push beyond the ring towards the arrows to sprint. The camera turns behind your direction of travel. Aiming, firing or swiping gives manual steering until you release the stick. Swipe open space on the right to look. Tap Aim to lock zoom and tap Exit to release it, or hold Aim for temporary zoom. Hold the gold trigger to fire and drag it to track targets. Tap the gun panel to cycle weapons. Swap changes shoulder. Duck toggles crouch and releases a climb. Jump again to leap from a grip. Tap Use or the interaction prompt to loot or call a bird. Tap + HP to treat injuries. The pause button opens a touch guide. Adjust sensitivity and assistance under Settings. Launch with `godot -- --touch` to inspect the overlay on desktop.
+**Simple controls** are the default on phones. Turn your phone sideways. Push the left stick to move and swipe the right side to look. Push past the arrows to sprint. Drag the gold trigger to shoot and steer. Empty weapons reload automatically if you have spare rounds. Hold Jump against a tree to climb and tap Drop to let go.
+
+Tap the minimap for the full map. Tap your weapon to switch. Use appears near loot and beacons. Tap **More** for camera distance, crouch, dive, manual reload and equipment. Tap **Less** to tuck these away. In Pause, tap **Controls • Simple** to switch to Full. Both modes share saved button positions.
+
+![Simple mobile controls in Oakwood](images/simple.png)
+
+**Full touch layout** uses the left stick or a floating movement origin. Push beyond the ring towards the arrows to sprint. The camera turns behind your direction of travel. Aiming, firing or swiping gives manual steering until you release the stick. Swipe open space on the right to look. Tap Aim to lock zoom and tap Exit to release it, or hold Aim for temporary zoom. Hold the gold trigger to fire and drag it to track targets. Tap the gun panel to cycle weapons. Swap changes shoulder. Duck toggles crouch and releases a climb. Jump again to leap from a grip. Tap Use or the interaction prompt to loot or call a bird. Tap + HP to treat injuries. The pause button opens a touch guide. Adjust sensitivity and assistance under Settings. Launch with `godot -- --touch` to inspect the overlay on desktop.
 
 **Settings** control volume, look sensitivity, gamepad and touch aim assistance, roll shake, shadows, 3D resolution and the frame cap. Menus use the platform's default UI navigation. Gamepad focus and physical phone layouts still require device testing.
 
@@ -54,7 +60,7 @@ Follow the pink line on the map from the mint flags by the starting supply case 
 
 ## Compass and camera
 
-Tap **VIEW** or press **C** to cycle through Standard, Close and Wide. Controllers with a Misc1 button can use it as well. Aim zoom is the same in all views. The camera moves inward near obstacles and returns to your chosen distance in open space. Your selection saves with your profile when the raid ends.
+Tap **More → View** in Simple mode, tap **View** in Full mode or press **C** to cycle through Standard, Close and Wide. Controllers with a Misc1 button can use it as well. Aim zoom is the same in all views. The camera moves inward near obstacles and returns to your chosen distance in open space. Your selection saves with your profile when the raid ends.
 
 The minimap turns with the camera. The arrow points ahead, gold N marks north, green circles show trunks, gold dots mark landmarks and red exclamation marks show alarm lockboxes. Mint diamonds point to extraction beacons, including those beyond the edge of the map. Once a bird is called, only the active beacon remains. Use **MAP** or **M** to see all of Oakwood.
 

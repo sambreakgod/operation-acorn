@@ -191,6 +191,7 @@ func tick(dt,c):
 				raid.noise(position-transform.basis.z*12,32)
 				raid.message("Decoy deployed")
 				raid.sound.play("call")
+			elif c.get("auto_reload",false) and loaded[weapon]==0 and wear[weapon]>0: reload()
 	var mode="aim" if aiming or cooldown>.05 else "idle"
 	if land>0: mode="land"
 	if low: mode="crouch"

@@ -114,6 +114,7 @@ func refresh():
 	if frame:
 		remove_child(frame)
 		frame.queue_free()
+		frame=null
 	first=null
 	help=null
 	scrolls={}
@@ -605,20 +606,26 @@ func option(key,direction):
 	profile.save()
 	change(state)
 
+func toggle_touch():
+	feedback="" if main.hud.layout.toggle_mode() else "Could not save controls"
+	refresh()
+
 func pause_menu():
 	button("Resume",82,168,298,main.back,true)
 	button("Settings",82,232,298,change.bind("Settings"))
 	button("Edit touch layout",82,296,298,change.bind("Layout"))
-	button("Abandon raid",82,372,298,confirm_loss)
+	if main.controls.mobile:
+		button("Controls   •   "+("Simple" if main.hud.layout.simple else "Full"),82,360,298,toggle_touch)
+	button("Abandon raid",82,452,298,confirm_loss)
 	label("FIELD MANUAL",475,160,450,25,GOLD,heavy)
 	if main.controls.mobile:
 		var tips=[
 			"Move with your left thumb. Push farther forward to sprint.",
-			"Swipe to look. Tap VIEW for camera distance and AIM to zoom.",
+			"Swipe to look. Tap AIM to zoom. Empty weapons reload automatically." if main.hud.layout.simple else "Swipe to look. Tap VIEW for camera distance and AIM to zoom.",
 			"Hold the gold trigger to fire. Drag it to follow your target.",
-			"Tap the ammo panel to switch weapons. SWAP changes shoulder.",
-			"Hold JUMP into walls or trees. Slide sideways or DUCK to drop.",
-			"Sprint + DUCK slides. DIVE evades. Aim from low cover to peek.",
+			"Tap your weapon to switch. Tap the minimap for the full map." if main.hud.layout.simple else "Tap the ammo panel to switch weapons. SWAP changes shoulder.",
+			"Hold JUMP into walls or trees. Tap DROP to let go.",
+			"MORE reveals extra actions including VIEW, DUCK and DIVE." if main.hud.layout.simple else "Sprint + DUCK slides. DIVE evades. Aim from low cover to peek.",
 			"BOMB throws a grenade. TRAP sets a snare. + HP heals.",
 			"Defend the beacon. Stand inside the ring when the bird arrives."
 		]
@@ -628,7 +635,7 @@ func pause_menu():
 		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Jump again to leap off   •   Crouch to drop   •   C   Camera distance","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons      V   Cycle      F   Strike      G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","B   Grenade   T   Trap   Sprint + crouch to slide   Aim to peek","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
-	button("Confirm loss of pack",82,436,298,main.abandon,true)
+	button("Confirm loss of pack",82,516,298,main.abandon,true)
 
 func results():
 	var report=profile.report
