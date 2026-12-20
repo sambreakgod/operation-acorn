@@ -1,0 +1,44 @@
+extends SceneTree
+# Run with a real rendering driver and -- --test-profile. No personal save writes.
+var game
+func _initialize():
+	if not "--test-profile" in OS.get_cmdline_user_args():
+		quit(2)
+		return
+	start.call_deferred()
+
+func start():
+	game=load("res://scenes/main.tscn").instantiate()
+	root.add_child(game)
+	game.menus.change("Title")
+	await shot("title")
+	game.menus.change("Storage")
+	await shot("storage")
+	game.deploy()
+	await physics_frame
+	await shot("hud")
+	game.menus.change("Map")
+	await shot("map")
+	game.menus.change("Pack")
+	await shot("pack")
+	game.menus.change("")
+	game.raid.player.position=Oakwood.at(Vector2(17,61))+Vector3.UP*.2
+	game.raid.contextual()
+	game.raid.interact()
+	game.raid.clock.elapsed=27
+	await shot("bird")
+	game.raid.clock.elapsed=1630
+	game.raid.clock.arrival=1660
+	await shot("night")
+	game.raid.milestones(1430)
+	game.raid.player.position=Oakwood.at(Vector2(0,-41))+Vector3.UP*.15
+	game.raid.player.pitch=-.05
+	await shot("queen")
+	quit()
+
+func shot(id):
+	for i in 4: await process_frame
+	await RenderingServer.frame_post_draw
+	var path="user://"+id+".png"
+	root.get_texture().get_image().save_png(path)
+	print(ProjectSettings.globalize_path(path),"  draws ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),"  primitives ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))

@@ -1,0 +1,83 @@
+class_name FieldSound
+extends Node
+
+# Short enveloped, pitch-swept pulses and filtered noise. No external samples.
+const TONES={
+	"Bow":[.27,347,-204,.22],"Launcher":[.51,174,-153,.5],"Blaster":[.29,946,-860,.045],
+	"Tactical":[.1,182,-126,.78],"Precision":[.68,112,-80,.78],"Cannon":[.85,518,-457,.31],
+	"call":[1.42,770,760,.02],"boss":[1.68,98,-60,.28],"step":[.124,92,-44,.73],
+	"click":[.067,505,-271,.16],"loot":[.36,490,604,.03],"reload":[.56,281,-131,.57],
+	"Sling":[.18,497,-419,.15],"Rifle":[.15,144,-87,.73],"Pistol":[.24,229,-170,.66],
+	"Scatter":[.42,118,-84,.85],"Royal":[.39,407,-360,.57],"hurt":[.21,147,-110,.37],
+	"buzz":[.47,119,130,.43],"hit":[.083,1002,-650,.3],
+	"day":[4.0,1450,320,.55],"night":[4.0,2900,180,.38]
+}
+var streams={}
+var voices=[]
+var loops=[]
+var next=0
+
+func _ready():
+	for key in TONES:
+		streams[key]=synth(key,TONES[key])
+	for i in 12:
+		var voice=AudioStreamPlayer.new()
+		add_child(voice)
+		voices.append(voice)
+	for id in ["day","night"]:
+		var voice=AudioStreamPlayer.new()
+		add_child(voice)
+		voice.stream=streams[id]
+		voice.volume_db=-35
+		if AudioServer.get_driver_name()!="Dummy": voice.play()
+		loops.append(voice)
+	blend(0)
+
+func blend(night):
+	loops[0].volume_db=-22-night*40
+	loops[1].volume_db=-62+night*40
+
+func play(key,gain=1.0):
+	if AudioServer.get_driver_name()=="Dummy": return
+	var voice=voices[next]
+	next=(next+1)%voices.size()
+	voice.stream=streams[key]
+	voice.pitch_scale=randf_range(.944,1.057)
+	voice.volume_db=linear_to_db(gain)-9
+	voice.play()
+
+func synth(key,cfg):
+	var s=AudioStreamWAV.new()
+	s.format=AudioStreamWAV.FORMAT_16_BITS
+	s.mix_rate=22050
+	var n=int(cfg[0]*s.mix_rate)
+	var buf=PackedByteArray()
+	buf.resize(2*n)
+	var phase=0.0
+	var noise=0.0
+	for i in n:
+		var f=float(i)/n
+		var a=min(f*90,1)*pow(1-f,2.4)
+		var hz=cfg[1]+cfg[2]*f
+		if key=="call":
+			a=pow(abs(sin(f*PI*3)),.7)*(1-f*.62)
+			hz+=sin(f*26)*221
+		if key=="reload": a=pow(abs(sin(f*PI*2)),7)
+		if key in ["day","night"]:
+			a=.24*pow(max(0,sin(f*TAU*5)),18)*pow(sin(f*PI*2),2)
+			hz+=sin(f*TAU*14)*170
+		phase+=TAU*hz/s.mix_rate
+		noise=lerp(noise,randf_range(-1,1),.086 if cfg[0]>3 else .76)
+		var value=lerp(sin(phase)*a,noise*(.8 if cfg[0]>3 else a),cfg[3])
+		buf.encode_s16(2*i,int(value*26900))
+	s.data=buf
+	if cfg[0]>3:
+		s.loop_mode=AudioStreamWAV.LOOP_FORWARD
+		s.loop_end=n
+	return s
+
+
+func _exit_tree():
+	for player in loops+voices:
+		player.stop()
+		player.stream=null

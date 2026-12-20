@@ -1,0 +1,54 @@
+# Operation Acorn · Oakwood
+
+BreakGod Studios is building a woodland extraction shooter. This milestone is a solo, locally simulated PvE game. One player and three armed rival scavengers deploy at separated fixed perimeter positions. The player starts in the south. The camera, compass and distance indicators use metres.
+
+## Raid rules
+
+| Elapsed | Remaining | Event |
+|---|---|---|
+| 00:00 | 30:00 | Day patrols, daylight loot and open beacons |
+| 24:00 | 06:00 | Dusk, improved caches, sky and audio transition |
+| 25:00 | 05:00 | Queen in the northern hollow |
+| 27:00 | 03:00 | Dark, more mosquitoes, greater insect detection range |
+| 29:00 | 01:00 | Final warning |
+| 29:30 | 00:30 | Last legal call at this instant |
+| 30:00 | 00:00 | Settle any on-time pickup, then fail remaining raids |
+
+A single active call lasts 30 seconds. It draws nearby enemies and spawns a pair of ant reinforcements. Leaving the four-metre ring temporarily is allowed. Death wins a tie with pickup. A missed pickup clears the reservation. When there is time for another flight the beacon becomes available again. Successful recovery requires a living operator inside the ring. Visibility and lighting change over elapsed simulation time. The debug clock scales raid deadlines and bird arrival independently of movement and combat.
+
+## Field guide
+
+![Tactical map of Oakwood](images/map.png)
+
+| Landmark | Opportunity |
+|---|---|
+| Great Oak | Climb either marked side. There are two cache platforms and an east branch crossing. |
+| Ant Colony | Four sloping entrances meet underground. Look for lamps and defend against groups. |
+| Abandoned Outpost | Climb barricades and collect weapons, shells and armour. |
+| Pond | Search the western shore. Watch for diving dragonflies. |
+| Scrap Heap | Salvage batteries, sights, caps and scrap from discarded cells. |
+| Mushroom Grove | Stock up on medicine. Spiders web targets at close range. |
+| Fallen Log | Use the hollow north–south passage for cover. |
+| Queen’s Hollow | Visit at dusk for rare loot or stay for the Queen’s weapons and jelly. |
+
+Loot rolls vary by location. Insects patrol, investigate sound, check lines of sight, pursue targets and return to territory. Rivals search cases, fire finite ammunition, seek shelter when hurt, heal and head for beacons. Rival escape uses a local timer. The Queen telegraphs a charge and a ground shockwave and summons ants more often at low health. The shockwave hits grounded targets in range with a clear path.
+
+## Equipment and progression
+
+The default operator has 100 health. A carried helmet and vest absorb part of incoming damage. Bleeding and venom drain health, webs slow movement and exhaustion temporarily blocks sprinting and climbing. Medical treatment takes time. Track carried mass as it increases exertion and reduces pace. Red climbs quickly, Grey carries more, Black is quieter, Flying glides and Fox has stronger melee. Unlock the latter three by extracting and paying earned currency.
+
+Weapons are defined in `data/catalog.gd`. Stone, arrow, pellet and firearm projectiles travel in simulated time. Arrows and bottle caps drop. Caps and energy weapons have area damage with cover checks. The precision rifle has stronger zoom. Ammunition in the magazine counts towards total inventory until fired. Durability is scoped to the raid. Automatic equipment effects are keyed by item type. The pack adds nine kilograms of capacity and sights reduce spread.
+
+A new profile has 110 acorns and a pistol, seeds and a medical kit in storage. Choose the items to risk. The free kit cannot be stashed, sold or secured. Each secure slot protects one eligible unit. Old Nut sells permanent slot increases up to six. Three stored scrap craft a sight. Four headquarters improvements consume stored resources and acorns. The medical room adds a dressing, the armoury increases case ammunition, the perch rewards safe returns and the trophy room increases Queen XP.
+
+Each 100 lifetime XP grants one point. Combat, Mobility, Survival and Scavenging each cap at five ranks. Permanent contracts use lifetime counts. Daily and weekly contracts use local UTC windows and store the baseline and paid flag. These are offline rewards with no server validation.
+
+## Code and ownership
+
+- `scripts/main.gd` owns scene transitions, settings, pause and input routing.
+- `scripts/game/controls.gd` produces a command dictionary per physics tick. The player motor and camera consume it in `scout.gd`.
+- `raid.gd` owns actor lifetimes, pooled projectile visuals, collision sweeps, supply and extraction. `raid_clock.gd` owns timing and result precedence.
+- `profile.gd` owns stack transfers, economy and settlement. Deployment commits removal of the kit before spawning. A guard prevents repeated settlement. The v1 JSON file is written to a temporary path and checked before rotation. Load order is primary, temporary, backup.
+- `scripts/world`, `scripts/art` and `scenes` construct Oakwood and its inhabitants. Menus and the HUD are in `scripts/ui`. `data` holds weapon, species, item, merchant and enemy tuning.
+
+All authority is local. Presentation and simulation still share the scene tree and physics objects. Online authority, serialization, server validation and reconciliation require further engineering.

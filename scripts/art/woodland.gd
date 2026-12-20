@@ -1,0 +1,137 @@
+class_name Woodland
+extends RefCounted
+
+const BARK=["48302b","653c30","754330","875337"]
+const MOSS=["617438","879236","afb439","608047"]
+const LEAF=["c9471f","ed7924","eead30","a23722","c6ae32"]
+const BRASS="f8b448"
+const PINE="344b40"
+
+static func distant_oak(index):
+	var m=Carve.new()
+	m.beam(Vector3.DOWN,Vector3.UP*18,1.16,.67,BARK[index+1],8,.34)
+	for i in 6:
+		var d=Vector3.RIGHT.rotated(Vector3.UP,i*PI/3)
+		var p=Vector3.UP*(10+i*1.6)+d*4
+		m.beam(Vector3.UP*(8+i*1.6),p,.47,.19,BARK[1],5)
+		m.oval(p+Vector3.UP,Vector3(4.6,2.4,4.6),LEAF[(index+i)%5],7,3)
+	return m.bake()
+
+static func oak(index):
+	var m=Carve.new()
+	var rings=[]
+	var count=18
+	for row in [[-1.0,1.5],[.44,1.17],[2.7,1],[7,.97],[12,.83],[18,.51],[24,.09]]:
+		var ring=[]
+		for i in count:
+			var a=i*TAU/count
+			var r=row[1]*(1+.072*sin(i*26+index))
+			ring.append(Vector3(r*cos(a)+.021*row[0],row[0],r*sin(a)))
+		rings.append(ring)
+	m.skin(rings,"74402e",.38)
+	for i in count:
+		var d=Vector3.RIGHT.rotated(Vector3.UP,TAU*i/count)
+		var root=d*randf_range(1.55,2.55)
+		m.beam(d*.84+Vector3.UP*randf_range(.9,2.8),root-Vector3.UP*.27,.227,.125,BARK.pick_random(),6,.27)
+		if i%3==0: m.beam(root*.85,root*1.6-Vector3.UP*.33,.193,.035,MOSS.pick_random())
+		for j in 4:
+			var y=j*3.0+randf_range(0,1.2)
+			var start=d*(1.016-.014*y)+Vector3.UP*y+Vector3.RIGHT*.021*y
+			m.beam(start,start+Vector3.UP*randf_range(1.1,3.8)+d*.02,.081,.014,BARK.pick_random(),5)
+		if i%2: continue
+		var p=Vector3.UP*randf_range(8,17)
+		var elbow=p+d*2.1+Vector3.UP*1.6
+		var end=elbow+d*randf_range(2.6,4.3)+Vector3.UP*randf_range(.4,3)
+		m.beam(p,elbow,.52,.31,BARK[1])
+		m.beam(elbow,end,.331,.12,BARK[2])
+		m.beam(elbow,end*.5+elbow*.5+Vector3.UP*2,.22,.02,BARK[1])
+		var tone=Color(LEAF[(i+index)%5])
+		for j in 3:
+			var size=randf_range(1.5,3.1)
+			var point=end+Vector3(randf_range(-2,2),randf_range(.2,2.4),randf_range(-2,2))
+			m.oval(point,Vector3(size,size*.57,size),tone.darkened(randf()*.28),8,4)
+	m.oval(Vector3(0,22,0),Vector3(6,4,6),LEAF[index%5],10,6)
+	return m.bake()
+
+static func rock():
+	var m=Carve.new()
+	for i in 4:
+		var p=Vector3(randf()-.5,.1,randf()-.5)
+		var r=Vector3(randf_range(.62,1.18),randf_range(.58,1.14),randf_range(.61,.98))
+		m.oval(p,r,["585255","696366","706765"].pick_random(),7,4,.18)
+		m.oval(p+Vector3.UP*r.y*.35,r*Vector3(.88,.73,.89),MOSS.pick_random(),7,4,.19)
+	return m.bake()
+
+static func cluster(kind):
+	var m=Carve.new()
+	for i in (3 if kind==0 else (6 if kind==1 else 14)):
+		var p=Vector3(randf()-.5,0,randf()-.5)
+		var h=randf_range(.2,.65)
+		var tip=p+Vector3.UP*h
+		if kind==0:
+			m.beam(p,tip,h*.143,h*.09,"ffdfac")
+			m.oval(tip,Vector3(.55,.36,.55)*h,"d43719",9,5)
+			m.oval(tip-Vector3.UP*h*.08,Vector3(.525,.16,.525)*h,"ffd4a2",9,4)
+			for j in 6:
+				m.oval(tip+Vector3(.29,.292,0).rotated(Vector3.UP,j*1.047)*h,Vector3.ONE*h*.062,"ffe8cb",5,3)
+		elif kind==1:
+			m.beam(p,tip,.013,.009,"799039",4)
+			for j in 5:
+				m.tri(tip,tip+Vector3(.123,.054,0).rotated(Vector3.UP,j*1.256),tip+Vector3(.113,.026,0).rotated(Vector3.UP,j*1.256+.87),"fff4d4" if i%2 else "ffb934")
+		elif kind==2:
+			var d=Vector3.RIGHT.rotated(Vector3.UP,i*1.65)
+			var elbow=p+(d+Vector3.UP)*h*.45
+			var side=d.cross(Vector3.UP)*.067
+			var col=MOSS.pick_random()
+			m.tri(p,elbow-side,elbow+side,col)
+			m.tri(elbow-side,elbow+side,tip+d*h,col)
+		else:
+			var d=Vector3.RIGHT.rotated(Vector3.UP,i*2.71)
+			m.tri(p+Vector3.UP*.041,p+d*.24,p+d.cross(Vector3.UP)*.134,LEAF.pick_random())
+	return m.bake()
+
+static func crate(m,p):
+	m.block(p+Vector3.UP*.354,Vector3(1.15,.7,.83),PINE)
+	for i in [-1,1]:
+		m.block(p+Vector3(i*.39,.36,0),Vector3(.112,.765,.91),"92703d")
+		m.block(p+Vector3(0,.39,i*.437),Vector3(.24,.152,.051),BRASS)
+	m.block(p+Vector3.UP*.71,Vector3(1.19,.117,.872),"75854a")
+	m.block(p+Vector3.UP*.778,Vector3(.26,.024,.26),BRASS,Vector3(0,.785,0))
+
+static func beacon():
+	var m=Carve.new()
+	for i in 36:
+		var d=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/36)
+		m.beam(d*3.94-Vector3.UP*.53,d*3.94+Vector3.UP*(.24 if i%3 else .58),.082,.055,"ffc34a",6)
+	m.beam(Vector3.ZERO,Vector3.UP*3.2,.126,.081,"6a4730")
+	m.block(Vector3.UP*1.1,Vector3(.65,.74,.56),PINE)
+	m.block(Vector3.UP*1.25,Vector3(.68,.26,.58),"69fbd6")
+	m.beam(Vector3.UP*3.2,Vector3(.63,3.48,0),.12,.36,BRASS)
+	for j in 4:
+		m.block(Vector3(.491,2.36+j*.18,0),Vector3(1-j*.064,.2,.05),"27b093" if j!=2 else "fff4cc")
+	return m
+
+static func cabin(upgraded):
+	var m=Carve.new()
+	for i in range(-14,15):
+		m.block(Vector3(i*.485,-.137,0),Vector3(.48,.27,9),BARK.pick_random())
+	for i in range(-7,8):
+		var p=Vector3(i*.91,0,-3.27)
+		m.beam(p,p+Vector3.UP*1.4,.092,.085,BARK[1])
+		m.beam(p+Vector3.UP*1.39,p+Vector3(.91,1.39,0),.1,.1,BARK[3])
+		if i%4==0:
+			m.beam(p+Vector3.UP*1.4,p+Vector3.UP*3.9,.116,.08,BARK[1])
+			m.beam(p+Vector3.UP*3.9,p+Vector3(3.64,3.9,0),.082,.082,BARK[2])
+		var h=3.88-.5*sin((i%4)*PI/4)
+		m.beam(p+Vector3.UP*h,p+Vector3(.91,3.88-.5*sin(((i+1)%4)*PI/4),0),.025,.025,"292321")
+		m.oval(p+Vector3.UP*(h-.102),Vector3(.085,.153,.085),"ffdd79")
+	for i in 9:
+		m.block(Vector3(-4,.237+i*.45,-1.84),Vector3(4.4,.45,.26),BARK.pick_random())
+	m.block(Vector3(-4,4.35,-1.63),Vector3(5.1,.26,3),PINE,Vector3(.26,0,0))
+	for i in 4: crate(m,Vector3(-1.62-i*.69,.01,-.64+i*.45))
+	if upgraded:
+		for i in 8: m.block(Vector3(i*.44-1.5,.012,.36),Vector3(.443,.02,2.5),"a04025" if i%3 else BRASS)
+		for i in [-1,1]:
+			m.block(Vector3(3*i,2.52,-3),Vector3(1,2,.06),"904126")
+			m.block(Vector3(3*i,2.55,-2.94),Vector3(.51,.51,.06),BRASS,Vector3(0,0,.785))
+	return m
