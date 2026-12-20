@@ -6,6 +6,7 @@ var sfx=FieldSound.new()
 var menus=Menus.new()
 var hud=Visor.new()
 var home
+var walk=preload("res://scripts/ui/walk.gd").new()
 const Glade=preload("res://scripts/ui/glade.gd")
 var scenery=[]
 var backdrop
@@ -30,6 +31,9 @@ func _ready():
 	canvas.add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.controls=controls
+	walk.main=self
+	canvas.add_child(walk)
+	walk.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menus.main=self
 	menus.profile=profile
 	canvas.add_child(menus)
@@ -142,12 +146,13 @@ func primary():
 	return "Sling"
 
 func mode(page):
+	if page!="Walk": walk.leave(page)
 	if home:
 		title_scene(page=="Title")
 		portrait.rotation.y=2.48
 		portrait.equip(primary() if page=="Treehouse" else "Rifle")
 	controls.reset()
-	if controls.web_input: controls.web_input.enable(page=="")
+	if controls.web_input: controls.web_input.enable(page in ["","Walk"])
 	if page=="Layout": hud.layout.begin()
 	else:
 		hud.layout.editing=false
@@ -156,10 +161,17 @@ func mode(page):
 	hud.mapping=show_map
 	hud.queue_redraw()
 	hud.visible=page=="" or show_map or hud.layout.editing
-	menus.visible=not hud.visible
+	menus.visible=not hud.visible and page!="Walk"
+	if page=="Walk": walk.enter()
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if page=="" and not controls.mobile else Input.MOUSE_MODE_VISIBLE
 
 func back():
+	if menus.state=="Walk":
+		walk.back()
+		return
+	if home and walk.visiting:
+		menus.change("Walk")
+		return
 	match menus.state:
 		"Title","Results": pass
 		"Splash","How to play": menus.change("Title")
@@ -180,6 +192,11 @@ func _notification(what):
 		menus.change("Paused")
 
 func _input(event):
+	if walk.visible:
+		if controls.web_input and (event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouse): return
+		walk.handle(event)
+		get_viewport().set_input_as_handled()
+		return
 	if hud.layout.editing:
 		var result=hud.layout.handle(event)
 		if event.is_action_pressed("pause") or result=="cancel" or (result=="save" and hud.layout.commit()):
@@ -212,6 +229,15 @@ func raid_input(event):
 			break
 
 func _physics_process(dt):
+	if walk.visible:
+		if controls.web_input:
+			var batch=controls.web_input.drain()
+			if batch:
+				for row in JSON.parse_string(batch):
+					walk.handle(controls.web_event(row,walk.size))
+					if not walk.visible: return
+		walk.tick(dt)
+		return
 	if raid and menus.state=="":
 		if controls.web_input and raid.outcome=="":
 			var batch=controls.web_input.drain()
@@ -232,7 +258,7 @@ func _process(dt):
 	if menus.state=="Splash":
 		splash-=dt
 		if splash<=0: menus.change("Title")
-	if home:
+	if home and not walk.visible:
 		portrait.pose(dt)
 		var title=menus.state=="Title"
 		var lobby=menus.state=="Treehouse"

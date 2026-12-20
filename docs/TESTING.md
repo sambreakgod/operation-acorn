@@ -59,3 +59,7 @@ The Node harness drives the production pointer adapter with a mock canvas. Godot
 Run `godot --headless -s tests/touch_layout.gd` after import. Seven checks cover finger ownership, overlap rejection, dragging, saving, reloading, anchoring and resetting. This harness uses its own throwaway configuration file. Also repeat the two-thumb recording above. Test the editor in the browser on devices with a notch, then relaunch the game and check the saved positions.
 
 The 900 × 410 touch render on Mesa llvmpipe with shadows off measured 589 draws and 313,805 primitives at spawn before the actor and tree detail changes. The same view after those changes measured 405 draws and 224,165 primitives. Random dressing and actor motion affect the counts. These are single-frame observations within this development pass. The render harness also captures the layout editor and Signal Ridge.
+
+## Treehouse deck
+
+Run `godot --headless --fixed-fps 60 -s tests/deck.gd -- --test-profile` separately from the other tests. The 36 checks include simulated thumb movement, six station destinations, label bounds at three sizes, returning after rebuilding the hub, scoring hits and misses, a 30-second timeout, unchanged inventory and replay. The render harness captures the lobby, deck and practice separately. Physical phones and controllers still need testing.

@@ -12,6 +12,8 @@ Open `project.godot` in Godot 4.7.2 standard and press **F5**. No add-ons, accou
 
 Choose **Play Oakwood** for a quick solo raid with the free kit. If you already packed gear, review it before deploying. Choose **Treehouse → Loadout** to pack gear and **Prepare raid → Deploy** to take it into Oakwood. A free kit is issued on every run. Move forward to the marked case and press **E**. Switch weapons with **V**. Press **M** to find Kestrel, then **E** in the beacon ring. Survive the 30-second pickup and be inside the ring at arrival. **Tab** lets you protect loot before taking risks.
 
+For a safe warm-up, choose **Treehouse → Walk deck → Practice**. Tap a station to walk there or use WASD and E. The deck is optional.
+
 ![Oakwood from the south approach](docs/images/hud.png)
 
 ## Development

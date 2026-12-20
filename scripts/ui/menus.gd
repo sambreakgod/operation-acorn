@@ -92,7 +92,7 @@ func badge(x,y,side):
 
 func change(page):
 	if page=="Settings" and state in ["Title","Treehouse"]: main.previous=state
-	if page=="Contracts" and state=="Treehouse": rotating=false
+	if page=="Contracts" and state in ["Treehouse","Walk"]: rotating=false
 	for key in scrolls: offsets[state+key]=scrolls[key].scroll_vertical
 	scrolls={}
 	if page!=state: feedback=""
@@ -108,7 +108,7 @@ func refresh():
 	first=null
 	help=null
 	scrolls={}
-	if state=="": return
+	if state in ["","Walk"]: return
 	frame=Control.new()
 	add_child(frame)
 	frame.position=(size-Vector2(1280,720))*.5
@@ -238,7 +238,8 @@ func lobby():
 	label(Catalog.title(gun),76,391,298,17 if Catalog.title(gun).length()>21 else 21,PAPER,heavy)
 	label("%d %s   •   %d pouch slots"%[rounds,ammo.to_lower(),d.pouch],76,431,299,17,FAINT if rounds else Color("ff9465"))
 	button("Edit gear    ›",74,481,292,change.bind("Storage"),false,57)
-	button("‹   Main menu",53,596,187,change.bind("Title"),false,55)
+	button("‹   Main menu",53,596,161,change.bind("Title"),false,57)
+	button("Walk deck",224,596,163,change.bind("Walk"),false,57).add_theme_font_size_override("font_size",19)
 	var inspect=place(Control.new(),395,135,463,515)
 	inspect.mouse_default_cursor_shape=Control.CURSOR_DRAG
 	inspect.gui_input.connect(rotate_operator)
