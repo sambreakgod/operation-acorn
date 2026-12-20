@@ -61,3 +61,12 @@ The minimap turns with the camera. The arrow points ahead, gold N marks north, g
 | Close | Wide |
 |---|---|
 | ![Close view](images/close.png) | ![Wide view](images/wide.png) |
+
+## Combat
+
+- Press Alt or tap Dive to launch in your movement direction. Dive costs 23 stamina and briefly lowers your hitbox. You can still take damage.
+- Sprint and crouch (Shift + Ctrl or push the stick past the arrows and tap Duck) to slide. Firing works during the slide. Stand up to reset.
+- Crouch against low logs, then aim to peek and steady your weapon. Release aim to duck. Your head is exposed during a peek. Short bursts let the reticle settle.
+- B or Bomb throws a bouncing acorn grenade. Aim higher for distance. It detonates on enemy contact or after 1.65 seconds. Hard cover shields against blast damage. Stay outside the 5.2 m blast.
+- T or Trap places a root snare at your feet. It arms in just over half a second and catches one ground enemy. The Queen breaks free early.
+- Each raid issues two grenades and one snare. These are separate from the tradeable decoy. Controllers with extra paddles can use paddles 1 and 2.

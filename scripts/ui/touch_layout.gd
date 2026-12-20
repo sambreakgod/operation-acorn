@@ -57,7 +57,8 @@ func arrange(size,inset):
 		"strike":Vector2(w-217,h-447),"heal":Vector2(left+205,top+area.size.y*.42),
 		"pause":Vector2(w-132,top+146),"map":Vector2(w-263,top+146),
 		"bag":Vector2(w-394,top+146),"shoulder":Vector2(left+74,top+area.size.y*.42),
-		"gadget":Vector2(left+336,top+area.size.y*.42),"use":Vector2(w-354,h-440),
+		"grenade":Vector2(left+446,top+156),"trap":Vector2(left+336,top+area.size.y*.42),
+		"gadget":Vector2(left+465,top+area.size.y*.42),"use":Vector2(w-354,h-440),
 		"camera":Vector2(left+313,top+156),"stick":Vector2(left+205,h-250)}
 	radii={"fire":86,"aim":70,"jump":64,"reload":61,"use":65,"stick":94}
 	for id in defaults:
@@ -66,12 +67,12 @@ func arrange(size,inset):
 	if area.size.y<704:
 		var factor=(area.size.y-198)/506.0
 		for id in defaults:
-			if id in ["camera","stick","shoulder","heal","gadget"]: continue
+			if id in ["camera","stick","shoulder","heal","gadget","trap","grenade"]: continue
 			var y=defaults[id].y-top
 			if id not in ["bag","map","pause"]: y+=704-area.size.y
 			defaults[id].y=top+88+(y-88)*factor
 			radii[id]=floor(radii[id]*factor)
-		for id in ["shoulder","heal","gadget"]: defaults[id].y=top+284
+		for id in ["shoulder","heal","gadget","trap"]: defaults[id].y=top+284
 		defaults.stick.y=top+448
 	positions=defaults.duplicate()
 	var offsets=draft if editing else saved

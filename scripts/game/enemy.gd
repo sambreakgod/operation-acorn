@@ -31,6 +31,8 @@ var seen=false
 var mid
 var steer_time=0.0
 var avoidance=0.0
+var snared=0.0
+var recoil_push=Vector3.ZERO
 var stagger=0.0
 var aggression
 var warning
@@ -118,7 +120,9 @@ func hurt(amount,source,status=""):
 	if dead: return
 	hp-=amount
 	visual.sting=1
-	if amount>=25 and not boss and charge<=0: stagger=.13
+	if amount>=25 and not boss and charge<=0:
+		stagger=.16
+		recoil_push=(position-source).slide(Vector3.UP).normalized()*minf(5,amount*.086)
 	investigate(source)
 	if hp<=0:
 		dead=true
@@ -208,8 +212,13 @@ func tick(dt):
 		choose_target()
 	if dead: return
 	if not is_instance_valid(target) or target.hp<=0: seen=false
+	snared=maxf(snared-dt,0)
+	visual.rotation.z=lerpf(visual.rotation.z,.23*sin(snared*18) if snared>0 else 0.0,minf(dt*18,1))
 	if stagger>0:
 		stagger-=dt
+		velocity=recoil_push
+		move_and_slide()
+		recoil_push*=exp(-dt*10)
 		visual.pose(dt,0,"hit")
 		return
 	if boss and stomp_windup>0:
@@ -237,7 +246,7 @@ func tick(dt):
 		Catalog.add(gear,aid,-1)
 		hp=mini(cfg[0],hp+Catalog.MEDS[aid])
 		retreat=0
-	if seen and windup<=0 and charge<=0 and shelter<=0:
+	if snared<=0 and seen and windup<=0 and charge<=0 and shelter<=0:
 		if boss and stomp<=0 and distance<6.5:
 			stomp_windup=1.2
 			warning.show()
@@ -298,6 +307,7 @@ func tick(dt):
 						break
 				if avoidance==0: avoidance=strafe*1.85
 		dir=dir.rotated(Vector3.UP,avoidance)
+	if snared>0: speed=0
 	velocity.x=dir.x*speed
 	velocity.z=dir.z*speed
 	if flying:

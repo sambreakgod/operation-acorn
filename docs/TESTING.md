@@ -79,3 +79,5 @@ godot --headless --fixed-fps 60 -s tests/workshop.gd -- --test-profile
 ```
 
 The eleven traversal checks cover two simulated runs and approach camera clearance using individual jumps and held jump, one XP award, wall kick and web restrictions. They isolate the course from enemies. The 41 workshop checks cover all weapon profiles, material costs, capacity, save rollback, crafting, fitting, death, pouch and extraction settlement, live projectile power, reload time and matching visible parts.
+
+Run `godot --headless --fixed-fps 60 -s tests/combat.gd -- --test-profile` for dive collision, sliding, cover shots, recoil recovery, blast occlusion, friendly damage, snare triggers and grenade timing.
