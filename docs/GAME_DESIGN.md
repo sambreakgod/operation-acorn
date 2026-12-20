@@ -2,7 +2,15 @@
 
 BreakGod Studios is building a woodland extraction shooter. This milestone is a solo, locally simulated PvE game. One player and three armed rival scavengers deploy at separated fixed perimeter positions. The player starts in the south. The camera, compass and distance indicators use metres.
 
-## Raid rules
+## Quick Raid
+
+Both raid lengths use the same stash, difficulty options and 30-second extraction. Full is the initial selection. Quick runs for 600 simulation seconds. Dusk starts at 7:00, the Queen arrives at 7:30, darkness falls at 8:30, the warning sounds at 9:00 and the last call is at 9:30. The sky timeline scales independently of physics, projectile travel, weather and status effects.
+
+Both lengths schedule a supply bird after 14 seconds and a second at 54% elapsed. The bird releases a parachute after five seconds. The parcel lands seven seconds later. Rivals can loot it too. At 23% elapsed, a crowned stag carrying amber, batteries, acorns and a Quick loader appears. Events wait for open terrain and avoid new spawns during extraction or after dusk.
+
+![Live event markers on the full map](images/quick-map.png)
+
+## Full raid rules
 
 | Elapsed | Remaining | Event |
 |---|---|---|
@@ -89,6 +97,6 @@ Plans cannot be secured in the pouch. Keep at least one copy in storage for futu
 
 ## Difficulty
 
-Easy is the default, including for older saves. Standard preserves the original raid rules. Both use the same inventory, progression and 30-minute clock. Easy automatically collects ordinary caches within reach, respects pack capacity and leaves alarm lockboxes and bird calls manual. The opening cache equips its shotgun for slingshot users. Markers show direction and distance, without calculating paths around obstacles.
+Easy is the default, including for older saves. Standard preserves the original raid rules. Both use the same inventory and progression and support either clock. Easy automatically collects ordinary caches within reach, respects pack capacity and leaves alarm lockboxes and bird calls manual. The opening cache equips its shotgun for slingshot users. Markers show direction and distance, without calculating paths around obstacles.
 
 Easy halves direct incoming damage and reduces continuous stamina drain and recoil by 45%. After five seconds without a hit, health returns at six points per second while free of bleeding and venom. Empty guns reload with available ammunition. The wider aim assist cone also supports mouse players and respects Assist set to zero. A bird call draws enemies within 18 metres and spawns no extra attacker.

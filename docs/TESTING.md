@@ -102,3 +102,7 @@ Run `godot --headless --fixed-fps 60 -s tests/easy.gd -- --test-profile`. The te
 ### Movement and input
 
 Run `godot --headless --fixed-fps 60 -s tests/flow.gd -- --test-profile`. The 13 checks cover movement, gesture timing, cancellation, swipe speed, reversal, stopping, camera effects and a dive. Regenerate the Node recording before running the two-thumb test. It now includes pointer cancellation followed by a double tap with the stick held. The free-climb fixture uses Standard so its supply crate stays in place. The Easy test checks a jump near the crate and then ordinary collection. On a phone, test gesture comfort, accidental dives, precise aim and performance around the canopy.
+
+### Short raids and events
+
+Run `godot --headless --fixed-fps 60 -s tests/quick.gd -- --test-profile`. The test advances the clock at milestones and checks both deliveries, hunting, the leaf glider, cover blocking automatic fire, magazine state after a switch, sprint mantling, the Queen and extraction credit. It uses a separate test profile. Run the main suite for the original 30-minute schedule. For the manual pass, play ten uninterrupted minutes, watch the drop from different approaches, check marker removal after a rival takes the crate and test optional controls on a phone.

@@ -30,7 +30,7 @@ func tick(unit,dt):
 func scavenge(u):
 	var raid=u.raid
 	var ammo=Catalog.GUNS[u.weapon].ammo
-	leaving=u.gear.get("Acorns",0)>=24 or not u.gear.has(ammo) or raid.clock.elapsed>1660
+	leaving=u.gear.get("Acorns",0)>=24 or not u.gear.has(ammo) or raid.clock.elapsed>raid.clock.duration-140
 	for id in Catalog.PLANS:
 		if u.gear.has(id): leaving=true
 	var best=INF

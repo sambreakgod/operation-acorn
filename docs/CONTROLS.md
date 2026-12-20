@@ -93,3 +93,9 @@ Quick chop with **F**, left shoulder or **Axe**. In Simple mode the button appea
 - Slow thumb swipes give fine control. Quick swipes turn faster. On a controller, ease the right stick away from centre for fine aim.
 - Turn **Shake** off to disable sprint field-of-view changes and the small landing dip. Aiming keeps its own zoom.
 - The circle around the crosshair tracks healing, reloading and hatchet swings. Easy mode waits for you to land before picking up supplies.
+
+### Quick Raid and combat options
+
+Choose the raid length above Play Oakwood or on the Deploy screen. Sprint into chest-high ledges to mantle when there is space on top. In Quick Raid, hold Jump during a high fall for leaf wings. Flying squirrels can glide in either mode and descend more slowly. Gliding costs stamina.
+
+In Settings, Auto sprint activates on strong forward input. Auto fire requires aiming at the same visible enemy for 0.14 seconds. It checks the muzzle and camera, excludes explosive weapons and uses regular ammunition. Both switches default to off. Switching weapons interrupts a reload without filling the magazine. For precise shots, aim from a standstill and allow the crosshair to settle.

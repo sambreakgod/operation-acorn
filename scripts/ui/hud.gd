@@ -78,7 +78,7 @@ func _draw():
 		text_at(Vector2(info+15,top+51),"OAKWOOD   /   "+raid.sky.phase.to_upper(),CREAM,13)
 	plate(Vector2(right-193,top),Vector2(193,51))
 	text_at(Vector2(right-178,top+32),clock.phase(),GOLD,14)
-	text_at(Vector2(right-90,top+34),RaidClock.stamp(ceil(1800-clock.elapsed)),CREAM,25)
+	text_at(Vector2(right-90,top+34),RaidClock.stamp(ceil(clock.duration-clock.elapsed)),CREAM,25)
 	var nearest=INF
 	var index=0
 	for i in raid.forest.beacons.size():
@@ -96,9 +96,9 @@ func _draw():
 			goal="Walk to crate"
 			tint=GOLD
 		if raid.exit_index>=0: goal="Call the bird"
-		if clock.elapsed>1770: goal="Airspace closed"
-		if clock.elapsed<=1770 and raid.exit_index<0: guide_arrow(offset,tint)
-		text_at(Vector2(x,top+31),goal+("   %d m"%ceil(offset.length()) if raid.exit_index<0 and clock.elapsed<=1770 else ""),tint,20,true)
+		if not clock.can_call(): goal="Airspace closed"
+		if clock.can_call() and raid.exit_index<0: guide_arrow(offset,tint)
+		text_at(Vector2(x,top+31),goal+("   %d m"%ceil(offset.length()) if raid.exit_index<0 and clock.can_call() else ""),tint,20,true)
 	elif clock.beacon==-1:
 		text_at(Vector2(x,top+31),"◆ "+Oakwood.CALLSIGNS[index]+"  %dm"%offset.length(),MINT,20,true)
 	if clock.beacon!=-1:
@@ -125,6 +125,8 @@ func _draw():
 		draw_line(mid+v*radius,mid+v*(radius+7),Color("452f20"),4)
 		draw_line(mid+v*radius,mid+v*(radius+7),RED if player.hit>0 else CREAM,2)
 	draw_circle(mid,1.85,GOLD)
+	if player.on_target:
+		draw_arc(mid,19,-PI*.5,TAU*player.lock_time/.14-PI*.5,40,RED,3,true)
 	if raid.damage_time>0 and not player.camera.is_position_behind(raid.damage_point):
 		var hit_pos=player.camera.unproject_position(raid.damage_point)
 		hit_pos+=Vector2(27,-19-(.54-raid.damage_time)*65)
@@ -144,6 +146,7 @@ func _draw():
 	bar(Vector2(left+15,base-24),258,player.stamina/player.traits[3],GOLD)
 	var status=player.effects.keys()
 	if player.recovering(): status.append("Recovering")
+	if player.gliding: status.append("Gliding")
 	if player.peeking: status.append("Peek")
 	if player.dodge>0: status.append("Dive")
 	if player.slide_time>0 and not player.parkour.slide: status.append("Slide")
@@ -299,7 +302,24 @@ func draw_map():
 		if name_ in raid.explored:
 			text_at(p+Vector2(0,64),name_,CREAM,16,true)
 	text_at(Vector2(59,253),"!   Alarm lockbox",RED,17)
-	text_at(Vector2(59,298),"Tap or press M to close",CREAM,15)
+	for pos in raid.events.drop_points():
+		event_icon(center+Oakwood.flat(pos)*scale_map,false)
+	if raid.events.hunting(): event_icon(center+Oakwood.flat(raid.events.champion.position)*scale_map,true)
+	event_icon(Vector2(66,281),false)
+	text_at(Vector2(84,287),"Supply drop",GOLD,17)
+	event_icon(Vector2(66,316),true)
+	text_at(Vector2(84,322),"Crowned stag",RED,17)
+	text_at(Vector2(59,369),"Tap or press M to close",CREAM,15)
+
+func event_icon(pos,hunt):
+	draw_circle(pos,11,INK)
+	if hunt:
+		var points=PackedVector2Array()
+		for i in 10: points.append(pos+Vector2.UP.rotated(i*PI/5)*(10 if i%2==0 else 5))
+		draw_colored_polygon(points,RED)
+	else:
+		draw_rect(Rect2(pos-Vector2.ONE*7,Vector2.ONE*14),GOLD)
+		draw_line(pos+Vector2.UP*7,pos+Vector2.DOWN*7,INK,2)
 
 # Heading up. Rotate the world and the compass together around the scout.
 func minimap(player,clock):
@@ -330,4 +350,8 @@ func minimap(player,clock):
 		if clock.beacon>=0 and i!=clock.beacon: continue
 		var delta=projection*(Oakwood.EXITS[i]-origin)
 		text_at(center+delta.limit_length(74)+Vector2(0,6),"◆",MINT,18,true)
+	for pos in raid.events.drop_points():
+		event_icon(center+(projection*(Oakwood.flat(pos)-origin)).limit_length(68),false)
+	if raid.events.hunting():
+		event_icon(center+(projection*(Oakwood.flat(raid.events.champion.position)-origin)).limit_length(68),true)
 	draw_colored_polygon(PackedVector2Array([center+Vector2(0,-13),center+Vector2(10,10),center+Vector2(0,6),center+Vector2(-10,10)]),CREAM)

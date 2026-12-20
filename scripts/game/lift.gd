@@ -13,6 +13,7 @@ func begin(raid):
 	player.camera.top_level=true
 	player.model.rotation=Vector3.ZERO
 	player.model.position=Vector3.ZERO
+	player.sail.hide()
 	player.model.gun.hide()
 	# Find the longest clear view of the pickup before committing to a shot.
 	var pivot=pad+Vector3.UP*2.12
