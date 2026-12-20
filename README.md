@@ -6,6 +6,12 @@
 
 Recover supplies from Oakwood as a tactical squirrel. Use the trees to reach high-value caches, pick your fights, and call a rescue bird before the forest goes dark. Stay late to hunt the Ant Queen for her Royal jelly.
 
+## Pick a raid
+
+Choose **Quick raid** for ten minutes with a leaf glider, or **Full raid** for thirty minutes. Both modes share your progress. Look for a parachute in the first half-minute. Gold squares on the map mark supply drops. A red star marks the crowned stag carrying amber and a Quick loader.
+
+![A striped parachute descending into Oakwood](docs/images/quick-bird.png)
+
 ## Wardrobe
 
 Choose from six coats, four markings and five field outfits at the treehouse. Earn Fern patrol by extracting once, Night watch by defeating eight enemies and Royal guard by defeating the Ant Queen. Colours are cosmetic. Helmet, vest, backpack and weapon models reflect your loadout.
@@ -16,7 +22,7 @@ Choose from six coats, four markings and five field outfits at the treehouse. Ea
 
 Open `project.godot` in Godot 4.7.2 standard and press **F5**. No add-ons, account, asset downloads or servers are required. See [Sam’s walkthrough](docs/FOR_SAM.md) for the full first run.
 
-Choose **Play Oakwood** for a quick solo raid with the free kit. If you already packed gear, review it before deploying. Choose **Treehouse → Loadout** to pack gear and **Prepare raid → Deploy** to take it into Oakwood. A free kit is issued on every run. Move forward to the marked case and press **E**. Switch weapons with **V**. Press **M** to find Kestrel, then **E** in the beacon ring. Survive the 30-second pickup and be inside the ring at arrival. **Tab** lets you protect loot before taking risks.
+Choose **Play Oakwood** for a quick solo raid with the free kit. If you already packed gear, review it before deploying. Choose **Treehouse → Loadout** to pack gear and **Prepare raid → Deploy** to take it into Oakwood. A free kit is issued on every run. Walk to the first case. Easy collects it automatically. On Standard, press **E**. Switch weapons with **V**. Press **M** to find Kestrel, then **E** in the beacon ring. Survive the 30-second pickup and be inside the ring at arrival. **Tab** lets you protect loot before taking risks.
 
 Hold Jump and move into solid scenery to climb anywhere in Oakwood. Look for mossy branches between trees and supply cases above the forest floor.
 

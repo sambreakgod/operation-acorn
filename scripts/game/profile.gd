@@ -5,7 +5,7 @@ const PETS=["Rabbit","Hedgehog","Robin","Frog"]
 const Wardrobe=preload("res://data/wardrobe.gd")
 var path = "user://oakwood.json"
 var data = {
-	"version":1, "easy":true, "style":Wardrobe.DEFAULT.duplicate(), "camera":0, "pet":"Rabbit", "coins":110, "xp":0, "species":"Red", "pouch":2,
+	"version":1, "easy":true, "quick":false, "auto_fire":false, "auto_sprint":false, "style":Wardrobe.DEFAULT.duplicate(), "camera":0, "pet":"Rabbit", "coins":110, "xp":0, "species":"Red", "pouch":2,
 	"unlocked":["Red","Grey"], "stash":{"Pistol":1,"Seeds":30,"Medkit":1},
 	"kit":{}, "stats":{"kills":0,"escapes":0,"night":0,"explored":0,"queens":0},
 	"rooms":[], "periods":{}, "claimed":[], "skills":{"Combat":0,"Mobility":0,"Survival":0,"Scavenging":0},
@@ -172,12 +172,14 @@ func finish(reason,elapsed):
 func progress_award(elapsed):
 	update_jobs()
 	data.stats.escapes+=1
-	if elapsed>=1440: data.stats.night+=1
+	if elapsed>=RaidClock.new(data.quick).dusk: data.stats.night+=1
 	report.xp+=60
 	data.xp+=60
 
 func validated(raw):
 	if typeof(raw)!=TYPE_DICTIONARY or raw.get("version")!=1: return false
+	for key in ["quick","auto_fire","auto_sprint"]:
+		if not raw.has(key): raw[key]=false
 	if not raw.has("easy"): raw.easy=true
 	if not raw.has("periods"): raw.periods={}
 	if not raw.has("style"): raw.style=Wardrobe.DEFAULT.duplicate()

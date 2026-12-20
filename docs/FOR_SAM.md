@@ -3,9 +3,22 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/flow** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/quick-raids** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
+
+## Try the ten-minute game
+
+Turn your phone sideways. Tap **Quick raid** above **Play Oakwood**, then tap **Play Oakwood**. The gold button shows your selection. The game remembers your choice. Full raid lasts 30 minutes.
+
+1. Move forward to collect the shotgun on Easy. Watch for a bird and a striped parachute. The gold square on your minimap points to the supplies.
+2. Sprint into a low ledge to climb over it. For higher branches hold Jump against the tree. Leap off, then hold Jump on the way down to open the leaf glider. Release Jump to land faster.
+3. Look for the red star on the map about two minutes in. Defeat the crowned stag and pick up its salvage if you want the extra loot.
+4. Call the bird by **9:30 elapsed**, when 30 seconds remain. Stay inside the ring until pickup.
+
+Under **Settings**, turn on **Auto sprint** or **Auto fire** if you want either assist. Auto fire needs Aim and a clear target. Explosive weapons still need a manual shot.
+
+![Gliding above the forest](images/quick-glide.png)
 
 ## Your first escape on Easy
 

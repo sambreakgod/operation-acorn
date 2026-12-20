@@ -197,27 +197,35 @@ func start_page():
 	studio.add_theme_color_override("font_outline_color",PAPER)
 	display_text("OPERATION",47,92,572,66,PAPER)
 	display_text("ACORN",42,145,582,137,GOLD)
+	button("Quick raid   •   10 min",93,331,233,toggle_mode.bind(true),profile.data.quick,59).add_theme_font_size_override("font_size",19)
+	button("Full raid   •   30 min",340,331,233,toggle_mode.bind(false),not profile.data.quick,59).add_theme_font_size_override("font_size",19)
 	var kit="Free starter kit" if profile.data.kit.is_empty() else "Review your packed gear"
-	var text=label(("Easy    •    " if profile.data.easy else "Standard    •    ")+kit,52,350,564,20,GREEN,heavy,1)
+	var text=label(("Easy    •    " if profile.data.easy else "Standard    •    ")+kit,52,606,564,18,GREEN,heavy,1)
 	text.add_theme_constant_override("outline_size",6)
 	text.add_theme_color_override("font_outline_color",PAPER)
-	big_button("PLAY OAKWOOD    ›",93,411,480,87,play_from_title,true)
+	first=big_button("PLAY OAKWOOD    ›",93,411,480,87,play_from_title,true)
 	big_button("Treehouse",93,524,233,68,change.bind("Treehouse"))
 	big_button("How to play",340,524,233,68,change.bind("How to play"))
 	big_button("Settings",1054+frame.position.x,34,175,59,change.bind("Settings"))
 	if not OS.has_feature("web") and not main.controls.mobile:
 		big_button("Quit",1105+frame.position.x,610,124,59,main.quit_game)
 	button("Difficulty   •   "+difficulty(),1054+frame.position.x,112,175,toggle_easy,false,59).add_theme_font_size_override("font_size",16)
-	if feedback: label(feedback,63,625,551,18,PAPER,heavy,1)
+	if feedback: label(feedback,63,648,551,18,PAPER,heavy,1)
 
 func difficulty():
 	return "Easy" if profile.data.easy else "Standard"
 
+func toggle_mode(quick):
+	if profile.data.quick!=quick: toggle_preference("quick")
+
 func toggle_easy():
-	profile.data.easy=not profile.data.easy
+	toggle_preference("easy")
+
+func toggle_preference(key):
+	profile.data[key]=not profile.data[key]
 	if not profile.save():
-		profile.data.easy=not profile.data.easy
-		feedback="Could not save difficulty"
+		profile.data[key]=not profile.data[key]
+		feedback="Could not save settings"
 	else: feedback=""
 	refresh()
 
@@ -302,7 +310,7 @@ func lobby():
 		break
 	panel(872,343,355,202)
 	button("Deck buddy   /   "+d.pet+"    ›",893,360,313,cycle_pet,false,56)
-	label(difficulty()+"    •    30 minutes",896,457,314,19,PAPER,heavy)
+	label(difficulty()+("    •    10 minutes" if d.quick else "    •    30 minutes"),896,457,314,19,PAPER,heavy)
 	label("Free starter kit" if d.kit.is_empty() else "%d packed stacks at risk"%d.kit.size(),896,497,313,18,FAINT)
 
 func cycle_pet():
@@ -323,13 +331,14 @@ func rotate_operator(event):
 
 func deployment():
 	var d=profile.data
-	label("OAKWOOD",83,146,600,39,GOLD,title_font)
-	label("Easy    •    Auto loot    •    Half damage    •    Health recovery" if d.easy else "Standard    •    30 minutes    •    3 rival squirrels",85,211,686,21,PAPER,heavy)
+	label("OAKWOOD",83,146,330,39,GOLD,title_font)
+	button("Quick  •  10 min" if d.quick else "Full  •  30 min",452,150,278,toggle_mode.bind(not d.quick))
+	label("Easy    •    Auto loot    •    Half damage    •    Health recovery" if d.easy else "Standard    •    Manual loot    •    3 rival squirrels",85,211,686,21,PAPER,heavy)
 	label("Walk up to crates for loot. Follow the arrow to a beacon." if d.easy else "Find the gold crates. Follow the mint diamond to a beacon.",85,283,680,19)
 	label("Call a bird and defend the ring for 30 seconds.",85,323,680,19)
-	label("Dusk at 24 min    •    Ant Queen at 25 min    •    Dark at 27 min",85,381,700,18,FAINT)
+	label("Dusk at 7:00    •    Queen at 7:30    •    Dark at 8:30" if d.quick else "Dusk at 24 min    •    Ant Queen at 25 min    •    Dark at 27 min",85,381,700,18,FAINT)
 	label("Free kit every raid",85,450,680,23,GOLD,heavy)
-	label("Slingshot, hatchet, 30 pebbles, a small pack and a dressing.",85,494,680,18)
+	label("Leaf glider included. Hold Jump while falling to glide." if d.quick else "Slingshot, hatchet, 30 pebbles, a small pack and a dressing.",85,494,680,18)
 	panel(769,157,422,395,Color("164e72"))
 	label("Gear at risk",794,175,369,24,GOLD,heavy)
 	label("%.1f / %d kg     •     %d pouch slots"%[Catalog.mass(d.kit),profile.capacity(d.kit),d.pouch],794,220,372,18,PAPER)
@@ -600,6 +609,9 @@ func settings():
 		label(value,x+307,y+2,92,21,GOLD,heavy,1)
 		button("+",x+408,y-5,60,option.bind(k,1))
 		i+=1
+	button("Auto sprint   •   "+("On" if profile.data.auto_sprint else "Off"),659,449,221,toggle_preference.bind("auto_sprint"))
+	button("Auto fire   •   "+("On" if profile.data.auto_fire else "Off"),891,449,236,toggle_preference.bind("auto_fire"))
+	label("Auto fire needs a visible target while aiming. Explosive weapons stay manual.",95,516,1090,17,FAINT)
 	label("Easy uses aim assist on all devices. Set Assist to 0 to turn it off." if profile.data.easy else "Assist applies to touch and gamepads. Resolution changes 3D rendering only.",95,550,1090,17,FAINT)
 
 func option(key,direction):
@@ -640,7 +652,7 @@ func pause_menu():
 			"Swipe to look. Tap AIM to zoom. Empty weapons reload automatically." if main.hud.layout.simple else "Swipe to look. Tap VIEW for camera distance and AIM to zoom.",
 			"Hold the gold trigger to fire. Drag it to follow your target.",
 			"Tap your weapon to switch. Tap the minimap for the full map." if main.hud.layout.simple else "Tap the ammo panel to switch weapons. SWAP changes shoulder.",
-			"Hold JUMP into walls or trees. Tap DROP to let go.",
+			"Hold JUMP to climb. In Quick raids, hold it while falling to glide.",
 			"MORE reveals extra actions including VIEW, DUCK and DIVE." if main.hud.layout.simple else "Sprint + DUCK slides. DIVE evades. Aim from low cover to peek.",
 			"Tap AXE for a quick chop. Cycle to the hatchet to hold Fire.",
 			"Defend the beacon. Stand inside the ring when the bird arrives."

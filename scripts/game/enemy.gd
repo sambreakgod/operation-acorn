@@ -141,7 +141,7 @@ func investigate(point):
 		memory=4
 
 func choose_target():
-	var closest=cfg[3]*aggression*(1.52 if raid.clock.elapsed>=1620 and not rival else 1.0)
+	var closest=cfg[3]*aggression*(1.52 if raid.clock.elapsed>=raid.clock.night and not rival else 1.0)
 	if memory>0: closest*=1.31
 	target=null
 	var options=[raid.player]

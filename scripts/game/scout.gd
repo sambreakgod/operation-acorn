@@ -14,6 +14,7 @@ var effects={}
 var yaw=0.0
 var pitch=-.16
 var shoulder=1
+var shoulder_room=1.0
 var offset=.32
 var stick_id=-1
 var stick_yaw=0.0
@@ -43,6 +44,11 @@ var leaves=preload("res://scripts/art/leaf_kick.gd").new()
 var camera_probe=PhysicsShapeQueryParameters3D.new()
 var zoom=0.0
 var aiming=false
+var on_target=false
+var lock_time=0.0
+var tracked=null
+var gliding=false
+var sail
 var low=false
 var climbing=false
 var parkour=preload("res://scripts/game/parkour.gd").new()
@@ -98,6 +104,8 @@ func init(owner_raid,save_data):
 	add_child(shape)
 	add_child(model)
 	add_child(leaves)
+	sail=preload("res://scripts/art/glider.gd").build().attach(model,Vector3.UP*1.05)
+	sail.visible=false
 	sync()
 	weapon=slots[0]
 	model.build(species,weapon,profile.data.style)
@@ -135,7 +143,10 @@ func fill(id):
 	loaded[id]=min(Catalog.GUNS[id].mag,rounds(id))
 
 func select(id):
-	if id not in slots or busy>0: return
+	if id not in slots or (busy>0 and activity!="reload"): return
+	if activity=="reload":
+		busy=0
+		activity=""
 	hatchet=false
 	weapon=id
 	loaded[id]=min(loaded[id],rounds(id))
@@ -151,6 +162,9 @@ func hurt(amount,from,status=""):
 	var soak=min(armor,amount*.6)
 	armor-=soak
 	armor_spent+=soak
+	if soak>0 and armor<=0:
+		raid.sound.play("snap")
+		raid.message("Armour broken   •   Find cover")
 	hp=max(0,hp-(amount-soak)*(1-profile.data.skills.Survival*.04))
 	if status!="": effects[status]=3.0 if status=="Web" else 7.0
 	pain=.51
@@ -186,7 +200,9 @@ func tick(dt,c):
 	if c.has("shoulder"): shoulder*=-1
 	for i in min(3,slots.size()):
 		if c.has("slot"+str(i+1)): select(slots[i])
-	if c.has("cycle") and busy<=0:
+	if c.has("cycle") and (busy<=0 or activity=="reload"):
+		busy=0
+		activity=""
 		var next=slots.find(weapon)+1
 		if hatchet: select(slots[0])
 		elif next<slots.size(): select(slots[next])
@@ -194,9 +210,11 @@ func tick(dt,c):
 			hatchet=true
 			raid.sound.play("click")
 			raid.message("Oak hatchet   •   Hold Fire to chop")
+	if profile.data.auto_sprint and c.move.y<-.8 and not aiming and not c.fire_held: c.sprint_held=true
 	follow_heading(dt,c)
 	move_scout(dt,c)
 	view(dt)
+	update_trigger(dt)
 	if busy>0:
 		if activity=="strike" and busy>SWING-CONTACT and busy-dt<=SWING-CONTACT:
 			raid.melee()
@@ -225,6 +243,7 @@ func tick(dt,c):
 				raid.noise(position-transform.basis.z*12,32)
 				raid.message("Decoy deployed")
 				raid.sound.play("call")
+			elif on_target and lock_time>=.14: shoot(false,true)
 			elif (raid.easy or c.get("simple_touch",false)) and not hatchet and loaded[weapon]==0 and wear[weapon]>0: reload()
 	var mode="aim" if aiming or cooldown>.05 else "idle"
 	if sprinting and mode=="idle": mode="sprint"
@@ -246,6 +265,8 @@ func tick(dt,c):
 	if vault>0: mode="vault"
 	if kick_time>0: mode="kick"
 	axe_near=c.get("simple_touch",false) and not hatchet and not climbing and raid.axe_target()!=null
+	sail.visible=gliding
+	if gliding: sail.rotation.z=clampf(-local_speed.x*.05,-.35,.35)
 	model.axe_ready=hatchet
 	if activity=="strike":
 		mode="strike"
@@ -267,6 +288,7 @@ func tick(dt,c):
 		model.position=Vector3.ZERO
 
 func move_scout(dt,c):
+	gliding=false
 	sprinting=false
 	dive_buffer=.14 if c.has("dodge") else maxf(0,dive_buffer-dt)
 	rotation.y=yaw
@@ -395,7 +417,13 @@ func move_scout(dt,c):
 		if ground_grace>0 and dir.z<-.54 and (c.jump_held or jump_buffer>0) and not low and not tired and busy<=0 and dodge<=0 and "Web" not in effects:
 			launch=raid.course.spring_speed(position,8.7*boost)
 			if launch>0: jump_buffer=.14
-		if launch==0 and sprint and is_on_floor() and dodge<=0 and lock<=0 and stamina>=8 and "Web" not in effects and low_barrier(dir.normalized()):
+		var running=launch==0 and sprint and is_on_floor() and dodge<=0 and lock<=0 and stamina>=8 and "Web" not in effects
+		if running and jump_buffer<=0 and grip.mantle(self,dir.normalized()):
+			stamina-=8
+			parkour.reset()
+			grip.advance(self,dt,c)
+			return
+		if running and low_barrier(dir.normalized()):
 			# Rise along the face, then carry through using swept body motion.
 			dash=dir.normalized()
 			velocity.y=7.95
@@ -416,9 +444,12 @@ func move_scout(dt,c):
 			if launch==0: parkour.leap(self,dir)
 			stamina-=9
 			raid.sound.play("step")
-		elif species=="Flying" and c.jump_held and velocity.y< -2 and not tired:
-			velocity.y=-2
-			drain=9
+		elif c.jump_held and not tired and stamina>0 and "Web" not in effects and not is_on_floor() and vault<=0 and dodge<=0 and parkour.landing==null and raid.course.progress<0:
+			var flying=species=="Flying"
+			if (flying or profile.data.quick) and velocity.y<(-2 if flying else -3.8) and not raid.ray(position,position+Vector3.DOWN*1.3):
+				gliding=true
+				velocity.y=-2 if flying else -3.8
+				drain=9 if flying else 22
 		if dir.z>-.35 or kick_time>0 or "Web" in effects: spring=0
 		if spring>0: velocity.z=-spring
 		drain=maxf(drain,parkour.move(self,dt,c,dir,sprint))
@@ -503,7 +534,12 @@ func view(dt):
 	var target_distance=DISTANCES[profile.data.camera]
 	view_distance=target_distance if dt==0 else lerpf(view_distance,target_distance,1-exp(-10*dt))
 	var length=lerpf(view_distance,1.76,zoom)+(.75*grip_view)
-	var arm=camera.basis*Vector3(offset,lerpf(.68,.21,zoom)-.62*grip_view,length)
+	# In tight cover first tuck the shoulder in, then shorten the boom.
+	var side=camera.basis.x*offset
+	var wall=raid.ray(to_global(pivot),to_global(pivot+side*1.5))
+	var room=clampf((wall.position.distance_to(to_global(pivot))-.22)/maxf(.01,absf(offset)),0,1) if wall else 1.0
+	shoulder_room=minf(room,lerpf(shoulder_room,room,1-exp(-10*dt)))
+	var arm=camera.basis*Vector3(offset*shoulder_room,lerpf(.68,.21,zoom)-.62*grip_view,length)
 	camera_probe.transform=Transform3D(Basis.IDENTITY,to_global(pivot))
 	camera_probe.motion=global_basis*arm
 	var safe=get_world_3d().direct_space_state.cast_motion(camera_probe)
@@ -514,7 +550,25 @@ func view(dt):
 	model.visible=camera.position.distance_to(pivot)>.85
 	camera.fov=66+5.0*pace_view*(1-zoom)*profile.data.options.Shake-(41 if weapon=="Precision" and not hatchet else 23)*zoom
 
-func shoot(assist):
+func muzzle_position():
+	var muzzle=position+Vector3.UP*(1.39 if peeking else (.86 if low else 1.14))
+	var origin=muzzle+transform.basis.x*.26*shoulder
+	return muzzle if raid.blocked(muzzle,origin) else origin
+
+func update_trigger(dt):
+	var target=null
+	if profile.data.auto_fire and aiming and zoom>.8 and not hatchet and not climbing and dodge<=0 and vault<=0 and rounds(weapon)>0 and wear[weapon]>0 and not Catalog.GUNS[weapon].has("blast"):
+		var eye=camera.global_position
+		var sight=raid.ray(eye,eye-camera.global_basis.z*48,3,[get_rid()])
+		if sight and sight.collider is Enemy and not sight.collider.dead:
+			var path=raid.ray(muzzle_position(),sight.collider.center(),3,[get_rid()])
+			if path and path.collider==sight.collider: target=sight.collider
+	if target!=tracked: lock_time=0
+	tracked=target
+	on_target=target!=null
+	lock_time=minf(.14,lock_time+dt) if on_target else 0.0
+
+func shoot(assist,automatic=false):
 	var w=Catalog.weapon_stats(weapon,profile.bag,profile.data.skills.Combat)
 	if rounds(weapon)<=0 or wear[weapon]<=0:
 		raid.message("Out of ammo or jammed  •  Switch weapons")
@@ -526,17 +580,18 @@ func shoot(assist):
 	loaded[weapon]-=1
 	Catalog.add(profile.bag,w.ammo,-1)
 	wear[weapon]=max(0,wear[weapon]-(0 if weapon=="Sling" else .36))
-	var muzzle=position+Vector3.UP*(1.39 if peeking else (.86 if low else 1.14))
-	var origin=muzzle+transform.basis.x*.26*shoulder
-	if raid.blocked(muzzle,origin): origin=muzzle
+	var origin=muzzle_position()
 	var sight=raid.ray(camera.global_position,camera.global_position-camera.global_basis.z*110,3,[get_rid()])
 	var point=sight.get("position",camera.global_position-camera.global_basis.z*110)
-	if assist or raid.easy: point=raid.correct_aim(point,profile.data.options.Assist,w.speed)
+	if automatic: point=tracked.center()
+	elif (assist or raid.easy) and not (sight.get("collider") is Enemy):
+		point=raid.correct_aim(point,profile.data.options.Assist,w.speed)
 	var spread=deg_to_rad(w.spread)
 	var motion=minf(1,velocity.slide(Vector3.UP).length()/7)
 	var brace_factor=.78 if peeking or (low and slide_time<=0 and not parkour.slide) else 1.0
 	spread*=brace_factor*(1+.48*motion+bloom*.68)
 	if aiming: spread*=.76 if weapon=="Scatter" else .26
+	if aiming and motion<.08 and bloom<.05 and w.pellets==1: spread*=.25
 	bloom=minf(1,bloom+.32)
 	raid.volley(self,origin,point,w,spread)
 	var impulse=deg_to_rad(w.kick)*brace_factor*(1+.37*bloom)*(.75 if aiming else 1.0)

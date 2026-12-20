@@ -35,8 +35,8 @@ func setup(w):
 func tick(raid):
 	var w=raid.forest
 	var p=raid.player.position
-	var t=raid.clock.elapsed
-	var cycle=fposmod(t+offset,276)
+	var t=raid.clock.sky_time()
+	var cycle=fposmod(raid.clock.elapsed+offset,276)
 	strength=smoothstep(54,82,cycle)*(1-smoothstep(132,159,cycle))
 	var mist=smoothstep(136,160,cycle)*(1-smoothstep(180,219,cycle))
 	phase="Showers" if strength>.28 else ("Mist" if mist>.3 else ("Clear" if t>1440 else "Sunny"))
@@ -46,8 +46,8 @@ func tick(raid):
 	w.light.light_energy*=1-.49*strength
 	w.leaves.set_shader_parameter("gust",strength)
 	w.weather.set_shader_parameter("wet",strength)
-	if t>=next_probe:
-		next_probe=t+.17
+	if raid.clock.elapsed>=next_probe:
+		next_probe=raid.clock.elapsed+.17
 		sheltered=not raid.ray(p+Vector3.UP*1.55,p+Vector3.UP*10).is_empty()
 	drops.position=p+Vector3(-1,9,0)
 	drops.emitting=strength>.02 and not sheltered

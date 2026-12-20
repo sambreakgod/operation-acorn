@@ -36,6 +36,25 @@ func clear_leg(p,start,end):
 	body_shape.collision_mask=p.collision_mask
 	return p.get_world_3d().direct_space_state.intersect_shape(body_shape,1).is_empty()
 
+# Running into a chest-high ledge should carry the scout onto it. Check
+# both capsule sweeps before committing, and leave taller walls to Jump.
+func mantle(p,dir):
+	var chest=p.position+Vector3.UP*1.18
+	var front=p.raid.ray(chest,chest+dir*1.06)
+	if not front or not front.collider.is_in_group("climb") or front.normal.dot(dir)>-.82: return false
+	var edge=front.position+dir*.46
+	var top=p.raid.ray(edge+Vector3.UP*.52,edge)
+	if not top or top.collider!=front.collider or top.normal.y<.82: return false
+	var finish=top.position+Vector3.UP*.065
+	var high=Vector3(p.position.x,finish.y,p.position.z)
+	if not clear_leg(p,p.position,high) or not clear_leg(p,high,finish): return false
+	normal=front.normal.slide(Vector3.UP).normalized()
+	anchor=front.collider
+	path=[high,finish]
+	reverse=false
+	p.climbing=true
+	return true
+
 func plan(p,hit):
 	reverse=false
 	# Infer the top from the surface itself, even on narrow fences.

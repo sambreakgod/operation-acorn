@@ -6,6 +6,7 @@ var profile
 var sound
 var clock=RaidClock.new()
 var gear=preload("res://scripts/game/field_gear.gd").new()
+var events=preload("res://scripts/game/field_events.gd").new()
 var course=preload("res://scripts/world/canopy_run.gd").new()
 var wildlife=preload("res://scripts/world/wildlife.gd").new()
 var sky=preload("res://scripts/world/showers.gd").new()
@@ -49,6 +50,7 @@ var reinforcement=PATROL_INTERVAL
 func start(save_data,audio):
 	profile=save_data
 	easy=profile.data.easy
+	clock=RaidClock.new(profile.data.quick)
 	sound=audio
 	add_child(forest)
 	forest.setup(false)
@@ -304,24 +306,24 @@ func contextual():
 		prompt="Loot   /   "+near.place
 		return
 	for i in forest.beacons.size():
-		if p.distance_to(forest.beacons[i].position)<=3.96 and clock.beacon==-1 and clock.elapsed<=1770:
+		if p.distance_to(forest.beacons[i].position)<=3.96 and clock.can_call():
 			exit_index=i
 			prompt="Call "+Oakwood.CALLSIGNS[i]+"   /   30 s"
 			return
 
 func milestones(before):
-	if before<1440 and clock.elapsed>=1440:
+	if before<clock.dusk and clock.elapsed>=clock.dusk:
 		message("Dusk   /   Amber caches exposed")
 		for place in Oakwood.PLACES:
 			var p=Oakwood.PLACES[place]+Vector2(3,2)
 			forest.cache(Oakwood.at(p),{"Amber":1,"Battery":1},"Twilight cache")
-	if before<1500 and clock.elapsed>=1500:
+	if before<clock.queen_at and clock.elapsed>=clock.queen_at:
 		queen=spawn("Queen",Oakwood.at(Oakwood.PLACES["Queen's Hollow"])+Vector3.UP)
 		message("The Ant Queen has emerged   /   North")
 		sound.play("boss")
-	if before<1620 and clock.elapsed>=1620:
+	if before<clock.night and clock.elapsed>=clock.night:
 		reinforce("Mosquito",3,NIGHT_LIMIT)
-	if before<1740 and clock.elapsed>=1740:
+	if before<clock.duration-60 and clock.elapsed>=clock.duration-60:
 		message("Final minute  •  Call a bird before 00:30")
 		sound.play("call")
 	if clock.elapsed>=reinforcement:
@@ -396,8 +398,9 @@ func tick(dt,c):
 		bird=null
 		message("Missed pickup   /   Call again")
 	milestones(before)
+	events.tick(self,dt)
 	course.tick(self,dt)
-	forest.cycle(clock.elapsed,player.position)
+	forest.cycle(clock.sky_time(),player.position)
 	sky.tick(self)
 	wildlife.tick(self,dt)
 	location="Oakwood"
