@@ -1,9 +1,10 @@
 class_name Profile
 extends RefCounted
 
+const PETS=["Rabbit","Hedgehog","Robin","Frog"]
 var path = "user://oakwood.json"
 var data = {
-	"version":1, "coins":110, "xp":0, "species":"Red", "pouch":2,
+	"version":1, "pet":"Rabbit", "coins":110, "xp":0, "species":"Red", "pouch":2,
 	"unlocked":["Red","Grey"], "stash":{"Pistol":1,"Seeds":30,"Medkit":1},
 	"kit":{}, "stats":{"kills":0,"escapes":0,"night":0,"explored":0,"queens":0},
 	"rooms":[], "periods":{}, "claimed":[], "skills":{"Combat":0,"Mobility":0,"Survival":0,"Scavenging":0},
@@ -23,7 +24,7 @@ func move_item(src,dst,id,n=1):
 		return false
 	var trial = dst.duplicate()
 	Catalog.add(trial,id,n)
-	if is_same(dst,secure) and (trial.size()>data.pouch or trial[id]>1 or Catalog.ITEMS[id][1]==0):
+	if is_same(dst,secure) and (id in Catalog.PLANS or trial.size()>data.pouch or trial[id]>1 or Catalog.ITEMS[id][1]==0):
 		return false
 	if not is_same(dst,data.stash) and Catalog.mass(trial)>capacity(trial):
 		return false
@@ -36,16 +37,18 @@ func move_item(src,dst,id,n=1):
 # Stage a workshop transaction in copies. Both crafting and packing must
 # survive validation and the disk write before the player sees the change.
 func workshop(id,action):
-	if active or id not in Catalog.PARTS: return "Unavailable"
+	var plan=Catalog.PLANS.get(id)
+	if active or (id not in Catalog.PARTS and not plan): return "Unavailable"
+	if plan and (action!="craft" or not data.stash.has(id)): return "Keep the blueprint in storage"
 	var stash=data.stash.duplicate()
 	var kit=data.kit.duplicate()
 	match action:
 		"craft":
-			var bill=Catalog.PARTS[id].cost
+			var bill=plan.cost if plan else Catalog.PARTS[id].cost
 			for item in bill:
 				if stash.get(item,0)<bill[item]: return "Need more "+item+" in storage"
 				Catalog.add(stash,item,-bill[item])
-			Catalog.add(stash,id)
+			Catalog.add(stash,plan.gun if plan else id)
 		"pack":
 			if kit.has(id): return "Already fitted"
 			if not stash.has(id): return "Craft or find this part first"
@@ -175,6 +178,8 @@ func progress_award(elapsed):
 func validated(raw):
 	if typeof(raw)!=TYPE_DICTIONARY or raw.get("version")!=1: return false
 	if not raw.has("periods"): raw.periods={}
+	if not raw.has("pet"): raw.pet="Rabbit"
+	if raw.pet not in PETS: return false
 	if not raw.has("rooms"): raw.rooms=[]
 	for k in data:
 		if not raw.has(k): return false

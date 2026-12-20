@@ -16,7 +16,15 @@ const GUNS = {
 	"Royal": { "name":"Golden Nutcracker", "damage":92, "speed":145, "delay":0.56, "spread":0.35, "mag":6, "reload":1.5, "ammo":"Seeds", "pellets":1, "kick":2.4 }
 }
 # mass, purchase cost per unit, rarity, purpose
+const PLANS={
+	"Tactical plan":{"gun":"Tactical","cost":{"Scrap":4,"Battery":1,"Cap":2},"site":"Honeybell cellar"},
+	"Precision plan":{"gun":"Precision","cost":{"Scrap":5,"Battery":1,"Amber":1},"site":"Clover End cellar"},
+	"Cannon plan":{"gun":"Cannon","cost":{"Battery":2,"Royal jelly":1,"Amber":1},"site":"Queen's Hollow"}
+}
 const ITEMS = {
+	"Tactical plan":[.12,125,3,"Reusable rifle blueprint • extract in pack"],
+	"Precision plan":[.12,140,3,"Reusable sniper blueprint • extract in pack"],
+	"Cannon plan":[.12,215,4,"Reusable cannon blueprint • extract in pack"],
 	"Bow":[1,22,0,"Silent arcing shot • one arrow per draw"],
 	"Arrows":[.06,2,0,"Twig bow ammunition"],
 	"Launcher":[3.6,80,1,"Arcing caps • 4.8 m blast"],

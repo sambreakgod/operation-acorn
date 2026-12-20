@@ -1,0 +1,56 @@
+extends RefCounted
+# Weather uses the raid clock, including accelerated dusk in development.
+var drops
+var strength=0.0
+var phase="Sunny"
+var sheltered=false
+var next_probe=0.0
+var offset=randf_range(-18,18)
+
+func setup(w):
+	drops=CPUParticles3D.new()
+	drops.amount=410 if w.light.shadow_enabled else 186
+	drops.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+	drops.emission_box_extents=Vector3(9,.36,9)
+	drops.gravity=Vector3(2,-17,0)
+	drops.direction=Vector3(.22,-1,0)
+	drops.spread=3
+	drops.initial_velocity_min=10
+	drops.initial_velocity_max=13
+	drops.lifetime=.92
+	drops.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var line=Carve.new()
+	line.tri(Vector3.ZERO,Vector3(.013,0,.014),Vector3(.07,-.32,0),"b9e3ff")
+	line.tri(Vector3.ZERO,Vector3(-.012,0,.014),Vector3(.07,-.32,0),"b9e3ff")
+	drops.mesh=line.bake()
+	var mat=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo=true
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	drops.mesh.surface_set_material(0,mat)
+	drops.emitting=false
+	w.add_child(drops)
+
+func tick(raid):
+	var w=raid.forest
+	var p=raid.player.position
+	var t=raid.clock.elapsed
+	var cycle=fposmod(t+offset,276)
+	strength=smoothstep(54,82,cycle)*(1-smoothstep(132,159,cycle))
+	var mist=smoothstep(136,160,cycle)*(1-smoothstep(180,219,cycle))
+	phase="Showers" if strength>.28 else ("Mist" if mist>.3 else ("Clear" if t>1440 else "Sunny"))
+	w.env.fog_density=.0075+.006*strength+.02*mist
+	w.env.background_color=w.env.background_color.lerp(Color("759bbf").darkened(.66*smoothstep(1440,1620,t)),strength*.81)
+	w.env.fog_light_color=w.env.fog_light_color.lerp(w.env.background_color,.45*strength)
+	w.light.light_energy*=1-.49*strength
+	w.leaves.set_shader_parameter("gust",strength)
+	w.weather.set_shader_parameter("wet",strength)
+	if t>=next_probe:
+		next_probe=t+.17
+		sheltered=not raid.ray(p+Vector3.UP*1.55,p+Vector3.UP*10).is_empty()
+	drops.position=p+Vector3(-1,9,0)
+	drops.emitting=strength>.02 and not sheltered
+	drops.visible=drops.emitting
+	drops.color=Color(1,1,1,strength*.72)
+	raid.sound.blend(smoothstep(1440,1620,t),strength*(.24 if sheltered else 1.0))

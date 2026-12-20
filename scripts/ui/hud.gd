@@ -33,7 +33,15 @@ func bar(p,width,progress,color):
 	draw_rect(Rect2(p,Vector2(width*clampf(progress,0,1),7)),color)
 
 func _draw():
-	if not is_instance_valid(raid) or raid.outcome!="": return
+	if not is_instance_valid(raid): return
+	if raid.outcome=="Extracted":
+		var h=64.0*smoothstep(0,.36,raid.flight.DURATION-raid.ending)
+		draw_rect(Rect2(0,0,size.x,h),Color("071e33"))
+		draw_rect(Rect2(0,size.y-h,size.x,h),Color("071e33"))
+		if h>50:
+			text_at(Vector2(size.x*.5,size.y-22),"◆   PICKUP COMPLETE     /     "+Oakwood.CALLSIGNS[raid.clock.beacon].to_upper(),GOLD,22,true)
+		return
+	if raid.outcome!="": return
 	if layout.editing:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("081916c7"))
 		touch_layout()
@@ -65,7 +73,7 @@ func _draw():
 		plate(Vector2(left,top),Vector2(230,67))
 		draw_rect(Rect2(left,top,4,67),GOLD)
 		text_at(Vector2(left+18,top+25),raid.location.to_upper(),GOLD,16)
-		text_at(Vector2(left+18,top+51),"OAKWOOD   /   SECTOR  01",CREAM,13)
+		text_at(Vector2(left+18,top+51),"OAKWOOD   /   "+raid.sky.phase.to_upper(),CREAM,13)
 	plate(Vector2(right-193,top),Vector2(193,51))
 	text_at(Vector2(right-178,top+32),clock.phase(),GOLD,14)
 	text_at(Vector2(right-90,top+34),RaidClock.stamp(ceil(1800-clock.elapsed)),CREAM,25)
@@ -127,6 +135,7 @@ func _draw():
 	var status=player.effects.keys()
 	if player.tired: status.append("Exhausted")
 	if player.climbing: status.append("Climbing" if player.grip.path.is_empty() else "Pulling up")
+	if player.parkour.label(): status.append(player.parkour.label())
 	if player.vault>0: status.append("Vault")
 	if player.kick_time>0: status.append("Wall kick")
 	if raid.course.progress>=0:
@@ -207,7 +216,7 @@ func draw_map():
 	for name_ in Oakwood.PLACES:
 		var p=center+Oakwood.PLACES[name_]*scale_map
 		draw_circle(p,8,GOLD)
-		text_at(p+Vector2(0,-15),name_,CREAM,17,true)
+		text_at(p+Vector2(0,24 if name_=="Mushroom Grove" else -15),name_,CREAM,17,true)
 	for i in Oakwood.EXITS.size():
 		text_at(center+Oakwood.EXITS[i]*scale_map,"◆ "+Oakwood.CALLSIGNS[i],MINT,18,true)
 	var point=center+Oakwood.flat(raid.player.position)*scale_map
@@ -217,4 +226,11 @@ func draw_map():
 	text_at(Vector2(59,123),"◆  Extraction",MINT)
 	text_at(Vector2(59,155),"●  Your position",CREAM)
 	text_at(Vector2(59,187),"●  Landmark",GOLD)
-	text_at(Vector2(59,263),"Tap or press M to close",CREAM,15)
+	for name_ in Oakwood.DENS:
+		var p=center+Oakwood.DENS[name_]*scale_map
+		draw_circle(p,10,RED)
+		text_at(p+Vector2(-3,5),"!",INK,14)
+		if name_ in raid.explored:
+			text_at(p+Vector2(0,64),name_,CREAM,16,true)
+	text_at(Vector2(59,253),"!   Alarm lockbox",RED,17)
+	text_at(Vector2(59,298),"Tap or press M to close",CREAM,15)

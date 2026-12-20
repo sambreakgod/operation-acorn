@@ -39,7 +39,7 @@ static func oak(index,forks=null):
 			var start=d*(1.016-.014*y)+Vector3.UP*y+Vector3.RIGHT*.021*y
 			m.beam(start,start+Vector3.UP*randf_range(1.1,3.8)+d*.02,.081,.014,BARK.pick_random(),5)
 		if i%2: continue
-		var p=Vector3.UP*randf_range(8,17)
+		var p=Vector3.UP*randf_range(11.7,18)
 		var elbow=p+d*2.1+Vector3.UP*1.6
 		var end=elbow+d*randf_range(2.6,4.3)+Vector3.UP*randf_range(.4,3)
 		if forks!=null: forks.append([p,elbow,end])

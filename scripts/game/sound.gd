@@ -11,7 +11,7 @@ const TONES={
 	"Sling":[.18,497,-419,.15],"Rifle":[.15,144,-87,.73],"Pistol":[.24,229,-170,.66],
 	"Scatter":[.42,118,-84,.85],"Royal":[.39,407,-360,.57],"hurt":[.21,147,-110,.37],
 	"buzz":[.47,119,130,.43],"hit":[.083,1002,-650,.3],
-	"day":[4.0,1450,320,.55],"night":[4.0,2900,180,.38]
+	"rain":[4.0,0,0,1.0],"day":[4.0,1450,320,.55],"night":[4.0,2900,180,.38]
 }
 var streams={}
 var voices=[]
@@ -25,7 +25,7 @@ func _ready():
 		var voice=AudioStreamPlayer.new()
 		add_child(voice)
 		voices.append(voice)
-	for id in ["day","night"]:
+	for id in ["day","night","rain"]:
 		var voice=AudioStreamPlayer.new()
 		add_child(voice)
 		voice.stream=streams[id]
@@ -34,7 +34,8 @@ func _ready():
 		loops.append(voice)
 	blend(0)
 
-func blend(night):
+func blend(night,rain=0.0):
+	loops[2].volume_db=linear_to_db(maxf(.0001,rain)) - 10
 	loops[0].volume_db=-22-night*40
 	loops[1].volume_db=-62+night*40
 
@@ -69,7 +70,7 @@ func synth(key,cfg):
 			a=.24*pow(max(0,sin(f*TAU*5)),18)*pow(sin(f*PI*2),2)
 			hz+=sin(f*TAU*14)*170
 		phase+=TAU*hz/s.mix_rate
-		noise=lerp(noise,randf_range(-1,1),.086 if cfg[0]>3 else .76)
+		noise=lerp(noise,randf_range(-1,1),.44 if key=="rain" else (.086 if cfg[0]>3 else .76))
 		var value=lerp(sin(phase)*a,noise*(.8 if cfg[0]>3 else a),cfg[3])
 		if firearm:
 			# Layer a short crack, resonant body and delayed mechanical clack.

@@ -44,3 +44,10 @@ In Practice, click or tap the moving target. A controller uses the left stick to
 Sprint into low cover to vault when there is headroom. On a phone, push past the stick's sprint arrows. Jump towards a wall and tap Jump again while airborne facing it to kick away. You get one wall kick before landing. Holding Jump against a wall still climbs it.
 
 Follow the pink line on the map from the mint flags by the starting supply case towards the Fallen Log. On this route, tap Jump for each platform or hold it after the hurdle to link jumps. You control sideways steering. Release forward to cancel the forward assist.
+
+## Traversal in Oakwood
+
+- Sprint along a branch to steady your line. Steer sharply to leave it. Point at a nearby branch and jump for landing assistance. Pull back or crouch to cancel assistance.
+- Sprint parallel to a wall and jump close to it. Keep sprinting to run along its side. Tap Jump again to push away. Holding Jump directly into a wall grips it.
+- Move downhill and crouch to slide. On touch, tap Duck again to stand up. Keep moving through a long drop to roll on landing.
+- Find a red **!** on the map and enter from the south. Opening the lockbox calls guards. Extract the plan in your pack to craft weapons. It cannot go into the pouch.

@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 
 uniform bool foliage = false;
+uniform float gust = 0.0;
+uniform float wet = 0.0;
 uniform bool oak = false;
 varying vec3 world;
 varying vec3 local;
@@ -23,7 +25,7 @@ void vertex() {
 	local = VERTEX;
 	world = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 	if (foliage) {
-		VERTEX.x += sin(2.1*TIME + world.z + world.x*.61)*.11*clamp(VERTEX.y,0.0,1.0);
+		VERTEX.x += sin(2.1*TIME + world.z + world.x*.61)*(.11+.25*gust)*clamp(VERTEX.y,0.0,1.0);
 	}
 }
 
@@ -51,5 +53,6 @@ void fragment() {
 	}
 	vec3 pigment = COLOR.rgb*tone*light;
 	ALBEDO = max(mix(vec3(dot(pigment,vec3(.3,.58,.12))),pigment,1.08),vec3(.016));
-	ROUGHNESS = 1.0;
+	ALBEDO *= 1.0-.16*wet;
+	ROUGHNESS = 1.0-.68*wet;
 }

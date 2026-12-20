@@ -6,6 +6,7 @@ var sfx=FieldSound.new()
 var menus=Menus.new()
 var hud=Visor.new()
 var home
+var companion
 var walk=preload("res://scripts/ui/walk.gd").new()
 const Glade=preload("res://scripts/ui/glade.gd")
 var scenery=[]
@@ -84,6 +85,9 @@ func home_scene():
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	plinth=Glade.podium(home)
 	title_scene(false)
+	companion=MeshInstance3D.new()
+	home.add_child(companion)
+	set_companion()
 	portrait=preload("res://scenes/squirrel.tscn").instantiate()
 	home.add_child(portrait)
 	portrait.build(profile.data.species,"Rifle")
@@ -96,6 +100,12 @@ func home_scene():
 	lens.look_at(Vector3(.27,1.08,1))
 	lens.current=true
 	sfx.blend(0)
+
+func set_companion():
+	companion.mesh=preload("res://scripts/art/neighbours.gd").build(profile.data.pet)
+	companion.position=Vector3(1.91,.05,1.36)
+	companion.rotation.y=3.43
+	companion.scale=Vector3.ONE*(.46 if profile.data.pet=="Rabbit" else .62)
 
 func title_scene(active):
 	backdrop.visible=active
@@ -149,6 +159,8 @@ func mode(page):
 	if page!="Walk": walk.leave(page)
 	if home:
 		title_scene(page=="Title")
+		companion.visible=page in ["Walk","Treehouse"]
+		if page=="Treehouse": set_companion()
 		portrait.rotation.y=2.48
 		if page=="Treehouse": portrait.equip(primary(),profile.data.kit)
 		else: portrait.equip("Rifle")
@@ -167,6 +179,9 @@ func mode(page):
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if page=="" and not controls.mobile else Input.MOUSE_MODE_VISIBLE
 
 func back():
+	if menus.state=="Blueprints":
+		menus.change("Workshop")
+		return
 	if menus.state=="Workshop":
 		menus.change(menus.workshop_origin)
 		return
@@ -179,6 +194,7 @@ func back():
 	match menus.state:
 		"Title","Results": pass
 		"Splash","How to play": menus.change("Title")
+		"Field tips": menus.change("How to play")
 		"Pack","Paused","Map": menus.change("")
 		"Settings": menus.change("Paused" if raid else previous)
 		"Treehouse": menus.change("Title")
@@ -266,6 +282,9 @@ func _process(dt):
 		portrait.pose(dt)
 		var title=menus.state=="Title"
 		var lobby=menus.state=="Treehouse"
+		if lobby:
+			companion.position.y=.055+.063*pow(maxf(0,sin(time*3.1)),4)
+			companion.rotation.y=2.82+sin(time*1.72)*.22
 		var center=1.34 if lobby else .27
 		lens.position.x=sin(time*.33)*.062+(center if lobby else 0.0)
 		lens.look_at(Vector3(center,1.08,1))

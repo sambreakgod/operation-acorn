@@ -16,6 +16,12 @@ Hold Jump and move into solid scenery to climb anywhere in Oakwood. Look for mos
 
 ![Climbing beneath a fork in Oakwood](docs/images/climb.png)
 
+For a first tree-to-tree leap, start at **Goldleaf** on the right as you spawn. Climb the west side of the trunk, turn north and jump at the gold arrows. See **How to play → Parkour & loot** for more moves.
+
+Look for red exclamation marks on the map. Enter the cellars from the south, grab the blueprints, fight through the alarm and extract. Keep your plans in storage to build weapons under **Treehouse → Workshop → Weapon blueprints**. The **Deck buddy** button lets you choose an animal to follow you on the home deck.
+
+![Honeybell village and its cellar approach](docs/images/village.png)
+
 Try the **Canopy Run** just east of the first supply case. Sprint over the hurdle and hold Jump between the platforms. Extract with the scrap to build your first sight in **Treehouse → Workshop**.
 
 For a safe warm-up, choose **Treehouse → Walk deck → Practice**. Tap a station to walk there or use WASD and E. The deck is optional.
