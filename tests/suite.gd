@@ -169,12 +169,40 @@ func integration():
 	root.add_child(game)
 	await frames(75)
 	check(game.menus.state=="Title","boot to title")
-	game.menus.first.pressed.emit()
+	for title_page in ["How to play","Settings","Treehouse"]:
+		for control in game.menus.frame.get_children():
+			if control is Button and control.text==title_page:
+				control.pressed.emit()
+				break
+		check(game.menus.state==title_page,"start page opens "+title_page)
+		if title_page!="Treehouse":
+			game.back()
+			check(game.menus.state=="Title","return to start page")
 	check(game.menus.state=="Treehouse","enter headquarters")
-	for page in ["Trading post","Storage","Operators","Skills","Contracts","Construction","Settings"]:
-		game.menus.change(page)
+	var links={"Traders":"Trading post","Loadout":"Storage","Species":"Operators","Skills":"Skills","Missions":"Contracts","Upgrades":"Construction","Settings":"Settings","Edit gear":"Storage","View missions":"Contracts","‹   Main menu":"Title"}
+	for key in links:
+		for btn in game.menus.frame.get_children():
+			if btn is Button and btn.text.begins_with(key):
+				btn.pressed.emit()
+				break
+		check(game.menus.state==links[key],"lobby button "+key)
 		await frames(2)
-		game.back()
+		if game.menus.state!="Title": game.back()
+		else: game.menus.change("Treehouse")
+	var spin=InputEventScreenDrag.new()
+	spin.relative=Vector2(75,0)
+	var angle=game.portrait.rotation.y
+	game.menus.rotate_operator(spin)
+	check(abs(game.portrait.rotation.y-angle)>.3,"squirrel preview rotates")
+	var d=game.profile.data
+	game.profile.move_item(d.stash,d.kit,"Pistol",1)
+	game.menus.change("Treehouse")
+	check(game.portrait.current=="Pistol","preview matches equipped weapon")
+	game.menus.change("Title")
+	game.menus.first.pressed.emit()
+	check(game.menus.state=="Deploy" and not game.profile.active,"packed gear opens review before risking kit")
+	game.profile.move_item(d.kit,d.stash,"Pistol",1)
+	game.back()
 	game.menus.first.pressed.emit()
 	check(game.menus.state=="Deploy","open deployment")
 	game.deploy()
@@ -286,7 +314,9 @@ func integration():
 	check(game.menus.state=="Results" and r.outcome=="Extracted","pickup animation and results")
 	check(game.profile.data.stash.has("Scatter"),"loot returned to storage")
 	game.return_home()
-	game.deploy()
+	game.menus.change("Title")
+	game.menus.first.pressed.emit()
+	check(game.raid!=null and game.menus.state=="","quick play from title")
 	await frames(4)
 	r=game.raid
 	r.clock.elapsed=1439.99

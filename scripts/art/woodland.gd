@@ -1,11 +1,11 @@
 class_name Woodland
 extends RefCounted
 
-const BARK=["48302b","653c30","754330","875337"]
-const MOSS=["617438","879236","afb439","608047"]
-const LEAF=["c9471f","ed7924","eead30","a23722","c6ae32"]
+const BARK=["633643","864039","9a5234","b66935"]
+const MOSS=["57ae45","93cc2d","c8e738","21ae5b"]
+const LEAF=["ff5428","ff9621","ffc627","ea412d","a8d83d"]
 const BRASS="f8b448"
-const PINE="344b40"
+const PINE="11667d"
 
 static func distant_oak(index):
 	var m=Carve.new()
@@ -28,7 +28,7 @@ static func oak(index):
 			var r=row[1]*(1+.072*sin(i*26+index))
 			ring.append(Vector3(r*cos(a)+.021*row[0],row[0],r*sin(a)))
 		rings.append(ring)
-	m.skin(rings,"74402e",.38)
+	m.skin(rings,"a45132",.38)
 	for i in count:
 		var d=Vector3.RIGHT.rotated(Vector3.UP,TAU*i/count)
 		var root=d*randf_range(1.55,2.55)
@@ -58,7 +58,7 @@ static func rock():
 	for i in 4:
 		var p=Vector3(randf()-.5,.1,randf()-.5)
 		var r=Vector3(randf_range(.62,1.18),randf_range(.58,1.14),randf_range(.61,.98))
-		m.oval(p,r,["585255","696366","706765"].pick_random(),7,4,.18)
+		m.oval(p,r,["58618a","727fa2","8b84a5"].pick_random(),7,4,.18)
 		m.oval(p+Vector3.UP*r.y*.35,r*Vector3(.88,.73,.89),MOSS.pick_random(),7,4,.19)
 	return m.bake()
 
@@ -70,14 +70,14 @@ static func cluster(kind):
 		var tip=p+Vector3.UP*h
 		if kind==0:
 			m.beam(p,tip,h*.143,h*.09,"ffdfac")
-			m.oval(tip,Vector3(.55,.36,.55)*h,"d43719",9,5)
+			m.oval(tip,Vector3(.55,.36,.55)*h,"ff3028",9,5)
 			m.oval(tip-Vector3.UP*h*.08,Vector3(.525,.16,.525)*h,"ffd4a2",9,4)
 			for j in 6:
 				m.oval(tip+Vector3(.29,.292,0).rotated(Vector3.UP,j*1.047)*h,Vector3.ONE*h*.062,"ffe8cb",5,3)
 		elif kind==1:
-			m.beam(p,tip,.013,.009,"799039",4)
+			m.beam(p,tip,.013,.009,"56bd43",4)
 			for j in 5:
-				m.tri(tip,tip+Vector3(.123,.054,0).rotated(Vector3.UP,j*1.256),tip+Vector3(.113,.026,0).rotated(Vector3.UP,j*1.256+.87),"fff4d4" if i%2 else "ffb934")
+				m.tri(tip,tip+Vector3(.123,.054,0).rotated(Vector3.UP,j*1.256),tip+Vector3(.113,.026,0).rotated(Vector3.UP,j*1.256+.87),"fff4d4" if i%2 else "ff73a6")
 		elif kind==2:
 			var d=Vector3.RIGHT.rotated(Vector3.UP,i*1.65)
 			var elbow=p+(d+Vector3.UP)*h*.45
@@ -93,9 +93,9 @@ static func cluster(kind):
 static func crate(m,p):
 	m.block(p+Vector3.UP*.354,Vector3(1.15,.7,.83),PINE)
 	for i in [-1,1]:
-		m.block(p+Vector3(i*.39,.36,0),Vector3(.112,.765,.91),"92703d")
+		m.block(p+Vector3(i*.39,.36,0),Vector3(.112,.765,.91),"ff9126")
 		m.block(p+Vector3(0,.39,i*.437),Vector3(.24,.152,.051),BRASS)
-	m.block(p+Vector3.UP*.71,Vector3(1.19,.117,.872),"75854a")
+	m.block(p+Vector3.UP*.71,Vector3(1.19,.117,.872),"19bea7")
 	m.block(p+Vector3.UP*.778,Vector3(.26,.024,.26),BRASS,Vector3(0,.785,0))
 
 static func beacon():

@@ -12,8 +12,14 @@ func start():
 	root.add_child(game)
 	game.menus.change("Title")
 	await shot("title")
+	game.menus.change("How to play")
+	await shot("guide")
+	game.menus.change("Treehouse")
+	await shot("home")
 	game.menus.change("Storage")
 	await shot("storage")
+	game.menus.change("Deploy")
+	await shot("deploy")
 	game.deploy()
 	await physics_frame
 	await shot("hud")
@@ -42,7 +48,7 @@ func start():
 	quit()
 
 func shot(id):
-	for i in 4: await process_frame
+	for i in (11 if id in ["title","home","deploy"] else 4): await process_frame
 	await RenderingServer.frame_post_draw
 	var path="user://"+id+".png"
 	root.get_texture().get_image().save_png(path)

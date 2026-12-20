@@ -1,11 +1,11 @@
 class_name Visor
 extends Control
 
-const INK=Color("101f1ded")
-const CREAM=Color("fff5db")
-const GOLD=Color("ffca61")
-const MINT=Color("7ef3c2")
-const RED=Color("ff795d")
+const INK=Color("103354ed")
+const CREAM=Color("fffbe6")
+const GOLD=Color("ffd535")
+const MINT=Color("52ffcf")
+const RED=Color("ff6457")
 const FONT_SIZE=16
 var raid
 var controls
@@ -29,7 +29,7 @@ func plate(pos,dimensions,tint=INK):
 	draw_rect(Rect2(pos,dimensions),Color("f8eab923"),false,1)
 
 func bar(p,width,progress,color):
-	draw_rect(Rect2(p,Vector2(width,7)),Color("46544b"))
+	draw_rect(Rect2(p,Vector2(width,7)),Color("296687"))
 	draw_rect(Rect2(p,Vector2(width*clampf(progress,0,1),7)),color)
 
 func _draw():
@@ -166,7 +166,7 @@ func touch_layout():
 		var active=key in pad.fingers.values() or (key=="aim" and pad.aiming) or (key=="crouch" and pad.crouching)
 		var accent=GOLD if key in ["fire","use"] else CREAM
 		if active or layout.drag==key: accent=MINT
-		draw_circle(pos,radius,Color("125e4fe8") if active else Color("10201da1"))
+		draw_circle(pos,radius,Color("037e9ee8") if active else Color("103354bc"))
 		draw_arc(pos,radius,0,TAU,48,accent,4 if active or key=="fire" else 2,true)
 		if key=="fire":
 			draw_arc(pos,32,0,TAU,36,accent,3,true)
@@ -178,25 +178,25 @@ func touch_layout():
 			text_at(pos+Vector2(0,7),labels.get(key,key.to_upper()),accent,19 if key!="reload" else 17,true)
 	var p=pad.origin if pad.fingers.values().has("move") else pad.rest
 	var sprint=pad.sprinting and not pad.aiming and not pad.crouching
-	draw_circle(p,94,Color("10201d80"))
-	draw_arc(p,94,0,TAU,60,Color("fff5db99"),3,true)
+	draw_circle(p,94,Color("113a648e"))
+	draw_arc(p,94,0,TAU,60,Color("fffbe699"),3,true)
 	for i in 2:
 		var tip=p-Vector2(0,101+i*14)
 		draw_polyline(PackedVector2Array([tip+Vector2(-15,10),tip,tip+Vector2(15,10)]),MINT if sprint else CREAM,4,true)
-	draw_circle(p+pad.stick*64,36,MINT if sprint else Color("fff5dbcc"))
+	draw_circle(p+pad.stick*64,36,MINT if sprint else Color("fffbe6cc"))
 	if not layout.editing: text_at(Vector2(w-78,h-83),"NEXT",GOLD,14,true)
 
 func draw_map():
-	draw_rect(Rect2(Vector2.ZERO,size),Color("0b1e1bef"))
+	draw_rect(Rect2(Vector2.ZERO,size),Color("0c4265f9"))
 	var center=size*.5
 	var scale_map=(size.y-116)/200
 	for i in range(-5,6):
 		var a=i*20*scale_map
 		var b=100*scale_map
-		draw_line(center+Vector2(a,-b),center+Vector2(a,b),Color("c5d38a2b"))
-		draw_line(center+Vector2(-b,a),center+Vector2(b,a),Color("c5d38a2b"))
+		draw_line(center+Vector2(a,-b),center+Vector2(a,b),Color("a9e6fb37"))
+		draw_line(center+Vector2(-b,a),center+Vector2(b,a),Color("a9e6fb37"))
 	for entry in raid.forest.trees:
-		draw_circle(center+entry[0]*scale_map,entry[1]*scale_map,Color("b9bb6542"))
+		draw_circle(center+entry[0]*scale_map,entry[1]*scale_map,Color("78ce7c6b"))
 	for name_ in Oakwood.PLACES:
 		var p=center+Oakwood.PLACES[name_]*scale_map
 		draw_circle(p,8,GOLD)

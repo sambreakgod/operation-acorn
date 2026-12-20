@@ -3,15 +3,19 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/oakwood** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/oakwood-polish** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
 ## Try a successful raid
 
-1. Select **Enter Treehouse**. Open **Storage / Loadout**. The left column stays safe. Tap the pistol and a stack of seeds to pack them, or go in for free. You always get a slingshot, thirty pebbles, a basic pack and a dressing.
+For the quickest start, choose **Play Oakwood**. If your raid bag is empty, you go straight into the forest with a free starter kit. Choose **How to play** for the basics.
+
+![Treehouse lobby](images/home.png)
+
+1. Select **Treehouse** to visit the lobby. Drag your squirrel to turn it around. Open **Loadout**. The left column stays safe. Tap the pistol and a stack of seeds to pack them, or go in for free. You always get a slingshot, thirty pebbles, a basic pack and a dressing.
 2. Select **Prepare Raid**, then **Deploy**. The first case is six metres straight ahead. Walk towards its gold diamond with **W**, then press **E**. Press **V** until you see the pinecone shotgun.
-3. Aim with the right mouse button and fire with the left. **R** reloads. **H** treats injuries. If you want a fight, continue north towards the ants.
+3. Aim with the right mouse button and fire with the left. **R** reloads. **H** treats injuries. If you want a fight, continue north towards the log.
 4. Open **M** to see the map. Your position is white. Kestrel is the green diamond north-east of your starting point. Close the map with **M**. Follow the green compass marker to the flag and yellow stakes.
 5. Press **E** when the bird prompt appears. Ants respond to the call. You can move around while defending yourself. Get back inside the stakes before the 30 seconds run out. A living squirrel in the ring gets a lift home.
 6. Select **Return to treehouse** and open storage. Look for the shotgun, your remaining ammunition and your acorn balance. The free kit vanishes after each run. Visit the mission board to collect your first-flight reward.

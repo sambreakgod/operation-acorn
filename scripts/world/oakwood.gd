@@ -64,8 +64,8 @@ func landscape():
 				if p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2.ZERO,end))<2.5+sin(z*.3):
 					trail=true
 					break
-			var tint=Color("a37043") if trail else Color("79833e").lerp(Color("996038"),.5+.43*sin(x*.16+cos(z*.31)*3))
-			if height(x,z)<-2.7: tint=Color("5b3b39")
+			var tint=Color("db8c47") if trail else Color("68bd4d").lerp(Color("c4cd3c"),.5+.43*sin(x*.16+cos(z*.31)*3))
+			if height(x,z)<-2.7: tint=Color("894352")
 			tint=tint.darkened((rng.randf() if x>=-90 and x<90 and z>=-90 and z<90 else .45)*.14)
 			m.quad(at(p),at(p+Vector2(2,0)),at(p+Vector2(2,2)),at(p+Vector2(0,2)),tint)
 	terra=m.attach(self)
@@ -336,7 +336,7 @@ func landmarks():
 			m.beam(p+Vector3.BACK*side*8,p+Vector3.BACK*side*8.08,.471,.48,"bf8852")
 	# Pond, lily pads and reeds
 	var pond=Vector3(43,-.81,25)
-	m.oval(pond,Vector3(10.45,.16,10.45),"32968b",40,6)
+	m.oval(pond,Vector3(10.45,.16,10.45),"16bdd8",40,6)
 	for i in 100:
 		var d=Vector3.RIGHT.rotated(Vector3.UP,rng.randf()*TAU)
 		if i%3:
@@ -382,7 +382,7 @@ func setup(hub,upgraded=false):
 	env.background_mode=Environment.BG_COLOR
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.fog_enabled=true
-	env.fog_density=.015 if hub else .010
+	env.fog_density=.009 if hub else .0075
 	env.fog_sun_scatter=.17
 	we.environment=env
 	add_child(we)
@@ -437,12 +437,12 @@ func cycle(t,p):
 	var dusk=smoothstep(1440,1530,t)
 	var night=smoothstep(1510,1620,t)
 	light.rotation_degrees=Vector3(-47+24*t/1800,-38+t*.056,0)
-	light.light_color=Color("ffebbc").lerp(Color("ff8737"),dusk).lerp(Color("8daaff"),night)
-	light.light_energy=.91-.38*night
-	env.ambient_light_color=Color("d7dfff").lerp(Color("b699b9"),dusk).lerp(Color("6888bd"),night)
-	env.ambient_light_energy=.68-.21*night
-	env.background_color=Color("edce9b").lerp(Color("f48654"),dusk).lerp(Color("14203d"),night)
-	env.fog_light_color=env.background_color
+	light.light_color=Color("fff5d8").lerp(Color("ff9959"),dusk).lerp(Color("b0caff"),night)
+	light.light_energy=.99-.38*night
+	env.ambient_light_color=Color("e5edff").lerp(Color("b699b9"),dusk).lerp(Color("839bdf"),night)
+	env.ambient_light_energy=.8-.26*night
+	env.background_color=Color("79d9ff").lerp(Color("ff8462"),dusk).lerp(Color("20295b"),night)
+	env.fog_light_color=Color("b8f4ef").lerp(env.background_color,dusk)
 	dust.position=p+Vector3.UP*4
 	dust.color=Color("ffbf49").lerp(Color("f0ff62"),night)
 	lamp.position=p+Vector3.UP*1.96

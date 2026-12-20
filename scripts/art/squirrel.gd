@@ -1,10 +1,10 @@
 extends Node3D
-const COATS={"Red":"ca5827","Grey":"858583","Black":"373041","Flying":"b88158","Fox":"ac3921"}
-const CREAM="ffdfa3"
-const INK="281b21"
-const GOLD="ffc354"
-const BELT="54332a"
-const CANVAS="495846"
+const COATS={"Red":"f56321","Grey":"a3a9bc","Black":"393453","Flying":"c68945","Fox":"e4401e"}
+const CREAM="ffe7a8"
+const INK="211733"
+const GOLD="ffd324"
+const BELT="6a3530"
+const CANVAS="167876"
 var body=Node3D.new()
 var head
 var ears=[]
@@ -30,9 +30,9 @@ func build(species,weapon):
 	m.beam(Vector3(0,.51,0),Vector3(0,.63,0),.34,.35,BELT,14)
 	m.block(Vector3(0,.57,-.339),Vector3(.15,.1,.035),GOLD)
 	m.block(Vector3(0,.82,.32),Vector3(.59,.64,.32),CANVAS)
-	m.block(Vector3(0,.76,.48),Vector3(.46,.34,.14),"737442")
+	m.block(Vector3(0,.76,.48),Vector3(.46,.34,.14),"4ebc88")
 	m.block(Vector3(0,.85,.55),Vector3(.5,.105,.055),BELT)
-	m.beam(Vector3(-.37,1.11,.37),Vector3(.37,1.11,.37),.12,.12,"8f985d",12)
+	m.beam(Vector3(-.37,1.11,.37),Vector3(.37,1.11,.37),.12,.12,"86d74c",12)
 	for i in [-1,1]:
 		m.beam(Vector3(.19*i,1.1,-.19),Vector3(.2*i,.56,-.28),.052,.045,BELT)
 		m.beam(Vector3(.23*i,1.1,.37),Vector3(.3*i,1.1,.37),.13,.13,BELT,12)
@@ -52,8 +52,8 @@ func build(species,weapon):
 		foot.oval(Vector3(0,-.36,-.08),Vector3(.14,.105,.235),BELT)
 		for j in [-1,0,1]: foot.oval(Vector3(.065*j,-.37,-.252),Vector3(.045,.06,.09),INK,6,4)
 		feet.append(foot.attach(self,Vector3(i*.18,.46,0)))
-	m.beam(Vector3(0,.99,0),Vector3(0,1.13,0),.35,.32,"a63224",14)
-	m.beam(Vector3(-.24,1,-.2),Vector3(-.25,.73,-.32),.116,.02,"df4d26")
+	m.beam(Vector3(0,.99,0),Vector3(0,1.13,0),.35,.32,"ef283a",14)
+	m.beam(Vector3(-.24,1,-.2),Vector3(-.25,.73,-.32),.116,.02,"ff5234")
 	m.block(Vector3(0,.737,.586),Vector3(.19,.171,.028),"ece2bb")
 	for size in [Vector3(.115,.035,.02),Vector3(.035,.115,.02)]:
 		m.block(Vector3(0,.737,.609),size,"ae3722")
@@ -65,10 +65,12 @@ func build(species,weapon):
 	for i in [-1,1]:
 		m.oval(Vector3(i*.23,-.108,-.13),Vector3(.235,.176,.234),fur.lightened(.13),12)
 		m.oval(Vector3(i*.105,-.11,-.317),Vector3(.18,.132,.16),CREAM,12)
-		m.oval(Vector3(i*.213,.012,-.315),Vector3(.106,.143,.078),INK,12,8,.17*i)
+		m.oval(Vector3(i*.213,.012,-.315),Vector3(.119,.152,.082),INK,12,8,.17*i)
 		m.oval(Vector3(i*.226,-.007,-.354),Vector3(.075,.096,.05),"8e4a22")
 		m.oval(Vector3(i*.21,.015,-.377),Vector3(.055,.09,.034),"110f19")
-		m.oval(Vector3(i*.19,.065,-.406),Vector3(.025,.032,.013),"ffffff")
+		m.oval(Vector3(i*.19,.065,-.406),Vector3(.033,.039,.018),"ffffff")
+		m.oval(Vector3(i*.237,-.023,-.406),Vector3(.014,.016,.009),"ffe7a8",6,4)
+		m.oval(Vector3(i*.314,-.112,-.322),Vector3(.069,.031,.016),"ff9860",8,4)
 		m.beam(Vector3(i*.107,.138,-.39),Vector3(i*.319,.21,-.295),.037,.018,BELT)
 		for j in 3:
 			m.beam(Vector3(.26*i,-.1,-.32),Vector3(.51*i,-.14+j*.056,-.35),.008,.002,BELT,4)
@@ -76,12 +78,12 @@ func build(species,weapon):
 	m.block(Vector3(0,-.235,-.404),Vector3(.088,.078,.033),CREAM)
 	# Field cap, stitched band and brass rank insignia.
 	m.oval(Vector3(0,.286,.014),Vector3(.45,.203,.411),CANVAS,16)
-	m.beam(Vector3(0,.213,0),Vector3(0,.287,0),.44,.438,"293d36",18)
-	m.oval(Vector3(0,.222,-.306),Vector3(.387,.039,.228),"64744b",16)
+	m.beam(Vector3(0,.213,0),Vector3(0,.287,0),.44,.438,"154061",18)
+	m.oval(Vector3(0,.222,-.306),Vector3(.387,.039,.228),"29a484",16)
 	m.block(Vector3(0,.328,-.394),Vector3(.108,.108,.026),GOLD,Vector3(0,0,.785))
 	for i in [-1,1]:
 		m.oval(Vector3(.412*i,.039,.034),Vector3(.078,.143,.141),"242e2a")
-		m.oval(Vector3(.462*i,.039,.034),Vector3(.05,.107,.109),"757849")
+		m.oval(Vector3(.462*i,.039,.034),Vector3(.05,.107,.109),"2b998c")
 		m.beam(Vector3(.454*i,.032,.03),Vector3(.38*i,.281,.062),.024,.022,BELT)
 	m.beam(Vector3(.456,.03,-.044),Vector3(.217,-.14,-.484),.016,.013,INK)
 	m.oval(Vector3(.217,-.14,-.484),Vector3(.058,.032,.034),INK)
@@ -131,7 +133,7 @@ func brush(m):
 			for j in 20:
 				var k=(j+1)%20
 				var streak=.065*sin(37*j)+.105*cos(TAU*j/20)
-				var tone=fur.darkened(.28-.036*i).lightened(streak)
+				var tone=fur.darkened(.21-.027*i).lightened(streak)
 				if i>=9 or (i==8 and j%3==1): tone=Color(CREAM).darkened(.13-streak)
 				m.quad(last[j],last[k],ring[k],ring[j],tone)
 				if i<3 or i>9 or j%2!=i%2: continue
