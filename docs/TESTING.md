@@ -7,6 +7,8 @@ From the repository root with the standard Godot 4.7.2 executable on PATH, run t
 ```sh
 godot --headless --import
 godot --headless --fixed-fps 60 -s tests/suite.gd -- --test-profile
+godot --headless --fixed-fps 60 -s tests/momentum.gd -- --test-profile
+godot --headless --fixed-fps 60 -s tests/woodland.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/free_climb.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/routes.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/layout.gd -- --test-profile
@@ -30,6 +32,8 @@ Add `--touch` after `--test-profile` to inspect the touch layout. Frames are sav
 | Rules and integration | 109 checks passed. Includes start page and lobby button navigation, character rotation, packed weapon preview, loadout review, quick play, initial wildlife density, patrol and night wave limits, weight, transfers, issued items, trade, negative amounts, claim guards, daily rollover, construction, settlement, save reload and invalid-primary recovery. |
 | Playable scene | Boot and menu callbacks, physics movement, camera deltas, climb and leap, Great Oak automatic landing, inventory, firing all eleven weapons, shotgun reload, enemy detection, bite, projectile kill, treatment and Queen reward. |
 | Extraction and repeat play | Normal-speed 30-second pickup with a scripted defender, results, second-raid death with pouch recovery and third-raid timeout. Accelerated run reached 1,800 seconds, with health replenished by the harness. Deadline ties and missed pickups also checked directly. |
+| Momentum | Wall run, kick, sustained downslope motion, landing roll and branch steering on a test rig. Climb and jump between the actual Goldleaf trees near spawn. |
+| Living woodland | Companion selection, older save defaults, gunfire response, showers and shelter. Enter and leave both cellars, trigger alarms, check rival tactics, extract plans, reload the save, craft all three guns and lose an unsecured plan. Queen plan injected for the crafting test. |
 | Travel | With actors removed, movement crossed the hollow log, both tunnel axes and the elevated east branch. Interaction was available at all three beacons. |
 | Touch and layout | Checks cover follow camera, aim lock, unwanted mouse events, sprint thresholds and cancelled movement. Four synthetic fingers moved, aimed, looked and fired. Release was independent. Direct menu buttons stayed in bounds on 960×540, 1024×768 and 1280×576 windows. This does not check every nested row or physical device. |
 | Rendering | Godot compatibility renderer on Mesa llvmpipe. Inspected title, storage, HUD, field pack, map, bird and night views, with an additional Queen check. The initial scene measured about 2.53 million primitives. After distance detail and shadow changes the representative opening view measured about 0.54 million including extra passes. Counts vary with scene and camera. |

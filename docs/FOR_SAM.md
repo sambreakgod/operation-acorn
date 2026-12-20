@@ -3,9 +3,17 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/free-climb** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/wild-oakwood** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
+
+## Try the new routes
+
+On a phone, turn the screen sideways. Pick **How to play → Parkour & loot** or go straight to **Play Oakwood**. Look to the right for **Goldleaf**. Walk under the first branch, face the trunk and hold **Jump** while pushing towards it. After pulling up, release Jump. Face north along the gold arrows and tap Jump as you run over them. The second branch has a supply case.
+
+Open the map and head for a red **!**. The western one is Honeybell. Walk down the ramp from the village to find a tactical rifle plan. The eastern one at Clover End holds a precision rifle plan. Opening a lockbox alerts enemies. Plans are lost on death, so leave room in your pack and find a bird. Once home, look under **Workshop → Weapon blueprints** to see which materials you need. Plans stay in storage when you build a weapon.
+
+In the treehouse, tap **Deck buddy** to cycle between a rabbit, hedgehog, robin and frog. Choose **Walk deck** to take your buddy for a stroll.
 
 ## Try a successful raid
 
@@ -63,3 +71,5 @@ Enter Oakwood, turn right at the supply crate and look for two mint flags. Turn 
 Extract with three scrap or buy them from Rusty Red. Choose **Treehouse → Workshop** and press **Craft** beside Sight. Choose **Fit** to pack it for the next raid. The arrows change the preview weapon only. Choose **Loadout** to change the weapons you carry. Select **Remove** to return the part to storage before deploying.
 
 ![Workshop preview of a fully fitted rifle](images/fitted.png)
+
+![The extraction bird carrying the scout out of Oakwood](images/lift.png)

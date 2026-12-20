@@ -1,6 +1,7 @@
 class_name Oakwood
 extends Node3D
 
+const DENS={"Honeybell":Vector2(-44,42),"Clover End":Vector2(46,44)}
 const PLACES={
 	"The Great Oak":Vector2.ZERO, "Ant Colony":Vector2(-38,-30),
 	"Abandoned Outpost":Vector2(-42,21), "The Pond":Vector2(43,25),
@@ -43,6 +44,13 @@ static func height(x,z):
 	base+=rim*(3.8+1.6*sin(.14*x+.12*z))
 	var pond=Vector2(x-43,z-25).length()
 	base=lerp(-1.95,base,smoothstep(8,14,pond))
+	for center in DENS.values():
+		var dx=abs(x-center.x)
+		var dz=z-center.y
+		if dx<7 and dz> -7 and dz<17:
+			var ramp=smoothstep(6,17,dz)
+			var floor_y=lerpf(-5.0,base,ramp)
+			return lerpf(floor_y,base,smoothstep(3,7,maxf(dx,-dz)))
 	var a=abs(x+38)
 	var b=abs(z+30)
 	var tunnels=max(min(5-a,20-b),min(5-b,20-a))
@@ -130,6 +138,7 @@ func plant(p,r):
 			shape.size=Vector3(width,.63 if i==0 else .34,a.distance_to(b)+.14)
 			limb.shape=shape
 			trunk.add_child(limb)
+			limb.add_to_group("limb")
 			limb.position=(a+b)*.5+point-trunk.position
 			limb.basis=Basis.looking_at(b-a)
 
@@ -174,7 +183,12 @@ func scatter():
 				for j in multi.instance_count:
 					var p=Vector2(x+rng.randf()*20,z+rng.randf()*20)
 					var scale3=rng.randf_range(.54,1.55)
-					multi.set_instance_transform(j,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale3),at(p)+Vector3.UP*.046))
+					var seat=at(p)+Vector3.UP*.046
+					for den in DENS.values():
+						var delta=p-den
+						if absf(delta.x)<4 and delta.y> -5 and delta.y<15:
+							seat.y-=5.0
+					multi.set_instance_transform(j,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale3),seat))
 				var clump=MultiMeshInstance3D.new()
 				clump.multimesh=multi
 				clump.material_override=leaves
@@ -245,6 +259,8 @@ func field_sites():
 		signpost(base+Vector3(-2,1,3),name_.to_upper())
 
 func clear(p,r):
+	for den in DENS.values():
+		if abs(p.x-den.x)<9+r and p.y>den.y-7-r and p.y<den.y+28+r: return false
 	if abs(p.x-10)<r+2.45 and p.y>37 and p.y<74: return false
 	if p.distance_to(PLACES["Ant Colony"])<23 or p.distance_to(PLACES["The Pond"])<15: return false
 	for q in PLACES.values()+EXITS+SPAWNS:
@@ -472,7 +488,9 @@ func setup(hub,upgraded=false):
 	field_sites()
 	preload("res://scripts/world/canopy_run.gd").build(self)
 	scatter()
+	preload("res://scripts/world/hamlets.gd").build(self)
 	preload("res://scripts/world/high_paths.gd").build(self)
+	preload("res://scripts/world/high_paths.gd").south_gap(self)
 	for point in EXITS:
 		beacons.append(Woodland.beacon().attach(self,at(point)))
 		solid(at(point)+Vector3.UP*1.57,Vector2(.14,3.26))

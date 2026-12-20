@@ -25,6 +25,9 @@ func _draw():
 	draw_rect(Rect2(0,2,3,size.y-4),tint)
 	if item in Catalog.MEDS:
 		for d in [Vector2(18,6),Vector2(6,18)]: draw_rect(Rect2(p-d*.5,d),tint)
+	elif item in Catalog.PLANS:
+		draw_rect(Rect2(p-Vector2(8,10),Vector2(16,20)),tint,false,2)
+		for y in [-5,0,5]: draw_line(p+Vector2(-4,y),p+Vector2(4,y),tint,2)
 	elif item in Catalog.GUNS:
 		draw_line(p+Vector2(-10,1),p+Vector2(10,-6),tint,5)
 		draw_line(p+Vector2(-6,2),p+Vector2(-3,10),tint,5)

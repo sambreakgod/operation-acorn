@@ -6,16 +6,20 @@ var profile
 var sound
 var clock=RaidClock.new()
 var course=preload("res://scripts/world/canopy_run.gd").new()
+var wildlife=preload("res://scripts/world/wildlife.gd").new()
+var sky=preload("res://scripts/world/showers.gd").new()
 var forest=Oakwood.new()
 var player=Scout.new()
 var enemies=[]
 var rivals=[]
 var queen
 var bird
+var flight=preload("res://scripts/game/lift.gd").new()
 var bullets=[]
 var pool=[]
 var spark_mesh
 var explored=[]
+var alarmed=[]
 var location="South approach"
 var last_victim
 var damage_sum=0
@@ -51,6 +55,8 @@ func start(save_data,audio):
 				if entry.items.has(ammo): entry.items[ammo]+=int(ceil(entry.items[ammo]*.25))
 	forest.light.shadow_enabled=profile.data.options.Shadows==1
 	forest.detail(forest.light.shadow_enabled)
+	wildlife.populate(forest)
+	sky.setup(forest)
 	add_child(player)
 	player.position=Oakwood.at(Oakwood.SPAWNS[0])+Vector3.UP*.35
 	player.init(self,profile)
@@ -147,6 +153,7 @@ func burst(point):
 		tw.tween_callback(recycle.bind(mote))
 
 func volley(unit,origin,point,w,spread):
+	wildlife.scatter(origin,w.get("noise",25))
 	var dir=(point-origin).normalized()
 	if unit==player:
 		flash.position=origin+dir*.72
@@ -215,6 +222,15 @@ func can_loot(origin,obj):
 	return hit.is_empty() or obj.is_ancestor_of(hit.collider)
 
 func take_all(entry,dst):
+	if entry.place=="Alarm lockbox" and entry.object.get_instance_id() not in alarmed:
+		alarmed.append(entry.object.get_instance_id())
+		var center=entry.object.position
+		if player.position.distance_to(center)<36: sound.play("boss")
+		noise(center,46)
+		for side in [-1,1]:
+			if enemies.size()>=AI_LIMIT: break
+			var ambush=Oakwood.flat(center)+Vector2(side*1.4,10)
+			spawn("Stag" if side==1 else "Ant",Oakwood.at(ambush)+Vector3.UP*.4).investigate(center)
 	for id in entry.items.keys():
 		var count=entry.items[id]
 		if is_same(dst,profile.bag):
@@ -233,6 +249,7 @@ func interact():
 		player.sync()
 		sound.play("loot")
 		message("Pack full  •  Open your pack" if near.items.size() else label+"  •  Supplies taken")
+		if label=="Alarm lockbox": message("Lockbox alarm   •   Hostiles at the entrance")
 		near=null
 	elif exit_index!=-1 and clock.call_bird(exit_index):
 		var p=forest.beacons[exit_index].position
@@ -302,25 +319,17 @@ func end(reason):
 	outcome=reason
 	if outcome!="Extracted": forest.cache(player.position,profile.bag.duplicate(),"Lost kit",true)
 	profile.finish(reason,clock.elapsed)
-	ending=2.4 if outcome=="Extracted" else 1.5
+	ending=flight.DURATION if outcome=="Extracted" else 1.5
 	player.model.visible=true
 	if reason=="Extracted":
 		sound.play("call")
-		bird.position=player.position+Vector3.UP*3.1
-		player.camera.top_level=true
-		player.camera.global_position=player.global_position+Vector3(5,2.25,7)
-		player.camera.look_at(player.position+Vector3.UP*2)
+		flight.begin(self)
 
 func tick(dt,c):
 	if outcome!="":
 		ending-=dt
 		if outcome=="Extracted":
-			var rise=dt*(2.4-ending)*3.6
-			bird.flap(dt)
-			bird.position.y+=rise
-			player.position.y+=rise
-			player.camera.look_at(player.position+Vector3.UP*2)
-			player.model.pose(dt,0,"lift")
+			flight.frame(self,dt)
 		else: player.model.pose(dt,0,"dead")
 		if ending<=0: settled.emit()
 		return
@@ -341,6 +350,8 @@ func tick(dt,c):
 		inside=player.position.distance_to(p)<=4
 		var left=max(clock.arrival-clock.elapsed,0)
 		bird.position=p.lerp(player.position,1-smoothstep(0,2,left))+Vector3(0,3.14+left*.54,-left*2.05)
+		bird.rotation.z=.19*sin(left*1.7)*smoothstep(0,3,left)
+		bird.position.x+=sin(left*.88)*minf(3,left*.5)
 		bird.flap(dt)
 	var result=clock.advance(dt*(30 if fast else 1),inside,player.hp>0)
 	if result!="":
@@ -353,8 +364,18 @@ func tick(dt,c):
 	milestones(before)
 	course.tick(self,dt)
 	forest.cycle(clock.elapsed,player.position)
-	sound.blend(smoothstep(1440,1620,clock.elapsed))
+	sky.tick(self)
+	wildlife.tick(self,dt)
 	location="Oakwood"
+	for village in Oakwood.DENS:
+		var delta=Oakwood.flat(player.position)-Oakwood.DENS[village]
+		if abs(delta.x)<10 and delta.y> -6 and delta.y<27:
+			location=village+" cellar" if delta.y<11 else village
+			if village not in explored:
+				explored.append(village)
+				profile.progress("explored",12)
+				message(village+" discovered   •   Look north for the cellar")
+			break
 	for name_ in Oakwood.PLACES:
 		if Oakwood.flat(player.position).distance_to(Oakwood.PLACES[name_])<13:
 			location=name_

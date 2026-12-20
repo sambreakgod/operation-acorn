@@ -3,6 +3,7 @@ extends CharacterBody3D
 var raid
 var kind=""
 var rival=false
+var tactics
 var boss=false
 var flying=false
 var home
@@ -65,6 +66,8 @@ func spawn(world,id,p):
 		visual=preload("res://scenes/squirrel.tscn").instantiate()
 		add_child(visual)
 		weapon=["Pistol","Rifle","Scatter"].pick_random()
+		tactics=preload("res://scripts/game/rival.gd").new()
+		tactics.magazine=Catalog.GUNS[weapon].mag
 		gear={weapon:1,"Bandage":1}
 		gear[Catalog.GUNS[weapon].ammo]=24
 		visual.build(["Fox","Black","Grey"].pick_random(),weapon)
@@ -75,7 +78,7 @@ func spawn(world,id,p):
 		visual.build(kind,cfg[6])
 		gear={"Acorns":randi_range(3,12),"Scrap":1}
 		if boss:
-			gear={"Royal":1,"Royal jelly":1,"Seeds":30,"Acorns":100,"Cannon":1,"Cells":12}
+			gear={"Cannon plan":1,"Royal":1,"Royal jelly":1,"Seeds":30,"Acorns":100,"Cannon":1,"Cells":12}
 			var m=Carve.new()
 			for i in 40:
 				var edge=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/40)
@@ -145,6 +148,7 @@ func choose_target():
 		var dist=position.distance_to(agent.position)
 		if agent==raid.player:
 			dist*=1+(.52 if agent.low else 0.0)+(.2 if agent.species=="Black" else 0.0)+agent.profile.data.skills.Survival*.04
+		if rival and agent!=raid.player and dist>4: dist*=1.17
 		if dist>=closest: continue
 		if raid.ray(center(),agent.position+Vector3.UP*.74,1).is_empty():
 			target=agent
@@ -159,22 +163,7 @@ func choose_target():
 		memory=3.6
 	elif memory<=0:
 		if rival:
-			var best=INF
-			var escape=gear.get("Acorns",0)>=24 or not gear.has(Catalog.GUNS[weapon].ammo)
-			for entry in (raid.forest.beacons if escape else raid.forest.caches):
-				var object=entry if escape else entry.object
-				var dist=position.distance_to(object.position)
-				if dist<best and abs(object.position.y-position.y)<5:
-					goal=object.position
-					best=dist
-					if dist<1.7 and not escape and raid.can_loot(center(),object):
-						raid.take_all(entry,gear)
-						break
-			if escape and best<3.8:
-				exit_time+=.24
-				if exit_time>=30:
-					dead=true
-					queue_free()
+			tactics.scavenge(self)
 		elif patrol<=0:
 			patrol=randf_range(2,6)
 			goal=home+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*randf_range(.6,6.8)
@@ -210,6 +199,9 @@ func tick(dt):
 	if dead: return
 	for key in ["cooldown","think","memory","patrol","summon","retreat","stomp","shelter"]:
 		set(key,get(key)-dt)
+	if rival:
+		tactics.tick(self,dt)
+		if dead: return
 	if think<=0:
 		detail()
 		think=.24 if rival or position.distance_squared_to(raid.player.position)<1225 else .72
@@ -226,8 +218,13 @@ func tick(dt):
 		visual.pose(dt,0,"warn")
 		if stomp_windup<=0: shockwave()
 		return
-	if rival and shelter>0: goal=cover
-	var dir=goal-position
+	var destination=goal
+	if rival:
+		if shelter>0: destination=cover
+		elif memory>0 and not seen:
+			tactics.plan_flank(self)
+			if tactics.flank_time>0: destination=tactics.flank
+	var dir=destination-position
 	dir.y=0
 	var distance=dir.length()
 	dir=dir.normalized()
@@ -235,9 +232,10 @@ func tick(dt):
 	if not seen and memory<=0 and not rival: speed*=.38
 	if distance<.61: speed=0.0
 	var mode="idle"
-	if rival and retreat>0 and retreat<.16 and gear.has("Bandage"):
-		Catalog.add(gear,"Bandage",-1)
-		hp+=35
+	if rival and retreat>0 and retreat<.16 and (gear.has("Medkit") or gear.has("Bandage")):
+		var aid="Medkit" if gear.has("Medkit") else "Bandage"
+		Catalog.add(gear,aid,-1)
+		hp=mini(cfg[0],hp+Catalog.MEDS[aid])
 		retreat=0
 	if seen and windup<=0 and charge<=0 and shelter<=0:
 		if boss and stomp<=0 and distance<6.5:
@@ -252,22 +250,23 @@ func tick(dt):
 			raid.sound.play("boss")
 		if rival:
 			mode="aim"
-			if hp<39 and gear.has("Bandage"):
+			if hp<39 and (gear.has("Bandage") or gear.has("Medkit")):
 				if retreat<=0:
 					retreat=2.6
 					seek_cover()
 				dir=-dir
 				mode="heal"
-			elif distance<15 and gear.has(Catalog.GUNS[weapon].ammo):
-				dir=dir.rotated(Vector3.UP,strafe*1.58)
-				speed*=.48
-				if cooldown<=0:
-					var w=Catalog.GUNS[weapon]
-					raid.volley(self,center()+Vector3.UP*.21,target.position+Vector3.UP*.68,w,.114 if weapon=="Scatter" else .062)
-					Catalog.add(gear,w.ammo,-1)
-					cooldown=randf_range(.84,1.48)/aggression
-					visual.kick=1
-					if position.distance_to(raid.player.position)<30: raid.sound.play(weapon,.39)
+			elif not gear.has(Catalog.GUNS[weapon].ammo):
+				# Break line of sight rather than rushing a loaded opponent.
+				dir=-dir
+			elif distance<16:
+				tactics.plan_flank(self)
+				if tactics.flank_time>0:
+					dir=(tactics.flank-position).slide(Vector3.UP).normalized()
+				else:
+					dir=dir.rotated(Vector3.UP,strafe*(2.24 if distance<5 else 1.58))
+					speed*=.48
+				tactics.shoot(self)
 		if kind in ["Ladybird","Queen","Stag","Dragonfly"] and distance<10 and distance>2 and cooldown<=0:
 			windup=.84 if boss else .52
 			heading=dir
@@ -312,6 +311,7 @@ func tick(dt):
 		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),min(1,dt*9))
 	move_and_slide()
 	if retreat>0: mode="heal"
+	elif rival and tactics.reload_left>0: mode="reload"
 	if position.distance_squared_to(raid.player.position)<1600: visual.pose(dt,speed,mode)
 
 func bite():

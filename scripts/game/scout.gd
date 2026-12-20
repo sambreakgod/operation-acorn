@@ -37,6 +37,7 @@ var zoom=0.0
 var aiming=false
 var low=false
 var climbing=false
+var parkour=preload("res://scripts/game/parkour.gd").new()
 var grip=preload("res://scripts/game/free_climb.gd").new()
 var lock=0.0
 var tired=false
@@ -157,7 +158,7 @@ func tick(dt,c):
 	if busy>0:
 		busy-=dt
 		if busy<=0: complete_action()
-	elif not climbing and dodge<=0 and vault<=0:
+	elif not climbing and dodge<=0 and vault<=0 and parkour.roll<=0:
 		if c.has("heal"):
 			for id in ["Antidote","Dressing","Bandage","Medkit","Energy nut"]:
 				if id=="Antidote" and not effects.has("Venom") and not effects.has("Web"): continue
@@ -182,6 +183,9 @@ func tick(dt,c):
 	if low: mode="crouch"
 	if busy>0: mode=activity
 	if not is_on_floor(): mode="air"
+	if parkour.slide: mode="slide"
+	if parkour.roll>0: mode="roll"
+	if parkour.side: mode="wallrun"
 	if climbing: mode="climb" if grip.path.is_empty() else "pull"
 	var facing=atan2(grip.normal.x,grip.normal.z)-yaw if climbing else 0.0
 	model.rotation.y=lerp_angle(model.rotation.y,facing,minf(1,dt*18))
@@ -189,7 +193,14 @@ func tick(dt,c):
 	if vault>0: mode="vault"
 	if kick_time>0: mode="kick"
 	model.pose(dt,velocity.length(),mode,delta_look.x*9+velocity.dot(basis.x)*.042,pitch)
-	model.rotation.z=sin(dodge/.26*PI)*.61*sign(dash.dot(transform.basis.x))
+	model.rotation.z=lerp_angle(model.rotation.z,sin(dodge/.26*PI)*.61*sign(dash.dot(transform.basis.x))-parkour.side*.59,minf(dt*21,1))
+	if parkour.roll>0:
+		var theta=parkour.roll/.38*TAU
+		model.rotation.x=theta
+		model.position=Vector3(0,.76*(1-cos(theta)),-.76*sin(theta))
+	else:
+		model.rotation.x=0
+		model.position=Vector3.ZERO
 
 func move_scout(dt,c):
 	rotation.y=yaw
@@ -199,6 +210,7 @@ func move_scout(dt,c):
 		return
 	brace=0
 	if not grip.path.is_empty():
+		parkour.reset()
 		grip.advance(self,dt,c)
 		return
 	var dir=transform.basis*Vector3(c.move.x,0,c.move.y)
@@ -239,6 +251,7 @@ func move_scout(dt,c):
 	if "Web" in effects: speed*=.22
 	var drain=0.0
 	if climbing:
+		parkour.reset()
 		drain=3+9*minf(1,c.move.length())
 		jump_buffer=0
 		ground_grace=0
@@ -256,6 +269,7 @@ func move_scout(dt,c):
 			kick_time=.28
 			climbing=false
 			stamina-=9
+			parkour.leap(self,leap)
 		elif c.crouch_held or (c.move.y>.3 and is_on_floor()):
 			climbing=false
 			lock=.4
@@ -301,6 +315,7 @@ func move_scout(dt,c):
 			ground_grace=0
 			spring=launch
 			velocity.y=8.7*boost
+			if launch==0: parkour.leap(self,dir)
 			stamina-=9
 			raid.sound.play("step")
 		elif species=="Flying" and c.jump_held and velocity.y< -2 and not tired:
@@ -308,13 +323,16 @@ func move_scout(dt,c):
 			drain=9
 		if dir.z>-.35 or kick_time>0 or "Web" in effects: spring=0
 		if spring>0: velocity.z=-spring
+		drain=maxf(drain,parkour.move(self,dt,c,dir,sprint))
 	stamina=clamp(stamina+dt*(-drain*effort/boost if drain else 14*boost),0,traits[3])
 	if stamina<=0: tired=true
 	elif stamina>20: tired=false
 	was_grounded=is_on_floor()
 	var falling=velocity.y
 	move_and_slide()
-	if not was_grounded and is_on_floor() and falling< -4: land=.16
+	if not was_grounded and is_on_floor() and falling< -4:
+		land=.16
+		parkour.landed(self,dir,falling)
 	if footstep<=0 and (is_on_floor() or climbing) and dir.length()>.2:
 		footstep=.27 if sprint else .4
 		raid.sound.play("step",.45 if low else .8)

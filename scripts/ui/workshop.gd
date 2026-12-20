@@ -16,7 +16,7 @@ static func draw_page(ui):
 	var equipped=id==ui.main.primary()
 	ui.label("Starting weapon" if equipped else "Preview only",93,444,385,17,MINT if equipped else ui.GOLD,ui.heavy,1)
 	ui.label("Parts apply to all weapons in your pack.",92,487,389,16,ui.PAPER,null,1)
-	ui.label("Pouch items are safe but inactive.",92,516,389,16,ui.FAINT,null,1)
+	ui.button("Weapon blueprints   ›",113,518,345,ui.change.bind("Blueprints"),true,46)
 	ui.label("PART   /   MATERIALS IN STORAGE",518,142,358,15,ui.FAINT,ui.heavy)
 	ui.label("BASE    ›    FITTED",790,142,198,15,ui.FAINT,ui.heavy)
 	for i in Catalog.PARTS.size():
@@ -45,6 +45,32 @@ static func draw_page(ui):
 	ui.button("Traders",1014,606,176,ui.materials_shop)
 	if ui.feedback=="":
 		ui.label("Craft to storage. Fit to risk a part in your next raid.",244,618,576,17,ui.PAPER)
+
+static func plans(ui):
+	var stash=ui.profile.data.stash
+	ui.label("Carry a plan out in your pack. Keep it in storage to craft more copies.",84,141,1090,20,ui.PAPER,ui.heavy)
+	for i in Catalog.PLANS.size():
+		var id=Catalog.PLANS.keys()[i]
+		var spec=Catalog.PLANS[id]
+		var y=194+i*128
+		var owned=stash.has(id)
+		var ready=owned
+		var bill=[]
+		for material in spec.cost:
+			var amount=stash.get(material,0)
+			if amount<spec.cost[material]: ready=false
+			bill.append("%s %d/%d"%[material,amount,spec.cost[material]])
+		ui.panel(81,y,1115,114,Color("125769") if owned else Color("16456a"))
+		var gun=Catalog.GUNS[spec.gun]
+		ui.label(gun.name,103,y+17,403,21,Catalog.color(spec.gun),ui.heavy)
+		ui.label("In storage" if owned else "Recover at "+spec.site,103,y+62,400,17,MINT if owned else ui.FAINT)
+		ui.label("%d damage    •    %d %s"%[gun.damage,gun.mag,gun.ammo],506,y+18,463,19,ui.PAPER,ui.heavy)
+		ui.label("    ".join(bill),506,y+63,474,17,MINT if ready else ui.FAINT)
+		if owned:
+			ui.button("Build",992,y+28,177,ui.modify.bind(id,"craft"),ready,56)
+		else:
+			ui.label("PLAN MISSING",991,y+43,177,16,ui.GOLD,ui.heavy,1)
+	ui.button("Loadout",983,606,207,ui.change.bind("Storage"))
 
 static func preview(ui,id,kit):
 	var pane=SubViewportContainer.new()

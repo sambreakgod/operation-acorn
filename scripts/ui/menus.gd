@@ -93,7 +93,7 @@ func badge(x,y,side):
 	place(icon,x,y,side,side)
 
 func change(page):
-	if page=="Workshop" and state!="Workshop":
+	if page=="Workshop" and state not in ["Workshop","Blueprints"]:
 		workshop_origin=state
 		preview_gun=main.primary()
 	if page=="Settings" and state in ["Title","Treehouse"]: main.previous=state
@@ -144,7 +144,9 @@ func refresh():
 		panel(80,122,1116,2,GOLD.darkened(.58))
 		match state:
 			"How to play": guide()
+			"Field tips": field_tips()
 			"Deploy": deployment()
+			"Blueprints": preload("res://scripts/ui/workshop.gd").plans(self)
 			"Workshop": preload("res://scripts/ui/workshop.gd").draw_page(self)
 			"Storage","Pack","Trading post": inventory()
 			"Operators": operators()
@@ -216,6 +218,20 @@ func guide():
 		var y=151+i*85
 		label(str(i+1)+"   "+rows[i][0],86,y,302,23,GOLD,heavy)
 		label(rows[i][1],393,y+3,787,19,PAPER)
+	button("Parkour & loot   ›",626,606,248,change.bind("Field tips"))
+	button("Play Oakwood    ›",897,606,292,play_from_title,true)
+
+func field_tips():
+	var rows=[
+		["Goldleaf leap","Climb the tree to the right of spawn. Jump from the gold arrows."],
+		["Cross a wall","Sprint and jump alongside a wall. Jump again to kick away."],
+		["Keep speed","Sprint over low cover. Crouch downhill to slide. Move as you land to roll."],
+		["Break into a cellar","Find a red ! on the map. Enter from the south and expect an alarm."],
+		["Build a weapon","Extract a plan in your pack. Open Workshop → Weapon blueprints."]]
+	for i in rows.size():
+		var y=151+i*85
+		label(rows[i][0],86,y,302,22,GOLD,heavy)
+		label(rows[i][1],393,y+3,787,18,PAPER)
 	button("Play Oakwood    ›",897,606,292,play_from_title,true)
 
 func lobby():
@@ -261,10 +277,17 @@ func lobby():
 		label("%s     %d / %d"%[task[c[0]],count,c[1]],895,205,317,18,PAPER)
 		button("Reward ready    ›" if count==c[1] else "View missions    ›",893,251,313,open_missions,count==c[1],57)
 		break
-	panel(872,386,355,159)
-	label("OAKWOOD",896,398,300,34,GOLD,title_font)
+	panel(872,343,355,202)
+	button("Deck buddy   /   "+d.pet+"    ›",893,360,313,cycle_pet,false,56)
 	label("Solo PvE    •    30 minutes",896,457,314,19,PAPER,heavy)
 	label("Free starter kit" if d.kit.is_empty() else "%d packed stacks at risk"%d.kit.size(),896,497,313,18,FAINT)
+
+func cycle_pet():
+	var d=profile.data
+	d.pet=Profile.PETS[(Profile.PETS.find(d.pet)+1)%Profile.PETS.size()]
+	main.set_companion()
+	profile.save()
+	refresh()
 
 func open_missions():
 	rotating=false
@@ -386,7 +409,7 @@ func inventory():
 		for id in right: row(b,right,id,Catalog.title(id)+"   ×"+str(right[id])+"       ‹",transfer.bind(right,left,id,right[id]))
 	if not a.get_child_count(): label("Empty storage",97,268,420,17,FAINT)
 	if not b.get_child_count(): label("No items packed",666,268,400,17,FAINT)
-	help=label("Pouch holds one non-issued item per slot. Tap Equip or Use to activate." if raid else "Weapons load automatically. Armour, parts and packs activate when carried.",84,554,1100,16,FAINT)
+	help=label("One item per pouch slot. Issued gear and blueprints stay in your pack." if raid else "Weapons load automatically. Armour, parts and packs activate when carried.",84,554,1100,16,FAINT)
 	if trading: button("Workshop",936,606,255,change.bind("Workshop"))
 	if state=="Storage":
 		button("Workshop",653,606,275,change.bind("Workshop"))
@@ -405,7 +428,7 @@ func materials_shop():
 func modify(id,action):
 	feedback=profile.workshop(id,action)
 	if feedback=="":
-		feedback=id+{"craft":" crafted into storage","pack":" fitted to raid kit","remove":" returned to storage"}[action]
+		feedback=(Catalog.title(Catalog.PLANS[id].gun) if id in Catalog.PLANS else id)+{"craft":" crafted into storage","pack":" fitted to raid kit","remove":" returned to storage"}[action]
 		main.sfx.play("loot")
 	change(state)
 
@@ -415,6 +438,7 @@ func transfer(src,dst,id,count):
 		if state=="Pack":
 			main.raid.player.sync()
 		else: profile.save()
+	elif id in Catalog.PLANS: feedback="Blueprints must travel in the field pack"
 	else: feedback="Check weight, pouch space or issued gear"
 	change(state)
 

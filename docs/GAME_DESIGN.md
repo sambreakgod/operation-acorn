@@ -70,3 +70,19 @@ Workshop recipes use stored resources. Fitting a part moves it to the raid kit. 
 | Quick loader | 1 battery and 2 scrap | 20% shorter reload |
 | Moss wrap | 1 bandage and 1 scrap | 35% smaller AI hearing radius for shots |
 | Royal resin | 1 royal jelly and 1 amber | 12% more damage |
+
+## Living Oakwood
+
+Goldleaf teaches a branch jump near the south approach. A predicted gravity arc helps the squirrel line up a reachable branch while regular collision sweeps still control movement. Sprinting follows a limb until the player steers away. A wall run lasts up to 0.72 seconds per jump. Sliding needs a downhill slope. A hard landing with movement input triggers a short roll.
+
+Rabbits, hedgehogs, frogs and robins roam locally, flee from nearby shots and do not count towards the hostile population. Choosing a deck companion is cosmetic. The weather cycles through showers and mist with a variable start offset. Cover overhead suppresses rain and muffles its sound. Time-of-day milestones and extraction deadlines continue through all weather.
+
+The red map markers indicate alarmed cellars under Honeybell and Clover End. Each alarm alerts nearby enemies once and sends up to two guards within the AI cap. Rivals can take plans and attempt to escape. They check firing lanes, flank, reload from limited supplies and need thirty uninterrupted seconds at a beacon to escape. The player's pickup uses a separate clock and a short orbiting camera shot after settlement.
+
+| Reusable plan | Source | Materials per weapon |
+|---|---|---|
+| Mini tactical rifle | Honeybell lockbox | 4 scrap, 1 battery, 2 caps |
+| Woodland precision rifle | Clover End lockbox | 5 scrap, 1 battery, 1 amber |
+| Experimental energy cannon | Ant Queen | 2 batteries, 1 royal jelly, 1 amber |
+
+Plans cannot be secured in the pouch. Keep at least one copy in storage for future builds. Each craft consumes materials and adds one weapon to storage.

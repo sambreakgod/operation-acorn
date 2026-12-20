@@ -51,7 +51,7 @@ func plan(p,hit):
 			anchor=top.collider
 			return
 	# A deck adjoining the back of the climber can be reached through a notch.
-	var behind=p.position+normal*.66
+	var behind=p.position+normal*.93
 	var shelf=p.raid.ray(behind+Vector3.UP*1.8,behind+Vector3.UP*.46)
 	if shelf and shelf.normal.y>.82 and shelf.collider.is_in_group("climb"):
 		var landing=shelf.position+Vector3.UP*.072

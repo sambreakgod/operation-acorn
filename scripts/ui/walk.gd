@@ -186,6 +186,17 @@ func tick(dt):
 	arrange()
 	deck.vendor.pose(dt)
 	deck.owl.flap(dt*.42)
+	var friend=main.companion
+	friend.visible=mode=="walk"
+	var spot=main.portrait.position+Vector3(.98,0,.44)
+	var direction=spot-friend.position
+	if direction.length()>.14:
+		friend.rotation.y=lerp_angle(friend.rotation.y,atan2(-direction.x,-direction.z),minf(1,dt*8))
+		friend.position=friend.position.move_toward(spot,dt*5.9)
+		friend.position.y=.08+absf(sin(main.time*8))*.21
+	else:
+		friend.position.y=.054
+		friend.rotation.y=lerp_angle(friend.rotation.y,PI,minf(1,dt*5))
 	var actor=main.portrait
 	var pad=main.controls
 	if mode=="round":

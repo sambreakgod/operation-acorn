@@ -14,6 +14,8 @@ func start():
 	await shot("title")
 	game.menus.change("How to play")
 	await shot("guide")
+	game.menus.change("Field tips")
+	await shot("tips")
 	game.menus.change("Treehouse")
 	await shot("home")
 	game.menus.change("Workshop")
@@ -23,6 +25,8 @@ func start():
 	for part in Catalog.PARTS: game.profile.data.kit[part]=1
 	game.menus.refresh()
 	await shot("fitted")
+	game.menus.change("Blueprints")
+	await shot("plans")
 	game.profile.data.kit=previous
 	game.menus.change("Walk")
 	await shot("walk")
@@ -69,6 +73,17 @@ func start():
 	game.raid.toast_time=0
 	for i in 14: await physics_frame
 	await shot("course")
+	p.position=Oakwood.at(Vector2(-44,68))+Vector3.UP*.12
+	p.pitch=-.24
+	await shot("village")
+	game.raid.sky.offset=0
+	game.raid.clock.elapsed=90
+	for i in 38: await physics_frame
+	await shot("rain")
+	p.position=Oakwood.at(Vector2(-44,46))+Vector3.UP*.16
+	p.pitch=-.12
+	await shot("cellar")
+	game.raid.clock.elapsed=0
 	game.raid.player.position=Oakwood.at(Vector2(17,61))+Vector3.UP*.2
 	game.raid.contextual()
 	game.raid.interact()
@@ -84,6 +99,12 @@ func start():
 	game.raid.player.position=Oakwood.at(Vector2(0,-41))+Vector3.UP*.15
 	game.raid.player.pitch=-.05
 	await shot("queen")
+	p.position=Oakwood.at(Vector2(17,61))+Vector3.UP*.16
+	game.raid.clock.elapsed=30
+	game.raid.forest.cycle(30,p.position)
+	game.raid.end("Extracted")
+	game.raid.ending=1.52
+	await shot("lift")
 	quit()
 
 func shot(id):

@@ -26,3 +26,10 @@ Author tileable bark, wood grain, moss, worn canvas, brushed brass, painted scra
 ## Sound
 
 Replace synthesised pulses in `scripts/game/sound.gd` with original or licensed recordings. Supply day, dusk, night, water and tunnel loops, surface footsteps and climbing scrapes, fabric, species-specific movement and attacks, Queen warning and impact, distinct weapon reports, feeds, reloads, hits, pickups, bird calls, wingbeats and menu responses. Add spatial mixing, dynamics controls and subtitles for gameplay cues.
+
+### Wildlife, settlements and rescue
+
+- Replace the procedural rabbit, robin, frog and hedgehog meshes with rigged models with idle, alert, flee, follow and flight or hopping loops. Preserve their small silhouettes and shared home-deck scale.
+- Add painted bark, roof shingles and fabric to the village kit. Give cellar doors, timber supports and lockboxes distinct alarm lights and warning decals.
+- Capture climbing hand placements, wall-run transitions, knee slides and landing rolls for the operator rig. Add a rescue harness and coordinated claw and shoulder animation for the lift.
+- Record rain under leaves, rain over timber, village ambience, species-specific calls and a lockbox siren.
