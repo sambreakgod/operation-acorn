@@ -164,6 +164,7 @@ func touch():
 func integration():
 	var fresh=Profile.new()
 	fresh.path="user://automation.json"
+	fresh.data.easy=false # Regression coverage for Standard raids with manual looting.
 	fresh.save()
 	game=load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
