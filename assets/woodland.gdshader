@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 
 uniform bool foliage = false;
+uniform bool oak = false;
 varying vec3 world;
 varying vec3 local;
 
@@ -27,6 +28,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (oak && local.y > 8.0 && length(VERTEX) < 6.0) {
+		if (smoothstep(3.6,6.0,length(VERTEX)) < hash(floor(FRAGCOORD.xy))) discard;
+	}
 	if (foliage) {
 		float coverage = smoothstep(.54,1.75,length(VERTEX));
 		if (coverage < hash(floor(FRAGCOORD.xy))) discard;

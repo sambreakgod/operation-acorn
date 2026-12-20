@@ -126,13 +126,13 @@ func _draw():
 	bar(Vector2(left+15,base-24),258,player.stamina/player.traits[3],GOLD)
 	var status=player.effects.keys()
 	if player.tired: status.append("Exhausted")
-	if player.climbing: status.append("Climbing")
+	if player.climbing: status.append("Climbing" if player.grip.path.is_empty() else "Pulling up")
 	if player.vault>0: status.append("Vault")
 	if player.kick_time>0: status.append("Wall kick")
 	if raid.course.progress>=0:
 		plate(Vector2(x-139,top+61),Vector2(278,39))
 		text_at(Vector2(x,top+87),"Canopy Run   %d/4   %.1f s"%[raid.course.progress,raid.course.elapsed],GOLD,18,true)
-	text_at(Vector2(left,base-103),"   /   ".join(status).to_upper(),RED,17)
+	text_at(Vector2(left,base-103),"   /   ".join(status).to_upper(),RED if player.tired or player.effects else MINT,17)
 	plate(Vector2(right-284,base-89),Vector2(284,89))
 	var w=Catalog.GUNS[player.weapon]
 	text_at(Vector2(right-265,base-60),w.name.to_upper(),Catalog.color(player.weapon),13 if w.name.length()>22 else 17)

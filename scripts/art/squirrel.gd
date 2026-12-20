@@ -164,13 +164,18 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	var wave=sin(clock*3)
 	kick=move_toward(kick,0,dt*6)
 	sting=move_toward(sting,0,dt*5)
-	var climbing=mode=="climb"
+	var climbing=mode in ["climb","pull"]
 	var low=mode in ["crouch","land","dodge","vault"]
 	body.position.y=lerp(body.position.y,abs(step)*.072+wave*.015-(.26 if low else 0.0),min(1,dt*18))
 	body.rotation.x=lerp(body.rotation.x,-.21*run+sting*.29+(-.38 if low else 0.0),min(1,dt*14))
 	head.rotation.x=pitch*.5-body.rotation.x*.7+.034*wave
 	head.rotation.y=sin(clock*1.32)*.11*(1-run)
 	lean=lerp(lean,clamp(turn,-.6,.6),min(1,dt*7))
+	if climbing:
+		body.rotation.x=lerp(body.rotation.x,-.52 if mode=="pull" else -.19,minf(1,dt*21))
+		body.position.z=lerp(body.position.z,.16,minf(1,dt*14))
+		head.rotation.x=.41
+	else: body.position.z=lerp(body.position.z,0.0,minf(1,dt*14))
 	if mode=="vault":
 		body.rotation.z=lerp(body.rotation.z,-.77,min(1,dt*21))
 		body.rotation.x=lerp(body.rotation.x,-.94,min(1,dt*16))

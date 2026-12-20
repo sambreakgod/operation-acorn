@@ -209,7 +209,7 @@ func guide():
 	var rows=[
 		["Move & look","Push the left stick and swipe with your right thumb." if touch else "Move with WASD and turn with the mouse."],
 		["Collect supplies","Open the first crate with Use. Tap your weapon to switch." if touch else "Press E at the first crate. Press V to switch weapons."],
-		["Fight & climb","Drag Fire to shoot. Hold Jump while pushing into a tree." if touch else "Right click to aim, left click to fire. Hold W and Space against a tree."],
+		["Fight & climb","Drag Fire to shoot. Hold Jump and push into walls or trees." if touch else "Right click to aim, left click to fire. Hold W and Space to climb walls or trees."],
 		["Keep valuables","Tap Bag and move rare items into your secure pouch." if touch else "Press Tab and move rare items into your secure pouch."],
 		["Escape","Follow the mint diamond. Call the bird and stay in the ring for 30 seconds."]]
 	for i in rows.size():
@@ -586,7 +586,7 @@ func pause_menu():
 			"Swipe the open right side to look. Tap AIM to zoom in or out.",
 			"Hold the gold trigger to fire. Drag it to follow your target.",
 			"Tap the ammo panel to switch weapons. SWAP changes shoulder.",
-			"Move into a trunk and hold JUMP to climb. DUCK lets go.",
+			"Hold JUMP into walls or trees. Slide sideways or DUCK to drop.",
 			"Tap DUCK to crouch, DODGE to evade and + HP to heal.",
 			"Tap USE or the message near a supply case or beacon.",
 			"Defend the beacon. Stand inside the ring when the bird arrives."
@@ -594,7 +594,7 @@ func pause_menu():
 		for i in tips.size(): label(tips[i],470,218+43*i,715,18)
 		return
 	for i in 8:
-		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dodge","Space   Jump   /   Face a trunk and hold forward + jump to climb","Jump again to leap off   •   Crouch to drop","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons      V   Cycle      F   Strike      G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Keep valuables in your pouch. Everything else is at risk.","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
+		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dodge","Space   Jump   /   Hold forward + jump into walls or trees to climb","Jump again to leap off   •   Crouch to drop","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons      V   Cycle      F   Strike      G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Keep valuables in your pouch. Everything else is at risk.","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
 	button("Confirm loss of pack",82,436,298,main.abandon,true)

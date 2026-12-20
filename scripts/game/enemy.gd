@@ -167,7 +167,7 @@ func choose_target():
 				if dist<best and abs(object.position.y-position.y)<5:
 					goal=object.position
 					best=dist
-					if dist<1.7 and not escape and not raid.blocked(center(),goal):
+					if dist<1.7 and not escape and raid.can_loot(center(),object):
 						raid.take_all(entry,gear)
 						break
 			if escape and best<3.8:

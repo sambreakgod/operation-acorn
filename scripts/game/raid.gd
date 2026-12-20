@@ -210,6 +210,10 @@ func damage(target,amount,from,friendly,headshot=false):
 			if target.boss: profile.progress("queens",180)
 			else: message(target.kind+" down   +20 XP")
 
+func can_loot(origin,obj):
+	var hit=ray(origin,obj.global_position+Vector3.UP*.5)
+	return hit.is_empty() or obj.is_ancestor_of(hit.collider)
+
 func take_all(entry,dst):
 	for id in entry.items.keys():
 		var count=entry.items[id]
@@ -250,7 +254,7 @@ func contextual():
 	var best=2.55
 	for entry in forest.caches:
 		var dist=entry.object.position.distance_to(p)
-		if dist<best and not blocked(p+Vector3.UP,entry.object.position+Vector3.UP*.5):
+		if dist<best and can_loot(p+Vector3.UP,entry.object):
 			near=entry
 			best=dist
 	if near:

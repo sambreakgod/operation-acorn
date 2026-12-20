@@ -5,7 +5,7 @@
 | Move, look | WASD, mouse | Left and right sticks |
 | Shoot, aim | Left and right mouse | Right and left triggers |
 | Sprint, crouch | Hold Shift, Ctrl | Hold left or right stick button |
-| Jump, climb | Space, hold forward + Space at bark | A, forward + A |
+| Jump, climb | Space, hold forward + Space at a surface | A, forward + A |
 | Leap, release | Jump again, crouch | A, right stick button |
 | Dodge | Alt with direction | B |
 | Reload | R | Y |
@@ -19,9 +19,9 @@
 | Pause | Esc | Start |
 | Debug clock | F8 or T in a debug build | — |
 
-The flying squirrel glides while jump is held on descent. Start climbing on marked trunks and outpost barricades while facing them. Use movement to traverse sideways. Jump away before stamina runs out.
+The flying squirrel glides while jump is held on descent. Hold Jump and move into solid scenery to grip. Push up to climb and pull onto a clear ledge, sideways to shimmy or back to descend. Centre the stick to hang. Orbit the camera while holding on. Tap Jump again to leap away or crouch to drop before stamina runs out. Look for mossy limbs with tiny orange mushrooms to cross between trees.
 
-**Touch** uses the left stick or a floating movement origin. Push beyond the ring towards the arrows to sprint. The camera turns behind your direction of travel. Aiming, firing or swiping gives manual steering until you release the stick. Swipe open space on the right to look. Tap Aim to lock zoom and tap Exit to release it, or hold Aim for temporary zoom. Hold the gold trigger to fire and drag it to track targets. Tap the gun panel to cycle weapons. Swap changes shoulder. Duck toggles crouch and releases a climb. Jump again to leap from a trunk. Tap Use or the interaction prompt to loot or call a bird. Tap + HP to treat injuries. The pause button opens a touch guide. Adjust sensitivity and assistance under Settings. Launch with `godot -- --touch` to inspect the overlay on desktop.
+**Touch** uses the left stick or a floating movement origin. Push beyond the ring towards the arrows to sprint. The camera turns behind your direction of travel. Aiming, firing or swiping gives manual steering until you release the stick. Swipe open space on the right to look. Tap Aim to lock zoom and tap Exit to release it, or hold Aim for temporary zoom. Hold the gold trigger to fire and drag it to track targets. Tap the gun panel to cycle weapons. Swap changes shoulder. Duck toggles crouch and releases a climb. Jump again to leap from a grip. Tap Use or the interaction prompt to loot or call a bird. Tap + HP to treat injuries. The pause button opens a touch guide. Adjust sensitivity and assistance under Settings. Launch with `godot -- --touch` to inspect the overlay on desktop.
 
 **Settings** control volume, look sensitivity, gamepad and touch aim assistance, roll shake, shadows, 3D resolution and the frame cap. Menus use the platform's default UI navigation. Gamepad focus and physical phone layouts still require device testing.
 
@@ -41,6 +41,6 @@ In Practice, click or tap the moving target. A controller uses the left stick to
 
 ## Parkour
 
-Sprint into low cover to vault when there is headroom. On a phone, push past the stick's sprint arrows. Jump towards a wall and tap Jump again while airborne facing it to kick away. You get one wall kick before landing. Holding Jump against a climbable trunk still climbs it.
+Sprint into low cover to vault when there is headroom. On a phone, push past the stick's sprint arrows. Jump towards a wall and tap Jump again while airborne facing it to kick away. You get one wall kick before landing. Holding Jump against a wall still climbs it.
 
 Follow the pink line on the map from the mint flags by the starting supply case towards the Fallen Log. On this route, tap Jump for each platform or hold it after the hurdle to link jumps. You control sideways steering. Release forward to cancel the forward assist.

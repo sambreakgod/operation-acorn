@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/field-workshop** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/free-climb** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -27,6 +27,8 @@ For the quickest start, choose **Play Oakwood**. If your raid bag is empty, you 
 Start another free run. Loot the case and press **Tab**. Tap the shotgun’s name to put it in your secure pouch. Close the pack and let an enemy defeat you, or press **Esc → Abandon raid → Confirm loss of pack**. Only the pouch contents come back. Equipment you left in storage stays safe. Play again immediately with the free kit.
 
 ## Try the tree and the Queen
+
+Start with the supply case before opening it. Push towards it and hold **Jump** to climb on top. Try a rock, the outside of the hollow log or a tree under a mossy branch. Keep pushing up to pull yourself onto the branch. Release the stick and turn the camera to line up your walk across to the next tree. Some forks have extra loot.
 
 Go north to the giant central oak. Find the wooden rungs on the east or west side. Face the bark and hold **W + Space**. Keep climbing under the platform to get onto it. Jump a second time to leap away from a trunk. **Ctrl** lets go.
 

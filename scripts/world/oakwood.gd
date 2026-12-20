@@ -24,6 +24,8 @@ var beacons=[]
 var obstacles=[]
 var rng=RandomNumberGenerator.new()
 var oak_meshes=[]
+var branch_sets=[]
+var high_paths=[]
 var far_meshes=[]
 var light
 var env
@@ -72,10 +74,10 @@ func landscape():
 	terra.material_override=weather
 	terra.create_trimesh_collision()
 	for i in [-1,1]:
-		solid(Vector3(i*99,6,0),Vector3(1,40,200))
-		solid(Vector3(0,6,i*99),Vector3(200,40,1))
+		solid(Vector3(i*99,6,0),Vector3(1,120,200),false)
+		solid(Vector3(0,6,i*99),Vector3(200,120,1),false)
 
-func solid(pos,size):
+func solid(pos,size,climbable=true):
 	var body=StaticBody3D.new()
 	var node=CollisionShape3D.new()
 	if size is Vector3:
@@ -90,6 +92,7 @@ func solid(pos,size):
 	body.add_child(node)
 	add_child(body)
 	body.position=pos
+	if climbable: body.add_to_group("climb")
 	return body
 
 func put(mesh,p,scale3=Vector3.ONE,limit=0):
@@ -114,8 +117,22 @@ func plant(p,r):
 	low.visibility_range_begin=high.visibility_range_end
 	low.visibility_range_end=112
 	low.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var trunk=solid(point+Vector3.UP*10,Vector2(r,24))
-	trunk.add_to_group("climb")
+	var top=25.9*high.scale.y
+	var trunk=solid(point+Vector3.UP*(top*.5-1),Vector2(r,top+2))
+	# Use the same branch endpoints, rotation and scale as the rendered oak.
+	for fork in branch_sets[index]:
+		for i in 2:
+			var a=high.global_transform*fork[i]-point
+			var b=high.global_transform*fork[i+1]-point
+			var limb=CollisionShape3D.new()
+			var shape=BoxShape3D.new()
+			var width=(.76 if i==0 else .39)*r
+			shape.size=Vector3(width,.63 if i==0 else .34,a.distance_to(b)+.14)
+			limb.shape=shape
+			trunk.add_child(limb)
+			limb.position=(a+b)*.5+point-trunk.position
+			limb.basis=Basis.looking_at(b-a)
+
 	trees.append([p,r])
 	obstacles.append([p,r])
 
@@ -145,7 +162,8 @@ func scatter():
 		for p in [Vector2(i,-104),Vector2(i,104),Vector2(-104,i),Vector2(104,i)]:
 			put(far_meshes[abs(i)%3],at(p),Vector3(3.8,1.65,3.8),109)
 	var shapes=[]
-	for kind in 4: shapes.append(Woodland.cluster(kind))
+	var caps=[]
+	for kind in 4: shapes.append(Woodland.cluster(kind,caps))
 	for x in range(-100,100,20):
 		for z in range(-100,100,20):
 			for kind in 4:
@@ -166,7 +184,13 @@ func scatter():
 				lod.append(clump)
 	for i in 65:
 		var p=PLACES["Mushroom Grove"]+Vector2.RIGHT.rotated(rng.randf()*TAU)*rng.randf_range(2,12)
-		put(shapes[0],at(p),Vector3.ONE*rng.randf_range(1.3,4.6),54)
+		var grove=put(shapes[0],at(p),Vector3.ONE*rng.randf_range(1.3,4.6),54)
+		for cap in caps:
+			var h=cap[1]*grove.scale.x
+			if h<.53: continue
+			var tip=grove.global_transform*cap[0]
+			solid(tip-Vector3.UP*h*.31,Vector2(.14*h,1.42*h))
+			solid(tip+Vector3.UP*h*.06,Vector2(.48*h,.48*h))
 
 func detail(high):
 	for pair in tree_lods:
@@ -198,6 +222,8 @@ func field_sites():
 				var b=a+Vector3(side*3.33,-1.39,0)
 				m.quad(a,b,b+Vector3.BACK*.7,a+Vector3.BACK*.7,Color(canvas).darkened(.055*(i%2)))
 				m.tri(b,b+Vector3(.0,-.35,.36),b+Vector3.BACK*.7,"952e1a" if not ridge else "d1a443")
+			var canopy=solid(base+Vector3(side*1.665,3.22,0),Vector3(3.61,.11,5.6))
+			canopy.rotation.z=-side*atan2(1.39,3.33)
 			var box=Vector3(side*2.2,.25,0)
 			m.block(box,Vector3(1,1.45,2.6),"604233")
 			solid(base+box,Vector3(1,1.45,2.6))
@@ -207,6 +233,7 @@ func field_sites():
 				for size in [Vector3(.16,.035,.64),Vector3(.64,.035,.16)]:
 					m.block(box+Vector3.UP*.76,size,"f34a31")
 		if ridge:
+			solid(base+Vector3(2,6,0),Vector2(.125,6))
 			m.beam(Vector3(2,-1,0),Vector3(2,9,0),.14,.06,"403533")
 			for y in [7,8,9]:
 				m.beam(Vector3(.82,y,0),Vector3(3.18,y,0),.062,.061,"d4aa67")
@@ -231,6 +258,9 @@ func cache(pos,items,place="",drop=false):
 	Woodland.crate(m,Vector3.ZERO)
 	var obj=m.attach(self,pos,48)
 	if drop: obj.scale=Vector3.ONE*.6
+	else:
+		var box=solid(pos+Vector3.UP*.39,Vector3(1.19,.78,.86))
+		box.reparent(obj)
 	var marker=Label3D.new()
 	marker.text="◆"
 	marker.modulate=Color("ffd576")
@@ -251,6 +281,8 @@ func loot(place):
 
 func signpost(p,line):
 	var m=Carve.new()
+	solid(p-Vector3.UP*.4,Vector2(.1,2.04))
+	solid(p+Vector3.UP*.41,Vector3(2.47,.57,.135))
 	m.beam(Vector3.DOWN*1.45,Vector3.UP*.6,.094,.072,"482d24")
 	m.block(Vector3.UP*.41,Vector3(2.47,.57,.13),"543427")
 	for i in [-1,1]:
@@ -275,10 +307,12 @@ func landmarks():
 		var y=6.0 if side==1 else 9.0
 		var center=Vector3(side*7,y,0)
 		for i in range(-6,7):
-			m.block(center+Vector3(0,0,i*.399),Vector3(5,.247,.396),Woodland.BARK.pick_random())
-		var shelf=solid(center,Vector3(5,.24,5))
-		shelf.add_to_group("landing")
-		shelf.set_meta("outward",Vector3.RIGHT*side)
+			var inset=1.3 if abs(i)<=1 else 0.0
+			m.block(center+Vector3(side*inset*.5,0,i*.399),Vector3(5-inset,.247,.396),Woodland.BARK.pick_random())
+		# Open a real handhold beside the trunk so the capsule can pass.
+		solid(center+Vector3(.65*side,0,0),Vector3(3.7,.24,5))
+		for edge in [-1,1]:
+			solid(center+Vector3(-1.85*side,0,edge*1.55),Vector3(1.3,.24,1.9))
 		for z in [-2.28,2.28]:
 			for dx in [1.2,2.2]:
 				var peg=center+Vector3(dx*side,0,z)
@@ -291,13 +325,15 @@ func landmarks():
 			m.beam(rung-Vector3.BACK*.46,rung+Vector3.BACK*.46,.087,.087,"d09751")
 		signpost(Vector3(6.5*side,1,1.3),"↑   CROWN  /  %dm"%int(y))
 		m.beam(center-Vector3.RIGHT*side*2-Vector3.UP*3.6,center+Vector3.RIGHT*side*2,.414,.256,"664024")
-		cache(center+Vector3.UP*.13,loot("The Great Oak"),"The Great Oak")
+		cache(center+Vector3(0,.13,-1.36),loot("The Great Oak"),"The Great Oak")
 	m.beam(Vector3(8,5.67,0),Vector3(15,5.67,0),.54,.43,"79503a")
 	solid(Vector3(11,5.67,0),Vector3(6,.85,1))
 	for place in PLACES:
 		var p=PLACES[place]
 		if place=="The Great Oak": continue
 		if place=="The Pond": p+=Vector2(-11,0)
+		if place=="Ant Colony": p+=Vector2(1.65,1.65)
+		if place=="The Fallen Log": p.x+=1.08
 		cache(at(p)+Vector3.UP*.09,loot(place),place)
 	# Cross tunnels, timbered ceiling with four open slopes.
 	for axis in [0,1]:
@@ -314,7 +350,7 @@ func landmarks():
 				m.beam(end,end-Vector3.UP*5,.175,.246,"49282a")
 				m.oval(end-Vector3.UP*1.8,Vector3(.21,.34,.21),"ff932e")
 	for i in 4:
-		var p=PLACES["Ant Colony"]+Vector2.RIGHT.rotated(i*PI/2)*9
+		var p=PLACES["Ant Colony"]+Vector2(9,1.65).rotated(i*PI/2)
 		cache(at(p),loot("Ant Colony"),"Ant Colony")
 		glow(at(p)+Vector3.UP*2,"ff7225",7)
 	# Barricades and watch post
@@ -323,7 +359,7 @@ func landmarks():
 		for j in 11:
 			var b=p+Vector3((j-5)*.39,-.55,0)
 			m.beam(b,b+Vector3.UP*rng.randf_range(2.1,3.3),.25,.165,Woodland.BARK.pick_random())
-		solid(p,Vector3(4.4,3.8,.39)).add_to_group("climb")
+		solid(p,Vector3(4.4,3.8,.39))
 		m.block(p+Vector3.UP,Vector3(4.42,.231,.53),"43342e")
 		cache(p+Vector3.BACK,loot("Abandoned Outpost"),"Abandoned Outpost")
 	# Hollow shell along Z
@@ -352,10 +388,15 @@ func landmarks():
 		m.beam(p-Vector3.UP,end,1,1,"28545a" if i%2 else "9b2924",18)
 		m.beam(end-Vector3.UP*.81,end,1.08,1.01,"d79a46",18)
 		m.beam(end,end+Vector3.UP*.24,.45,.43,"b3b3a3")
-		solid(p,Vector2(1,5))
+		var bottom=p-Vector3.UP
+		var battery=solid((bottom+end)*.5,Vector2(1.015,bottom.distance_to(end)))
+		battery.rotation.z=-atan2(.64,end.y-bottom.y)
 	for i in 14:
 		var p=at(PLACES["Queen's Hollow"]+Vector2.RIGHT.rotated(i*.449)*10)
-		m.beam(p-Vector3.UP,p+Vector3.UP*rng.randf_range(2,6),1.32,.09,"442936")
+		var peak=rng.randf_range(2,6)
+		m.beam(p-Vector3.UP,p+Vector3.UP*peak,1.32,.09,"442936")
+		solid(p+Vector3.UP*.74,Vector2(.88,3.43))
+		if peak>2.59: solid(p+Vector3.UP*(peak+2.36)*.5,Vector2(.34,peak-2.36))
 		m.oval(p+Vector3.UP,Vector3(.87,1.52,.91),"913d32")
 	m.attach(self)
 	var signs={Vector2(-2.7,61):"↑   GREAT OAK",Vector2(17,46):"↓   KESTREL",
@@ -412,10 +453,13 @@ func setup(hub,upgraded=false):
 	dust.mesh=leaf
 	add_child(dust)
 	cycle(0,Vector3.ZERO)
+	var bark=weather.duplicate()
+	bark.set_shader_parameter("oak",true)
 	for i in 3:
-		oak_meshes.append(Woodland.oak(i))
+		branch_sets.append([])
+		oak_meshes.append(Woodland.oak(i,branch_sets.back()))
 		far_meshes.append(Woodland.distant_oak(i))
-		oak_meshes[i].surface_set_material(0,weather)
+		oak_meshes[i].surface_set_material(0,bark)
 	if hub:
 		Woodland.cabin(upgraded).attach(self).material_override=weather
 		put(oak_meshes[0],Vector3(-6,-2,-7),Vector3(3,1.4,3))
@@ -428,8 +472,10 @@ func setup(hub,upgraded=false):
 	field_sites()
 	preload("res://scripts/world/canopy_run.gd").build(self)
 	scatter()
+	preload("res://scripts/world/high_paths.gd").build(self)
 	for point in EXITS:
 		beacons.append(Woodland.beacon().attach(self,at(point)))
+		solid(at(point)+Vector3.UP*1.57,Vector2(.14,3.26))
 		glow(at(point)+Vector3.UP*2,"4effb6",7)
 	cache(at(Vector2(.85,63)),{"Acorns":12,"Scatter":1,"Cones":12},"Forward supply")
 	for p in [Vector2(-22,3),Vector2(26,43),Vector2(-59,-56),Vector2(15,-31),Vector2(-31,61)]:
