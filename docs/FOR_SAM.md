@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/treehouse-walk** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/field-workshop** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -49,3 +49,15 @@ Choose **Treehouse → Walk deck**. Tap any station to walk there and open it. Y
 ![Six stations on the treehouse deck](images/walk.png)
 
 Try **Practice → Start round**. Tap or click the moving bullseye as many times as you can in 30 seconds. Your best score lasts until you close the game. You can practice as often as you like without using your supplies. Choose **Leave**, then **Oakwood** to review your kit before deploying.
+
+## Try the Canopy Run
+
+Enter Oakwood, turn right at the supply crate and look for two mint flags. Turn north between them and sprint straight at the striped rail. Your squirrel vaults it automatically. After the rail, hold Jump and keep moving straight to leap between the platforms. Let go on the gold platform to search the case. Return to the flags if you miss a landing. The first finish in each raid earns 25 XP.
+
+![Canopy Run](images/course.png)
+
+## Build a sight
+
+Extract with three scrap or buy them from Rusty Red. Choose **Treehouse → Workshop** and press **Craft** beside Sight. Choose **Fit** to pack it for the next raid. The arrows change the preview weapon only. Choose **Loadout** to change the weapons you carry. Select **Remove** to return the part to storage before deploying.
+
+![Workshop preview of a fully fitted rifle](images/fitted.png)

@@ -10,6 +10,8 @@ var main
 var profile
 var state=""
 var shop=0
+var workshop_origin="Treehouse"
+var preview_gun="Sling"
 var frame
 var first
 var selected="Red"
@@ -91,6 +93,9 @@ func badge(x,y,side):
 	place(icon,x,y,side,side)
 
 func change(page):
+	if page=="Workshop" and state!="Workshop":
+		workshop_origin=state
+		preview_gun=main.primary()
 	if page=="Settings" and state in ["Title","Treehouse"]: main.previous=state
 	if page=="Contracts" and state in ["Treehouse","Walk"]: rotating=false
 	for key in scrolls: offsets[state+key]=scrolls[key].scroll_vertical
@@ -140,6 +145,7 @@ func refresh():
 		match state:
 			"How to play": guide()
 			"Deploy": deployment()
+			"Workshop": preload("res://scripts/ui/workshop.gd").draw_page(self)
 			"Storage","Pack","Trading post": inventory()
 			"Operators": operators()
 			"Skills","Contracts": progress()
@@ -237,7 +243,8 @@ func lobby():
 	label("YOUR LOADOUT",76,356,285,18,GOLD,heavy)
 	label(Catalog.title(gun),76,391,298,17 if Catalog.title(gun).length()>21 else 21,PAPER,heavy)
 	label("%d %s   •   %d pouch slots"%[rounds,ammo.to_lower(),d.pouch],76,431,299,17,FAINT if rounds else Color("ff9465"))
-	button("Edit gear    ›",74,481,292,change.bind("Storage"),false,57)
+	button("Edit gear",74,481,132,change.bind("Storage"),false,57)
+	button("Workshop",216,481,150,change.bind("Workshop"),false,57)
 	button("‹   Main menu",53,596,161,change.bind("Title"),false,57)
 	button("Walk deck",224,596,163,change.bind("Walk"),false,57).add_theme_font_size_override("font_size",19)
 	var inspect=place(Control.new(),395,135,463,515)
@@ -379,18 +386,27 @@ func inventory():
 		for id in right: row(b,right,id,Catalog.title(id)+"   ×"+str(right[id])+"       ‹",transfer.bind(right,left,id,right[id]))
 	if not a.get_child_count(): label("Empty storage",97,268,420,17,FAINT)
 	if not b.get_child_count(): label("No items packed",666,268,400,17,FAINT)
-	help=label("Pouch holds one non-issued item per slot. Tap Equip or Use to activate." if raid else "Weapons load automatically. Armour, sights and packs activate when carried.",84,554,1100,16,FAINT)
+	help=label("Pouch holds one non-issued item per slot. Tap Equip or Use to activate." if raid else "Weapons load automatically. Armour, parts and packs activate when carried.",84,554,1100,16,FAINT)
+	if trading: button("Workshop",936,606,255,change.bind("Workshop"))
 	if state=="Storage":
-		button("Craft sight   /   3 scrap",653,606,275,craft)
+		button("Workshop",653,606,275,change.bind("Workshop"))
 		button("Prepare raid    ›",947,606,247,change.bind("Deploy"),true)
 
-func craft():
-	if profile.data.stash.get("Scrap",0)>=3:
-		Catalog.add(profile.data.stash,"Scrap",-3)
-		Catalog.add(profile.data.stash,"Sight")
-		profile.save()
-		feedback="Sight crafted"
-	else: feedback="Requires three stored scrap"
+func cycle_preview(direction):
+	var ids=Catalog.GUNS.keys()
+	preview_gun=ids[posmod(ids.find(preview_gun)+direction,ids.size())]
+	feedback=""
+	change(state)
+
+func materials_shop():
+	shop=Catalog.SHOPS.keys().find("Rusty Red")
+	change("Trading post")
+
+func modify(id,action):
+	feedback=profile.workshop(id,action)
+	if feedback=="":
+		feedback=id+{"craft":" crafted into storage","pack":" fitted to raid kit","remove":" returned to storage"}[action]
+		main.sfx.play("loot")
 	change(state)
 
 func transfer(src,dst,id,count):
@@ -398,7 +414,6 @@ func transfer(src,dst,id,count):
 		feedback="Moved   •   "+Catalog.title(id)
 		if state=="Pack":
 			main.raid.player.sync()
-			main.raid.player.model.equip(main.raid.player.weapon)
 		else: profile.save()
 	else: feedback="Check weight, pouch space or issued gear"
 	change(state)
@@ -415,7 +430,6 @@ func drop_item(id):
 	if profile.move_item(profile.bag,items,id):
 		main.raid.forest.cache(main.raid.player.position,items,"Dropped kit",true)
 		main.raid.player.sync()
-		main.raid.player.model.equip(main.raid.player.weapon)
 		feedback="Dropped "+id
 	else: feedback="Reduce pack weight first"
 	change(state)
@@ -515,6 +529,7 @@ func construction():
 		label(plan[3],84,y+37,740,17)
 		if id in profile.data.rooms: label("Built",983,y+15,190,19,FAINT,heavy)
 		else: button("%d acorns  +  %d %s"%[plan[0],plan[2],plan[1]],870,y+9,325,construct.bind(id))
+	button("Workshop",606,606,192,change.bind("Workshop"))
 	label("Materials come from storage.",820,617,378,16,FAINT)
 
 func construct(id):

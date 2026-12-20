@@ -39,6 +39,8 @@ func run():
 		w.arrange()
 		for r in w.rectangles:
 			check(Rect2(Vector2.ZERO,w.size).encloses(r),"station label in bounds")
+	# Visiting Missions initializes the daily and weekly windows on a fresh save.
+	game.profile.update_jobs()
 	var before=game.profile.data.duplicate(true)
 	for i in [0,1,2,3,5,4]:
 		var pt=w.rectangles[i].get_center()

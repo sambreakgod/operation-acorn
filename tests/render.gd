@@ -16,6 +16,14 @@ func start():
 	await shot("guide")
 	game.menus.change("Treehouse")
 	await shot("home")
+	game.menus.change("Workshop")
+	await shot("workshop")
+	game.menus.preview_gun="Rifle"
+	var previous=game.profile.data.kit.duplicate()
+	for part in Catalog.PARTS: game.profile.data.kit[part]=1
+	game.menus.refresh()
+	await shot("fitted")
+	game.profile.data.kit=previous
 	game.menus.change("Walk")
 	await shot("walk")
 	game.walk.visit(4)
@@ -37,6 +45,11 @@ func start():
 	game.menus.change("Pack")
 	await shot("pack")
 	game.menus.change("")
+	game.raid.player.position=Oakwood.at(Vector2(10,65))+Vector3.UP*.1
+	game.raid.player.pitch=-.17
+	game.raid.toast_time=0
+	for i in 14: await physics_frame
+	await shot("course")
 	game.raid.player.position=Oakwood.at(Vector2(17,61))+Vector3.UP*.2
 	game.raid.contextual()
 	game.raid.interact()

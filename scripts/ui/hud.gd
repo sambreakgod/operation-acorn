@@ -127,6 +127,11 @@ func _draw():
 	var status=player.effects.keys()
 	if player.tired: status.append("Exhausted")
 	if player.climbing: status.append("Climbing")
+	if player.vault>0: status.append("Vault")
+	if player.kick_time>0: status.append("Wall kick")
+	if raid.course.progress>=0:
+		plate(Vector2(x-139,top+61),Vector2(278,39))
+		text_at(Vector2(x,top+87),"Canopy Run   %d/4   %.1f s"%[raid.course.progress,raid.course.elapsed],GOLD,18,true)
 	text_at(Vector2(left,base-103),"   /   ".join(status).to_upper(),RED,17)
 	plate(Vector2(right-284,base-89),Vector2(284,89))
 	var w=Catalog.GUNS[player.weapon]
@@ -197,6 +202,8 @@ func draw_map():
 		draw_line(center+Vector2(-b,a),center+Vector2(b,a),Color("a9e6fb37"))
 	for entry in raid.forest.trees:
 		draw_circle(center+entry[0]*scale_map,entry[1]*scale_map,Color("78ce7c6b"))
+	draw_dashed_line(center+Vector2(10,64)*scale_map,center+Vector2(10,40)*scale_map,Color("ff96c6"),4,6)
+	text_at(Vector2(59,218),"–  Canopy Run",Color("ff96c6"),17)
 	for name_ in Oakwood.PLACES:
 		var p=center+Oakwood.PLACES[name_]*scale_map
 		draw_circle(p,8,GOLD)
@@ -210,4 +217,4 @@ func draw_map():
 	text_at(Vector2(59,123),"◆  Extraction",MINT)
 	text_at(Vector2(59,155),"●  Your position",CREAM)
 	text_at(Vector2(59,187),"●  Landmark",GOLD)
-	text_at(Vector2(59,238),"Tap or press M to close",CREAM,15)
+	text_at(Vector2(59,263),"Tap or press M to close",CREAM,15)

@@ -13,7 +13,7 @@ func begin():
 	for dim in [Vector2i(960,540),Vector2i(1024,768),Vector2i(1280,576)]:
 		root.size=dim
 		await process_frame
-		for page in ["Title","How to play","Treehouse","Operators","Contracts","Settings","Trading post","Storage","Construction","Deploy"]:
+		for page in ["Title","How to play","Treehouse","Operators","Contracts","Settings","Trading post","Storage","Workshop","Construction","Deploy"]:
 			game.menus.change(page)
 			await process_frame
 			for node in game.menus.frame.get_children():

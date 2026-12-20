@@ -218,6 +218,7 @@ func field_sites():
 		signpost(base+Vector3(-2,1,3),name_.to_upper())
 
 func clear(p,r):
+	if abs(p.x-10)<r+2.45 and p.y>37 and p.y<74: return false
 	if p.distance_to(PLACES["Ant Colony"])<23 or p.distance_to(PLACES["The Pond"])<15: return false
 	for q in PLACES.values()+EXITS+SPAWNS:
 		if p.distance_to(q)<r+7: return false
@@ -425,6 +426,7 @@ func setup(hub,upgraded=false):
 	landscape()
 	landmarks()
 	field_sites()
+	preload("res://scripts/world/canopy_run.gd").build(self)
 	scatter()
 	for point in EXITS:
 		beacons.append(Woodland.beacon().attach(self,at(point)))

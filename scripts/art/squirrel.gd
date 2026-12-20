@@ -145,52 +145,16 @@ func brush(m):
 				m.tri(ring[j],point,ring[k],tone.darkened(.24))
 		last=ring
 
-func equip(id):
-	if current==id: return
+var parts={}
+func equip(id,gear={}):
+	var fitted={}
+	for part in Catalog.PARTS:
+		if gear.has(part): fitted[part]=true
+	if current==id and parts==fitted: return
+	parts=fitted
 	current=id
 	if gun: gun.queue_free()
-	var m=Carve.new()
-	m.beam(Vector3(0,-.17,-.1),Vector3(0,.154,-.118),.059,.05,BELT)
-	if id=="Bow":
-		for side in [-1,1]:
-			var joint=Vector3(0,side*.44,-.49)
-			var tip=Vector3(0,side*.68,-.28)
-			m.beam(Vector3(0,0,-.44),joint,.038,.026,"914a23")
-			m.beam(joint,tip,.027,.017,"c88c49")
-			m.beam(tip,Vector3(0,.056,-.08),.008,.007,CREAM,4)
-		m.beam(Vector3(0,.056,-.09),Vector3(0,.056,-.88),.017,.016,BELT)
-		m.beam(Vector3(0,.056,-.79),Vector3(0,.056,-.94),.061,.001,INK,4)
-	elif id=="Sling":
-		for side in [-1,1]:
-			var tip=Vector3(side*.147,.31,-.45)
-			m.beam(Vector3(0,.01,-.426),tip,.045,.029,"94522f")
-			m.beam(tip,Vector3(0,.19,-.09),.014,.011,GOLD)
-		m.oval(Vector3(0,.187,-.09),Vector3.ONE*.07,"44454b")
-	else:
-		var length={"Pistol":.38,"Rifle":.85,"Scatter":.71,"Royal":1.05,"Tactical":.64,
-			"Launcher":.51,"Precision":1.13,"Cannon":.88,"Blaster":.55}[id]
-		var color=GOLD if id=="Royal" else "36353b"
-		m.block(Vector3(0,.11,-.237),Vector3(.16,.158,.438),color)
-		m.beam(Vector3(0,.12,-.29),Vector3(0,.12,-length-.18),.067,.063,color)
-		m.beam(Vector3(0,.12,-length-.14),Vector3(0,.12,-length-.2),.075,.075,GOLD)
-		m.block(Vector3(0,.21,-.204),Vector3(.054,.054,.09),GOLD)
-		if id in ["Blaster","Cannon","Launcher"]:
-			var radius=.151 if id=="Cannon" else .112
-			m.beam(Vector3(0,.11,-.31),Vector3(0,.11,-length-.19),radius,radius,"353f3b",12)
-			for i in 5:
-				var p=Vector3(0,.11,-.33-i*(length-.23)/4)
-				m.beam(p,p+Vector3.FORWARD*.042,radius+.013,radius+.013,{"Blaster":"60fffb","Cannon":"cc82ff","Launcher":"ed8425"}[id],12)
-		elif id=="Scatter":
-			m.beam(Vector3(0,.012,-.3),Vector3(0,.012,-.86),.061,.061,BELT)
-			for i in 6: m.oval(Vector3(0,.03,-.54-i*.041),Vector3(.094,.1,.04),"b16332")
-		elif id!="Pistol":
-			if id=="Precision":
-				m.beam(Vector3(0,.276,-.105),Vector3(0,.276,-.659),.083,.098,INK)
-				m.beam(Vector3(0,.276,-.652),Vector3(0,.276,-.68),.101,.102,GOLD)
-			if id=="Tactical": m.block(Vector3(0,.131,-.557),Vector3(.186,.19,.292),CANVAS)
-			m.block(Vector3(0,-.048,-.302),Vector3(.102,.236,.117),BELT)
-			m.beam(Vector3(0,.25,-.1),Vector3(0,.25,-.44),.058,.069,CANVAS)
-	gun=m.attach(arms)
+	gun=preload("res://scripts/art/weapon.gd").build(id,parts).attach(arms)
 
 func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	clock+=dt
@@ -201,12 +165,16 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	kick=move_toward(kick,0,dt*6)
 	sting=move_toward(sting,0,dt*5)
 	var climbing=mode=="climb"
-	var low=mode in ["crouch","land","dodge"]
+	var low=mode in ["crouch","land","dodge","vault"]
 	body.position.y=lerp(body.position.y,abs(step)*.072+wave*.015-(.26 if low else 0.0),min(1,dt*18))
 	body.rotation.x=lerp(body.rotation.x,-.21*run+sting*.29+(-.38 if low else 0.0),min(1,dt*14))
 	head.rotation.x=pitch*.5-body.rotation.x*.7+.034*wave
 	head.rotation.y=sin(clock*1.32)*.11*(1-run)
 	lean=lerp(lean,clamp(turn,-.6,.6),min(1,dt*7))
+	if mode=="vault":
+		body.rotation.z=lerp(body.rotation.z,-.77,min(1,dt*21))
+		body.rotation.x=lerp(body.rotation.x,-.94,min(1,dt*16))
+	if mode=="kick": body.rotation.x=lerp(body.rotation.x,.6,min(1,dt*20))
 	tail.rotation.y=lerp(tail.rotation.y,wave*.092+sin(stride-.7)*run*.16+lean*.7,min(1,dt*11))
 	tail.rotation.z=.044*sin(clock*2.3)+step*.065
 	body.rotation.z=lerp(body.rotation.z,step*.053+lean*.14,min(1,dt*12))
@@ -215,7 +183,9 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 		ears[i].rotation.x=.11*sin(clock*5+i)+step*.18
 		feet[i].rotation.x=lerp(feet[i].rotation.x,step*(1 if i else -1)*.95 if mode!="air" else .6-i,min(1,dt*24))
 		feet[i].position.y=lerp(feet[i].position.y,(.31 if low else .46)+max(0,sin(stride+i*PI))*run*.16,min(1,dt*24))
-	gun.visible=not climbing
+		if mode in ["kick","vault"]:
+			feet[i].rotation.x=lerp(feet[i].rotation.x,-1.0 if i else 1.18,min(1,dt*38))
+	gun.visible=not climbing and mode!="vault"
 	var angle=pitch+.05 if mode=="aim" else -.24
 	if climbing: angle=.95+step*.43
 	if mode in ["heal","reload"]: angle=.65+.3*sin(clock*11)

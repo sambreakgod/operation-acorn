@@ -21,6 +21,10 @@ var manual_view=false
 var travel_bias=0.0
 var jump_buffer=0.0
 var ground_grace=0.0
+var vault=0.0
+var kick_time=0.0
+var wall_used=false
+var spring=0.0
 var pivot_height=1.36
 var recoil_speed=0.0
 var lateral_kick=0.0
@@ -73,6 +77,7 @@ func init(owner_raid,save_data):
 	sync()
 	weapon=slots[0]
 	model.build(species,weapon)
+	model.equip(weapon,profile.bag)
 	add_child(camera)
 	var ball=SphereShape3D.new()
 	ball.radius=.21
@@ -94,6 +99,7 @@ func sync():
 				wear[item]=100.0
 				fill(item)
 	if weapon not in slots: weapon="Sling"
+	if model.arms: model.equip(weapon,profile.bag)
 	armor=max(0,(45 if profile.bag.has("Vest") else 0)+(20 if profile.bag.has("Helmet") else 0)-armor_spent)
 	for id in slots:
 		loaded[id]=min(loaded[id],rounds(id))
@@ -108,7 +114,7 @@ func select(id):
 	if id not in slots or busy>0: return
 	weapon=id
 	loaded[id]=min(loaded[id],rounds(id))
-	model.equip(id)
+	model.equip(id,profile.bag)
 	cooldown=max(.2,cooldown)
 	raid.sound.play("click")
 
@@ -130,7 +136,7 @@ func tick(dt,c):
 		if effects[effect]<=0: effects.erase(effect)
 		elif effect in ["Venom","Bleed"]: hp=max(0,hp-dt*1.15)
 	if hp<=0: return
-	for timer in ["pain","hit","lock","cooldown","land","dodge","footstep"]:
+	for timer in ["pain","hit","lock","cooldown","land","dodge","footstep","vault","kick_time"]:
 		set(timer,max(0,get(timer)-dt))
 	var sensitivity=profile.data.options.Sensitivity*.000049
 	aiming=c.aim_held and busy<=0
@@ -148,7 +154,7 @@ func tick(dt,c):
 	if busy>0:
 		busy-=dt
 		if busy<=0: complete_action()
-	elif not climbing and dodge<=0:
+	elif not climbing and dodge<=0 and vault<=0:
 		if c.has("heal"):
 			for id in ["Antidote","Dressing","Bandage","Medkit","Energy nut"]:
 				if id=="Antidote" and not effects.has("Venom") and not effects.has("Web"): continue
@@ -175,6 +181,8 @@ func tick(dt,c):
 	if not is_on_floor(): mode="air"
 	if climbing: mode="climb"
 	if dodge>0: mode="dodge"
+	if vault>0: mode="vault"
+	if kick_time>0: mode="kick"
 	model.pose(dt,velocity.length(),mode,delta_look.x*9+velocity.dot(basis.x)*.042,pitch)
 	model.rotation.z=sin(dodge/.26*PI)*.61*sign(dash.dot(transform.basis.x))
 
@@ -188,6 +196,20 @@ func move_scout(dt,c):
 	jump_buffer=.14 if c.has("jump") else maxf(0,jump_buffer-dt)
 	ground_grace=.10 if is_on_floor() else maxf(0,ground_grace-dt)
 	var was_climbing=climbing
+	if is_on_floor():
+		wall_used=false
+		spring=0.0
+	# A fresh tap in the air kicks away. Holding jump still climbs bark.
+	var can_kick=not is_on_floor() and ground_grace<=0 and not wall_used and not was_climbing
+	if can_kick and c.has("jump") and wall and abs(wall.normal.y)<.25 and lock<=0 and vault<=0 and stamina>=12 and not tired and "Web" not in effects and busy<=0:
+		var outward=wall.normal.slide(Vector3.UP).normalized()
+		velocity=outward*7.4+Vector3.UP*8.4+dir.slide(outward)*5.0
+		jump_buffer=0
+		lock=.51
+		kick_time=.29
+		wall_used=true
+		stamina-=12
+		raid.sound.play("step")
 	var can_climb=wall and wall.collider.is_in_group("climb") and not tired and lock<=0
 	climbing=can_climb and (climbing or (c.move.y<-.25 and c.jump_held))
 	low=c.crouch_held and not climbing
@@ -207,6 +229,8 @@ func move_scout(dt,c):
 		if c.has("jump") and was_climbing:
 			velocity=wall.normal*6.9+Vector3.UP*8+transform.basis.x*c.move.x*6
 			lock=.42
+			wall_used=true
+			kick_time=.28
 			climbing=false
 			stamina-=9
 		elif c.crouch_held:
@@ -221,19 +245,39 @@ func move_scout(dt,c):
 		if dodge>0:
 			speed=13
 			dir=dash
-		var acceleration=45.0 if is_on_floor() else 15.0
+		var acceleration=45.0 if is_on_floor() else (2.0 if kick_time>0 else 15.0)
 		velocity.x=move_toward(velocity.x,dir.x*speed,dt*acceleration)
 		velocity.z=move_toward(velocity.z,dir.z*speed,dt*acceleration)
 		velocity.y-=dt*23
-		if jump_buffer>0 and ground_grace>0 and stamina>9:
+		var launch=0.0
+		if ground_grace>0 and dir.z<-.54 and (c.jump_held or jump_buffer>0) and not low and not tired and busy<=0 and dodge<=0 and "Web" not in effects:
+			launch=raid.course.spring_speed(position,8.7*boost)
+			if launch>0: jump_buffer=.14
+		if launch==0 and sprint and is_on_floor() and dodge<=0 and lock<=0 and stamina>=8 and "Web" not in effects and low_barrier(dir.normalized()):
+			# Rise along the face, then carry through using swept body motion.
+			dash=dir.normalized()
+			velocity.y=7.95
+			vault=.41
+			lock=.52
+			stamina-=8
 			jump_buffer=0
 			ground_grace=0
+			raid.sound.play("step")
+		if vault>0:
+			velocity.x=dash.x*6.6
+			velocity.z=dash.z*6.6
+		elif jump_buffer>0 and ground_grace>0 and stamina>9:
+			jump_buffer=0
+			ground_grace=0
+			spring=launch
 			velocity.y=8.7*boost
 			stamina-=9
 			raid.sound.play("step")
 		elif species=="Flying" and c.jump_held and velocity.y< -2 and not tired:
 			velocity.y=-2
 			drain=9
+		if dir.z>-.35 or kick_time>0 or "Web" in effects: spring=0
+		if spring>0: velocity.z=-spring
 	stamina=clamp(stamina+dt*(-drain*effort/boost if drain else 14*boost),0,traits[3])
 	if stamina<=0: tired=true
 	elif stamina>20: tired=false
@@ -245,6 +289,18 @@ func move_scout(dt,c):
 	if footstep<=0 and (is_on_floor() or climbing) and dir.length()>.2:
 		footstep=.27 if sprint else .4
 		raid.sound.play("step",.45 if low else .8)
+
+# Reject slopes, tall walls and low ceilings before starting an automatic vault.
+func low_barrier(dir):
+	var start=position+Vector3.UP*.49
+	var face=raid.ray(start,start+dir*1.48)
+	if not face or face.normal.dot(dir)>-.68 or abs(face.normal.y)>.28: return false
+	var top=position+Vector3.UP*1.27
+	if raid.ray(top,top+dir*1.75): return false
+	if test_move(global_transform,Vector3.UP*1.4): return false
+	var raised=global_transform
+	raised.origin+=Vector3.UP*1.4
+	return not test_move(raised,dir*1.83)
 
 # If the climber reaches the underside of a marked landing, swing around
 # its lip onto the top. The destination must have full standing clearance.
@@ -302,6 +358,7 @@ func view(dt):
 	lateral_kick*=exp(-16*dt)
 	camera.rotation=Vector3(pitch+recoil,lateral_kick,shake*.14)
 	var height=lerpf(.84 if low else 1.36,1.15 if low else 1.83,zoom)
+	if raid.course.progress>=0 and not aiming: height+=.52
 	pivot_height=lerpf(pivot_height,height,1-exp(-22*dt))
 	var pivot=Vector3.UP*pivot_height
 	offset=lerpf(offset,shoulder*lerpf(.32,.59,zoom),1-exp(-12*dt))
@@ -318,7 +375,7 @@ func view(dt):
 	camera.fov=66-(41 if weapon=="Precision" else 23)*zoom
 
 func shoot(assist):
-	var w=Catalog.GUNS[weapon]
+	var w=Catalog.weapon_stats(weapon,profile.bag,profile.data.skills.Combat)
 	if rounds(weapon)<=0 or wear[weapon]<=0:
 		raid.message("Out of ammo or jammed  •  Switch weapons")
 		cooldown=.4
@@ -333,21 +390,20 @@ func shoot(assist):
 	var sight=raid.ray(camera.global_position,camera.global_position-camera.global_basis.z*110,3,[get_rid()])
 	var point=sight.get("position",camera.global_position-camera.global_basis.z*110)
 	if assist: point=raid.correct_aim(point,profile.data.options.Assist,w.speed)
-	var spread=deg_to_rad(w.spread)*(1-profile.data.skills.Combat*.06)
+	var spread=deg_to_rad(w.spread)
 	if aiming: spread*=.76 if weapon=="Scatter" else .26
-	if profile.bag.has("Sight"): spread*=.7
 	raid.volley(self,origin,point,w,spread)
-	var impulse=deg_to_rad(w.kick)*(1-.06*profile.data.skills.Combat)
+	var impulse=deg_to_rad(w.kick)
 	recoil_speed+=impulse*44
 	lateral_kick=impulse*randf_range(-.18,.18)
 	model.kick=1
 	cooldown=w.delay
 	raid.sound.play(weapon)
-	raid.noise(position,{"Sling":11,"Bow":6}.get(weapon,26))
+	raid.noise(position,w.noise)
 
 func reload():
 	if loaded[weapon]>=min(rounds(weapon),Catalog.GUNS[weapon].mag): return
-	busy=Catalog.GUNS[weapon].reload*(1-.055*profile.data.skills.Combat)
+	busy=Catalog.weapon_stats(weapon,profile.bag,profile.data.skills.Combat).reload
 	activity="reload"
 	raid.sound.play("reload")
 
