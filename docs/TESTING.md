@@ -86,3 +86,7 @@ Run `godot --headless --fixed-fps 60 -s tests/combat.gd -- --test-profile` for d
 ## Wardrobe
 
 The 14 wardrobe checks passed on Godot 4.7.2, covering profile migration, invalid markings, locked outfits, preview cancellation, saving and restoring a look, raid appearance, weapons, armour and death. For manual testing, rotate a fully equipped scout in the wardrobe, change colours and cancel. Repeat with Save look, restart and deploy. Check the same colours appear in Oakwood.
+
+### Simple mobile controls
+
+Run `godot --headless --fixed-fps 60 -s tests/simple_touch.gd -- --test-profile`. This checks the default controls, expanding and collapsing while running, contextual actions, unavailable medicine, tapping the compass, automatic reload, switching modes and retaining custom positions. On a physical phone also check the reach of Fire and Jump, resume after switching apps and reload the browser to confirm the saved mode.

@@ -137,7 +137,7 @@ func deploy():
 	raid=Raid.new()
 	add_child(raid)
 	raid.start(profile,sfx)
-	if controls.mobile: raid.message("Swipe to look   •   Tap AIM   •   Drag the gold trigger to fire")
+	if controls.mobile: raid.message("Left thumb moves   •   Swipe to look   •   Drag the gold trigger to shoot")
 	raid.settled.connect(func(): menus.change("Results"))
 	hud.raid=raid
 	menus.change("")
@@ -277,6 +277,7 @@ func _physics_process(dt):
 					raid_input(controls.web_event(row,hud.size))
 					if menus.state!="": return
 		var cmd=controls.sample(dt)
+		if controls.mobile and hud.layout.simple: cmd.auto_reload=true
 		var climbing=raid.player.climbing
 		var cooldown=raid.player.cooldown
 		raid.tick(dt,cmd)

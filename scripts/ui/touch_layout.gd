@@ -4,6 +4,7 @@ extends RefCounted
 # Store anchor-relative changes in logical canvas units. Recheck the whole
 # arrangement on rotation so a narrow display can't hide an essential button.
 var path="user://controls.cfg"
+var simple=true
 var saved={}
 var draft={}
 var editing=false
@@ -21,7 +22,9 @@ func _init():
 
 func restore():
 	var config=ConfigFile.new()
-	if config.load(path)==OK and config.has_section("buttons"):
+	if config.load(path)!=OK: return
+	simple=config.get_value("layout","simple",true)!=false
+	if config.has_section("buttons"):
 		for id in config.get_section_keys("buttons"):
 			var delta=config.get_value("buttons",id)
 			if delta is Vector2 and delta.is_finite(): saved[id]=delta
@@ -32,11 +35,20 @@ func begin():
 	drag=""
 	warning=""
 
-func commit():
+func store(offsets,compact):
 	var config=ConfigFile.new()
-	for id in draft: config.set_value("buttons",id,draft[id])
+	config.set_value("layout","simple",compact)
+	for id in offsets: config.set_value("buttons",id,offsets[id])
 	config.set_value("layout","version",1)
-	if config.save(path)!=OK:
+	return config.save(path)==OK
+
+func toggle_mode():
+	if not store(saved,not simple): return false
+	simple=not simple
+	return true
+
+func commit():
+	if not store(draft,simple):
 		warning="Could not save layout"
 		return false
 	saved=draft.duplicate()

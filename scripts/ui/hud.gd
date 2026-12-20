@@ -152,7 +152,7 @@ func _draw():
 		plate(Vector2(x-190,base-48),Vector2(380,45))
 		text_at(Vector2(x,base-20),"H   Meds ×%d       TAB   Pack       M   Map"%meds,CREAM,15,true)
 
-func touch_layout():
+func prepare_touch():
 	var w=size.x-inset.x
 	var h=size.y-inset.y
 	var pad=controls
@@ -167,13 +167,34 @@ func touch_layout():
 		if not raid.profile.bag.has("Decoy"): pad.buttons.erase("gadget")
 		if raid.prompt=="": pad.buttons.erase("use")
 		else: pad.use_panel=Rect2(size*.5+Vector2(-162,86),Vector2(324,44))
-	if not layout.editing:
 		if raid.gear.grenades==0: pad.buttons.erase("grenade")
 		if raid.gear.traps==0: pad.buttons.erase("trap")
-	var labels={"grenade":"BOMB ×%d"%raid.gear.grenades,"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"STAND" if pad.crouching else "DUCK","shoulder":"SWAP",
+		if layout.simple:
+			var player=raid.player
+			pad.buttons.more=pad.buttons.map
+			pad.radii.more=pad.radii.map
+			pad.buttons.map=inset+Vector2(120,118)
+			pad.radii.map=104
+			if not pad.expanded:
+				for key in ["shoulder","camera","reload","strike","dodge","grenade","trap","gadget"]:
+					pad.buttons.erase(key)
+				if not pad.crouching and not player.climbing: pad.buttons.erase("crouch")
+				if player.hp>=player.traits[4] and player.effects.is_empty():
+					pad.buttons.erase("heal")
+				elif not Catalog.MEDS.keys().any(func(item): return item in raid.profile.bag):
+					pad.buttons.erase("heal")
+
+func touch_layout():
+	prepare_touch()
+	var pad=controls
+	var w=size.x-inset.x
+	var h=size.y-inset.y
+	var labels={"more":"LESS" if pad.expanded else "MORE","grenade":"BOMB ×%d"%raid.gear.grenades,"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SWAP",
 		"aim":"EXIT" if pad.aiming else "AIM","strike":"HIT","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
+	if layout.editing and layout.simple: labels.map="MORE"
 	for key in pad.buttons:
+		if key=="map" and pad.buttons.has("more"): continue
 		var pos=pad.buttons[key]
 		var radius=pad.radii.get(key,49)-4
 		pad.radii[key]=radius+4

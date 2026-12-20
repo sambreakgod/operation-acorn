@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/wardrobe** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/simple-touch** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -47,6 +47,12 @@ The clock counts **down** from 30 minutes. In an editor run, press **F8** in the
 Finish the raid and use the results button before quitting. Closing the app mid-raid forfeits the deployed kit. Progress stays on that computer. To find the save, use **Project → Open User Data Folder** in Godot and look for **oakwood.json**. Keep a copy before testing a new build. The game tries a temporary copy and then a backup if a save is unreadable.
 
 ## Check the new phone controls
+
+**Simple controls** are the default on phones. Turn your phone sideways. Push the left stick to move and swipe the right side to look. Push past the arrows to sprint. Drag the gold trigger to shoot and steer. Empty weapons reload automatically if you have spare rounds. Hold Jump against a tree to climb and tap Drop to let go.
+
+Tap the minimap for the full map. Tap your weapon to switch. Use appears near loot and beacons. Tap **More** for camera distance, crouch, dive, manual reload and equipment. Tap **Less** to tuck these away. In Pause, tap **Controls • Simple** to switch to Full. Both modes share saved button positions.
+
+![Simple mobile controls in Oakwood](images/simple.png)
 
 Turn your phone sideways. In Oakwood, hold the left stick forward, then swipe the right side without lifting the first thumb. Your squirrel should keep running while the view turns. Try the same thing with the right thumb touching first. Tap **Ⅱ → Edit touch layout** to drag the controls where you want them. Choose **Save → Resume**. These preferences stay in this browser or app.
 

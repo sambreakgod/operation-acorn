@@ -23,6 +23,7 @@ var buttons={}
 const STICK_RADIUS=94.0
 var rest=Vector2.ZERO
 var radii={}
+var expanded=false
 var aiming=false
 var crouching=false
 var sprinting=false
@@ -118,6 +119,10 @@ func handle(e,width):
 			if e.position.distance_to(buttons[key])<=radii.get(key,44):
 				action=key
 				break
+		if action=="more":
+			expanded=not expanded
+			fingers[e.index]="more"
+			return
 		if action!="":
 			if action in fingers.values():
 				fingers[e.index]="look"
@@ -158,6 +163,7 @@ func handle(e,width):
 		if not mobile and e.is_action_pressed("fire"): taps.fire=true
 
 func reset():
+	expanded=false
 	fingers.clear()
 	last_point.clear()
 	stick=Vector2.ZERO
