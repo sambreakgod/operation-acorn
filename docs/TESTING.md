@@ -6,6 +6,7 @@ From the repository root with the standard Godot 4.7.2 executable on PATH, run t
 
 ```sh
 godot --headless --import
+godot --headless --fixed-fps 60 -s tests/wardrobe.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/suite.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/momentum.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/woodland.gd -- --test-profile
@@ -81,3 +82,7 @@ godot --headless --fixed-fps 60 -s tests/workshop.gd -- --test-profile
 The eleven traversal checks cover two simulated runs and approach camera clearance using individual jumps and held jump, one XP award, wall kick and web restrictions. They isolate the course from enemies. The 41 workshop checks cover all weapon profiles, material costs, capacity, save rollback, crafting, fitting, death, pouch and extraction settlement, live projectile power, reload time and matching visible parts.
 
 Run `godot --headless --fixed-fps 60 -s tests/combat.gd -- --test-profile` for dive collision, sliding, cover shots, recoil recovery, blast occlusion, friendly damage, snare triggers and grenade timing.
+
+## Wardrobe
+
+The 14 wardrobe checks passed on Godot 4.7.2, covering profile migration, invalid markings, locked outfits, preview cancellation, saving and restoring a look, raid appearance, weapons, armour and death. For manual testing, rotate a fully equipped scout in the wardrobe, change colours and cancel. Repeat with Save look, restart and deploy. Check the same colours appear in Oakwood.

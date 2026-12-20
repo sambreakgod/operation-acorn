@@ -87,7 +87,7 @@ func init(owner_raid,save_data):
 	add_child(model)
 	sync()
 	weapon=slots[0]
-	model.build(species,weapon)
+	model.build(species,weapon,profile.data.style)
 	model.equip(weapon,profile.bag)
 	add_child(camera)
 	var ball=SphereShape3D.new()
