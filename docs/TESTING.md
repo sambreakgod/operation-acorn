@@ -53,3 +53,9 @@ godot --headless --fixed-fps 60 -s tests/two_thumbs.gd -- --test-profile build/t
 ```
 
 The Node harness drives the production pointer adapter with a mock canvas. Godot replays its batches during a raid. Both finger orders must produce locomotion plus horizontal and vertical camera motion, independent release and cleanup after lost capture. On a phone, also check dragging from the right across buttons, moving while holding Fire, opening and closing the map, and switching apps mid-gesture.
+
+## Oakwood expansion
+
+Run `godot --headless -s tests/touch_layout.gd` after import. Seven checks cover finger ownership, overlap rejection, dragging, saving, reloading, anchoring and resetting. This harness uses its own throwaway configuration file. Also repeat the two-thumb recording above. Test the editor in the browser on devices with a notch, then relaunch the game and check the saved positions.
+
+The 900 × 410 touch render on Mesa llvmpipe with shadows off measured 589 draws and 313,805 primitives at spawn before the actor and tree detail changes. The same view after those changes measured 405 draws and 224,165 primitives. Random dressing and actor motion affect the counts. These are single-frame observations within this development pass. The render harness also captures the layout editor and Signal Ridge.

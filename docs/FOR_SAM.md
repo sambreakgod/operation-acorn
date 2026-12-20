@@ -31,3 +31,9 @@ The clock counts **down** from 30 minutes. In an editor run, press **F8** in the
 ## Save and exit
 
 Finish the raid and use the results button before quitting. Closing the app mid-raid forfeits the deployed kit. Progress stays on that computer. To find the save, use **Project → Open User Data Folder** in Godot and look for **oakwood.json**. Keep a copy before testing a new build. The game tries a temporary copy and then a backup if a save is unreadable.
+
+## Check the new phone controls
+
+Turn your phone sideways. In Oakwood, hold the left stick forward, then swipe the right side without lifting the first thumb. Your squirrel should keep running while the view turns. Try the same thing with the right thumb touching first. Tap **Ⅱ → Edit touch layout** to drag the controls where you want them. Choose **Save → Resume**. These preferences stay in this browser or app.
+
+For a longer expedition, look for the Field Hospital in the southwest or Signal Ridge in the northeast. The field tents have lamps and guarded supplies. Check the distance to a bird before heading out.

@@ -30,6 +30,8 @@ A single active call lasts 30 seconds. It draws nearby enemies and spawns a pair
 | Mushroom Grove | Stock up on medicine. Spiders web targets at close range. |
 | Fallen Log | Use the hollow north–south passage for cover. |
 | Queen’s Hollow | Visit at dusk for rare loot or stay for the Queen’s weapons and jelly. |
+| Signal Ridge | Head northeast past Merlin for a guarded radio mast with optics and rifle supplies. |
+| Field Hospital | Search the southwest tent for a pack, antidote or medical kit. Beware of webs. |
 
 Loot rolls vary by location. Insects patrol, investigate sound, check lines of sight, pursue targets and return to territory. Rivals search cases, fire finite ammunition, seek shelter when hurt, heal and head for beacons. Rival escape uses a local timer. The Queen telegraphs a charge and a ground shockwave and summons ants more often at low health. The shockwave hits grounded targets in range with a clear path.
 

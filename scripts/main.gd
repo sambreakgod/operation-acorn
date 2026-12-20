@@ -72,7 +72,7 @@ func apply_options():
 	get_viewport().scaling_3d_scale=clamp(opts.Resolution*.01,.5,1.0)
 	var world=home if home else raid.forest
 	world.light.shadow_enabled=bool(opts.Shadows)
-	for clump in world.lod: clump.visibility_range_end=34 if opts.Shadows else 23
+	world.detail(opts.Shadows)
 
 func deploy():
 	if loading: return
@@ -102,10 +102,14 @@ func return_home():
 func mode(page):
 	controls.reset()
 	if controls.web_input: controls.web_input.enable(page=="")
+	if page=="Layout": hud.layout.begin()
+	else:
+		hud.layout.editing=false
+		hud.layout.drag=""
 	show_map=page=="Map"
 	hud.mapping=show_map
 	hud.queue_redraw()
-	hud.visible=page=="" or show_map
+	hud.visible=page=="" or show_map or hud.layout.editing
 	menus.visible=not hud.visible
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if page=="" and not controls.mobile else Input.MOUSE_MODE_VISIBLE
 
@@ -130,6 +134,13 @@ func _notification(what):
 		menus.change("Paused")
 
 func _input(event):
+	if hud.layout.editing:
+		var result=hud.layout.handle(event)
+		if event.is_action_pressed("pause") or result=="cancel" or (result=="save" and hud.layout.commit()):
+			menus.change("Paused")
+		hud.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
 	if menus.state!="":
 		var close_map=event.is_action_pressed("map")
 		if event is InputEventScreenTouch: close_map=event.pressed

@@ -36,9 +36,15 @@ void fragment() {
 	float grain = hash(floor(uv*19.0));
 	float tile = patches(uv*3.2);
 	float sun = patches(world.xz*.5 + world.y*.12 + vec2(TIME*.043,0.0));
-	float tone = .83 + tile*.18 + grain*.10;
-	tone *= .91 + .24*smoothstep(.49,.8,sun);
+	float tone = .79 + tile*.21 + grain*.13;
+	tone *= .84 + .39*smoothstep(.35,.77,sun);
 	if (foliage) tone *= .76+.3*smoothstep(.0,.38,local.y);
-	ALBEDO = COLOR.rgb*tone;
+	vec3 light = mix(vec3(.87,.96,1.0),vec3(1.12,1.02,.91),sun);
+	if (!foliage) {
+		float bark = smoothstep(.42,.78,1.0-abs((INV_VIEW_MATRIX * vec4(NORMAL,0.0)).y));
+		float cracks = smoothstep(.68,.86,patches(world.xz*8.2 + world.y*.37));
+		tone *= 1.0 - bark*cracks*.34;
+	}
+	ALBEDO = COLOR.rgb*tone*light;
 	ROUGHNESS = 1.0;
 }

@@ -452,7 +452,8 @@ func option(key,direction):
 func pause_menu():
 	button("Resume",82,168,298,main.back,true)
 	button("Settings",82,232,298,change.bind("Settings"))
-	button("Abandon raid",82,296,298,confirm_loss)
+	button("Edit touch layout",82,296,298,change.bind("Layout"))
+	button("Abandon raid",82,372,298,confirm_loss)
 	label("FIELD MANUAL",475,160,450,25,GOLD,heavy)
 	if main.controls.mobile:
 		var tips=[
@@ -471,7 +472,7 @@ func pause_menu():
 		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dodge","Space   Jump   /   Face a trunk and hold forward + jump to climb","Jump again to leap off   •   Crouch to drop","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons      V   Cycle      F   Strike      G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Keep valuables in your pouch. Everything else is at risk.","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
-	button("Confirm loss of pack",82,360,298,main.abandon,true)
+	button("Confirm loss of pack",82,436,298,main.abandon,true)
 
 func results():
 	var report=profile.report

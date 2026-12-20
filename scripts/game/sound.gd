@@ -3,6 +3,7 @@ extends Node
 
 # Short enveloped, pitch-swept pulses and filtered noise. No external samples.
 const TONES={
+	"confirm":[.21,829,362,.08],"snap":[.18,214,-147,.55],
 	"Bow":[.27,347,-204,.22],"Launcher":[.51,174,-153,.5],"Blaster":[.29,946,-860,.045],
 	"Tactical":[.1,182,-126,.78],"Precision":[.68,112,-80,.78],"Cannon":[.85,518,-457,.31],
 	"call":[1.42,770,760,.02],"boss":[1.68,98,-60,.28],"step":[.124,92,-44,.73],
@@ -53,6 +54,7 @@ func synth(key,cfg):
 	var n=int(cfg[0]*s.mix_rate)
 	var buf=PackedByteArray()
 	buf.resize(2*n)
+	var firearm=key in ["Pistol","Rifle","Precision","Tactical","Launcher","Royal","Scatter"]
 	var phase=0.0
 	var noise=0.0
 	for i in n:
@@ -69,6 +71,13 @@ func synth(key,cfg):
 		phase+=TAU*hz/s.mix_rate
 		noise=lerp(noise,randf_range(-1,1),.086 if cfg[0]>3 else .76)
 		var value=lerp(sin(phase)*a,noise*(.8 if cfg[0]>3 else a),cfg[3])
+		if firearm:
+			# Layer a short crack, resonant body and delayed mechanical clack.
+			var t=float(i)/s.mix_rate
+			value=noise*.78*exp(-t*31)+sin(phase)*.59*exp(-f*5)
+			value+=sin(phase*.53)*.27*exp(-f*3)
+			if f>.53: value+=noise*.32*exp(-38*(f-.53))
+			value=tanh(1.45*value)*(1-f*f)
 		buf.encode_s16(2*i,int(value*26900))
 	s.data=buf
 	if cfg[0]>3:

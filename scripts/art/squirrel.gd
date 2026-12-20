@@ -38,6 +38,15 @@ func build(species,weapon):
 		m.beam(Vector3(.23*i,1.1,.37),Vector3(.3*i,1.1,.37),.13,.13,BELT,12)
 		m.block(Vector3(i*.14,.821,.58),Vector3(.072,.09,.024),GOLD)
 		m.block(Vector3(i*.297,.6,-.14),Vector3(.13,.19,.18),CANVAS)
+		# Quilted shoulder pads, radio harness and compression straps.
+		m.oval(Vector3(.305*i,.95,-.038),Vector3(.143,.174,.196),CANVAS)
+		m.block(Vector3(.202*i,.772,.563),Vector3(.058,.38,.024),"383831")
+		for j in 3:
+			m.block(Vector3(.308*i,.69+j*.09,.301),Vector3(.065,.044,.237),"848654")
+		m.block(Vector3(.36*i,.676,.319),Vector3(.106,.213,.16),"333c35")
+		m.block(Vector3(.36*i,.746,.321),Vector3(.121,.067,.18),"878459")
+		m.oval(Vector3(.378*i,1.11,.37),Vector3(.018,.094,.094),"4a5438")
+		m.oval(Vector3(.395*i,1.11,.37),Vector3(.012,.052,.052),"a3a271")
 		var foot=Carve.new()
 		foot.oval(Vector3(0,-.125,.035),Vector3(.165,.24,.17),fur)
 		foot.oval(Vector3(0,-.36,-.08),Vector3(.14,.105,.235),BELT)
@@ -45,6 +54,11 @@ func build(species,weapon):
 		feet.append(foot.attach(self,Vector3(i*.18,.46,0)))
 	m.beam(Vector3(0,.99,0),Vector3(0,1.13,0),.35,.32,"a63224",14)
 	m.beam(Vector3(-.24,1,-.2),Vector3(-.25,.73,-.32),.116,.02,"df4d26")
+	m.block(Vector3(0,.737,.586),Vector3(.19,.171,.028),"ece2bb")
+	for size in [Vector3(.115,.035,.02),Vector3(.035,.115,.02)]:
+		m.block(Vector3(0,.737,.609),size,"ae3722")
+	m.beam(Vector3(.352,.78,.313),Vector3(.52,1.64,.471),.019,.011,INK)
+	m.beam(Vector3(.51,1.59,.459),Vector3(.53,1.69,.483),.024,.022,GOLD)
 	m.attach(body)
 	m=Carve.new()
 	m.oval(Vector3.ZERO,Vector3(.44,.403,.392),fur,16,10)
@@ -65,6 +79,12 @@ func build(species,weapon):
 	m.beam(Vector3(0,.213,0),Vector3(0,.287,0),.44,.438,"293d36",18)
 	m.oval(Vector3(0,.222,-.306),Vector3(.387,.039,.228),"64744b",16)
 	m.block(Vector3(0,.328,-.394),Vector3(.108,.108,.026),GOLD,Vector3(0,0,.785))
+	for i in [-1,1]:
+		m.oval(Vector3(.412*i,.039,.034),Vector3(.078,.143,.141),"242e2a")
+		m.oval(Vector3(.462*i,.039,.034),Vector3(.05,.107,.109),"757849")
+		m.beam(Vector3(.454*i,.032,.03),Vector3(.38*i,.281,.062),.024,.022,BELT)
+	m.beam(Vector3(.456,.03,-.044),Vector3(.217,-.14,-.484),.016,.013,INK)
+	m.oval(Vector3(.217,-.14,-.484),Vector3(.058,.032,.034),INK)
 	head=m.attach(body,Vector3(0,1.395,-.058))
 	for i in [-1,1]:
 		var ear=Carve.new()
@@ -73,21 +93,7 @@ func build(species,weapon):
 		ear.beam(Vector3(0,.138,0),Vector3(.096*i,.31,.01),.074,.003,fur.darkened(.33))
 		ears.append(ear.attach(head,Vector3(.333*i,.393,.053)))
 	m=Carve.new()
-	var last=Vector3.ZERO
-	var last_r=.11
-	for row in [[.34,.1,.165],[.72,.26,.25],[1.02,.55,.323],[1.12,.91,.39],[1.04,1.25,.41],[.82,1.51,.35],[.54,1.57,.247],[.37,1.45,.14],[.34,1.32,.014]]:
-		var point=Vector3(-row[1]*.34,row[1],row[0])
-		var r=row[2]
-		var color=fur.darkened(.17) if row[0]>.65 else fur
-		if row[1]>1.39: color=Color(CREAM)
-		m.beam(last,point,last_r,r,color,12)
-		m.oval(point,Vector3.ONE*r,color,12)
-		for side in [-1,1]:
-			for j in 4:
-				var offset=Vector3(side*(.55+.11*j),0,.69-.24*j)*r
-				m.beam(point+offset*.74,point+offset*1.09+(point-last)*.69,r*.327,.003,color.lightened(.055*j),6)
-		last=point
-		last_r=r
+	brush(m)
 	tail=m.attach(body,Vector3(0,.39,.13))
 	tail.scale=Vector3.ONE*.91
 	arms=Node3D.new()
@@ -100,6 +106,42 @@ func build(species,weapon):
 		m.oval(palm,Vector3(.088,.11,.089),BELT)
 	m.attach(arms)
 	equip(weapon)
+
+# Transport a fluted cross section along the curl. Each lock overlaps
+# the next ring, so the silhouette stays soft even from the side.
+func brush(m):
+	var spine=[
+		Vector3.ZERO,Vector3(-.09,.02,.33),Vector3(-.27,.13,.63),
+		Vector3(-.47,.37,.93),Vector3(-.61,.69,1.075),Vector3(-.69,1.04,1.09),
+		Vector3(-.73,1.34,.98),Vector3(-.76,1.57,.75),Vector3(-.78,1.64,.49),
+		Vector3(-.79,1.55,.27),Vector3(-.77,1.34,.12)]
+	var widths=[.092,.137,.217,.308,.365,.39,.375,.316,.235,.125,.008]
+	var last=[]
+	var axis=Vector3.RIGHT
+	for i in spine.size():
+		var tangent=(spine[min(i+1,10)]-spine[max(0,i-1)]).normalized()
+		var normal=axis.cross(tangent).normalized()
+		axis=tangent.cross(normal)
+		var ring=[]
+		for j in 20:
+			var a=TAU*j/20+.054*i
+			var radial=axis*cos(a)*.89+normal*sin(a)
+			ring.append(spine[i]+radial*widths[i]*(1.0 if j%2 else .935))
+		if i>0:
+			for j in 20:
+				var k=(j+1)%20
+				var streak=.065*sin(37*j)+.105*cos(TAU*j/20)
+				var tone=fur.darkened(.28-.036*i).lightened(streak)
+				if i>=9 or (i==8 and j%3==1): tone=Color(CREAM).darkened(.13-streak)
+				m.quad(last[j],last[k],ring[k],ring[j],tone)
+				if i<3 or i>9 or j%2!=i%2: continue
+				var ridge=(ring[j]+ring[k])*.5-spine[i]
+				var point=spine[i]+ridge*1.25+tangent*widths[i]*(.42+.26*cos(j*9+i))
+				m.tri(last[j],last[k],point,tone.lightened(.08))
+				m.tri(last[j],point,ring[j],tone)
+				m.tri(last[k],ring[k],point,tone.darkened(.14))
+				m.tri(ring[j],point,ring[k],tone.darkened(.24))
+		last=ring
 
 func equip(id):
 	if current==id: return
@@ -163,18 +205,22 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	head.rotation.x=pitch*.5-body.rotation.x*.7+.034*wave
 	head.rotation.y=sin(clock*1.32)*.11*(1-run)
 	lean=lerp(lean,clamp(turn,-.6,.6),min(1,dt*7))
-	tail.rotation.y=wave*.12+step*.18+lean
+	tail.rotation.y=lerp(tail.rotation.y,wave*.092+sin(stride-.7)*run*.16+lean*.7,min(1,dt*11))
+	tail.rotation.z=.044*sin(clock*2.3)+step*.065
+	body.rotation.z=lerp(body.rotation.z,step*.053+lean*.14,min(1,dt*12))
 	tail.rotation.x=lerp(tail.rotation.x,.07*wave+run*.42+(.47 if mode=="air" else 0.0),min(1,dt*9))
 	for i in 2:
 		ears[i].rotation.x=.11*sin(clock*5+i)+step*.18
-		feet[i].rotation.x=(step*(1 if i else -1)*.95 if mode!="air" else .6-i)
-		feet[i].position.y=(.31 if low else .46)+max(0,sin(stride+i*PI))*run*.16
+		feet[i].rotation.x=lerp(feet[i].rotation.x,step*(1 if i else -1)*.95 if mode!="air" else .6-i,min(1,dt*24))
+		feet[i].position.y=lerp(feet[i].position.y,(.31 if low else .46)+max(0,sin(stride+i*PI))*run*.16,min(1,dt*24))
 	gun.visible=not climbing
 	var angle=pitch+.05 if mode=="aim" else -.24
 	if climbing: angle=.95+step*.43
 	if mode in ["heal","reload"]: angle=.65+.3*sin(clock*11)
 	if mode=="strike": angle=-1.0
 	arms.rotation.x=lerp(arms.rotation.x,angle+kick*.39,min(1,dt*18))
-	arms.rotation.y=.65 if mode=="heal" else 0.0
+	arms.rotation.y=lerp(arms.rotation.y,.65 if mode=="heal" else step*.068,min(1,dt*14))
+	arms.rotation.z=lerp(arms.rotation.z,-.65 if mode=="reload" else -.035*step,min(1,dt*15))
+	arms.position.z=-.35+kick*.104
 	if mode=="dead": rotation.z=move_toward(rotation.z,1.52,dt*4)
 	if mode=="lift": arms.rotation.x=1.36

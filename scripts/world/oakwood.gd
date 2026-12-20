@@ -5,12 +5,14 @@ const PLACES={
 	"The Great Oak":Vector2.ZERO, "Ant Colony":Vector2(-38,-30),
 	"Abandoned Outpost":Vector2(-42,21), "The Pond":Vector2(43,25),
 	"Scrap Heap":Vector2(42,-22), "Mushroom Grove":Vector2(-21,48),
-	"The Fallen Log":Vector2(12,34), "Queen's Hollow":Vector2(1,-52)
+	"The Fallen Log":Vector2(12,34), "Queen's Hollow":Vector2(1,-52),
+	"Signal Ridge":Vector2(81,-65),"Field Hospital":Vector2(-76,75)
 }
 const EXITS=[Vector2(17,59),Vector2(-62,0),Vector2(54,-50)]
 const CALLSIGNS=["Kestrel","Osprey","Merlin"]
 const SPAWNS=[Vector2(0,69),Vector2(-67,-47),Vector2(67,4),Vector2(32,-68)]
 const TABLES={
+	"Signal Ridge":["Precision","Sight","Tactical"],"Field Hospital":["Medkit","Antidote","Pack"],
 	"The Great Oak":["Rifle","Precision","Tactical","Amber"],"Ant Colony":["Battery","Amber","Antidote"],
 	"Abandoned Outpost":["Scatter","Pistol","Helmet","Vest","Bow","Launcher"],"The Pond":["Cap","Amber","Energy nut"],
 	"Scrap Heap":["Scrap","Battery","Sight","Cap","Blaster"],"Mushroom Grove":["Medkit","Antidote","Bandage"],
@@ -29,11 +31,14 @@ var dust
 var lamp
 var terra
 var lod=[]
+var tree_lods=[]
 var weather=ShaderMaterial.new()
 var leaves=ShaderMaterial.new()
 
 static func height(x,z):
 	var base=1.31*sin(.085*x)*cos(.092*z)+.87*sin(z*.142+x*.05)+.42*cos(x*.22-z*.121)
+	var rim=smoothstep(70,94,max(abs(x),abs(z)))
+	base+=rim*(3.8+1.6*sin(.14*x+.12*z))
 	var pond=Vector2(x-43,z-25).length()
 	base=lerp(-1.95,base,smoothstep(8,14,pond))
 	var a=abs(x+38)
@@ -51,8 +56,8 @@ func landscape():
 	var m=Carve.new()
 	var paths=[]
 	for point in PLACES.values()+EXITS+SPAWNS: paths.append(point)
-	for x in range(-90,90,2):
-		for z in range(-90,90,2):
+	for x in range(-110,110,2):
+		for z in range(-110,110,2):
 			var p=Vector2(x,z)
 			var trail=false
 			for end in paths:
@@ -61,14 +66,14 @@ func landscape():
 					break
 			var tint=Color("a37043") if trail else Color("79833e").lerp(Color("996038"),.5+.43*sin(x*.16+cos(z*.31)*3))
 			if height(x,z)<-2.7: tint=Color("5b3b39")
-			tint=tint.darkened(rng.randf()*.14)
+			tint=tint.darkened((rng.randf() if x>=-90 and x<90 and z>=-90 and z<90 else .45)*.14)
 			m.quad(at(p),at(p+Vector2(2,0)),at(p+Vector2(2,2)),at(p+Vector2(0,2)),tint)
 	terra=m.attach(self)
 	terra.material_override=weather
 	terra.create_trimesh_collision()
 	for i in [-1,1]:
-		solid(Vector3(i*79,6,0),Vector3(1,40,160))
-		solid(Vector3(0,6,i*79),Vector3(160,40,1))
+		solid(Vector3(i*99,6,0),Vector3(1,40,200))
+		solid(Vector3(0,6,i*99),Vector3(200,40,1))
 
 func solid(pos,size):
 	var body=StaticBody3D.new()
@@ -105,6 +110,7 @@ func plant(p,r):
 	low.mesh=far_meshes[index]
 	add_child(low)
 	low.transform=high.transform
+	if r<4: tree_lods.append([high,low])
 	low.visibility_range_begin=high.visibility_range_end
 	low.visibility_range_end=112
 	low.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -126,13 +132,22 @@ func scatter():
 			put(rocks[i%rocks.size()],at(p),Vector3.ONE*radius,77)
 			solid(at(p),Vector2(radius,1.55*radius))
 			obstacles.append([p,radius])
-	for i in range(-84,85,8):
-		for p in [Vector2(i,-84),Vector2(i,84),Vector2(-84,i),Vector2(84,i)]:
+	for i in 160:
+		var p=Vector2(rng.randf_range(-96,96),rng.randf_range(79,96)*(-1 if i%2 else 1))
+		if i%4<2: p=Vector2(p.y,p.x)
+		if not clear(p,3.6): continue
+		if i%3: plant(p,rng.randf_range(1.1,2.4))
+		else:
+			put(rocks[i%3],at(p),Vector3.ONE*2,61)
+			solid(at(p),Vector2(2,3))
+			obstacles.append([p,2])
+	for i in range(-104,105,8):
+		for p in [Vector2(i,-104),Vector2(i,104),Vector2(-104,i),Vector2(104,i)]:
 			put(far_meshes[abs(i)%3],at(p),Vector3(3.8,1.65,3.8),109)
 	var shapes=[]
 	for kind in 4: shapes.append(Woodland.cluster(kind))
-	for x in range(-80,80,20):
-		for z in range(-80,80,20):
+	for x in range(-100,100,20):
+		for z in range(-100,100,20):
 			for kind in 4:
 				var multi=MultiMesh.new()
 				multi.transform_format=MultiMesh.TRANSFORM_3D
@@ -152,6 +167,55 @@ func scatter():
 	for i in 65:
 		var p=PLACES["Mushroom Grove"]+Vector2.RIGHT.rotated(rng.randf()*TAU)*rng.randf_range(2,12)
 		put(shapes[0],at(p),Vector3.ONE*rng.randf_range(1.3,4.6),54)
+
+func detail(high):
+	for pair in tree_lods:
+		pair[0].visibility_range_end=38 if high else 28
+		pair[1].visibility_range_begin=pair[0].visibility_range_end
+		pair[1].visibility_range_end=112 if high else 89
+	for clump in lod:
+		clump.visibility_range_end=34 if high else 23
+		var multi=clump.multimesh
+		multi.visible_instance_count=-1 if high else maxi(2,int(multi.instance_count*.68))
+	dust.amount=165 if high else 74
+
+func field_sites():
+	for name_ in ["Signal Ridge","Field Hospital"]:
+		var ridge=name_=="Signal Ridge"
+		var base=at(PLACES[name_])
+		var m=Carve.new()
+		var canvas="586544" if ridge else "ceaf72"
+		# Open bivouac, storm ropes, split pole and hanging lamp.
+		for side in [-1,1]:
+			for end in [-1,1]:
+				var pole=Vector3(side*3,2.7,end*2.65)
+				m.beam(pole-Vector3.UP*5,pole+Vector3.UP*.32,.143,.106,"553221")
+				solid(base+pole-Vector3.UP*2.3,Vector2(.14,5))
+				m.beam(pole,Vector3(side*4.4,-.7,end*3.6),.032,.031,"dbb879",5)
+				m.beam(pole,Vector3(0,3.96,end*2.65),.089,.093,"5a3627")
+			for i in 8:
+				var a=Vector3(0,3.96,(i-4)*.7)
+				var b=a+Vector3(side*3.33,-1.39,0)
+				m.quad(a,b,b+Vector3.BACK*.7,a+Vector3.BACK*.7,Color(canvas).darkened(.055*(i%2)))
+				m.tri(b,b+Vector3(.0,-.35,.36),b+Vector3.BACK*.7,"952e1a" if not ridge else "d1a443")
+			var box=Vector3(side*2.2,.25,0)
+			m.block(box,Vector3(1,1.45,2.6),"604233")
+			solid(base+box,Vector3(1,1.45,2.6))
+			for end in [-1,1]:
+				m.block(box+Vector3(0,.08,end*.91),Vector3(1.04,1.39,.12),"99805a")
+			if not ridge:
+				for size in [Vector3(.16,.035,.64),Vector3(.64,.035,.16)]:
+					m.block(box+Vector3.UP*.76,size,"f34a31")
+		if ridge:
+			m.beam(Vector3(2,-1,0),Vector3(2,9,0),.14,.06,"403533")
+			for y in [7,8,9]:
+				m.beam(Vector3(.82,y,0),Vector3(3.18,y,0),.062,.061,"d4aa67")
+			m.tri(Vector3(2,7,0),Vector3(2,5.6,0),Vector3(4.9,6,0),"ec5930")
+		m.beam(Vector3.UP*3,Vector3.UP*4,.035,.035,"462819")
+		m.oval(Vector3.UP*2.85,Vector3(.22,.31,.22),"ffda76")
+		glow(base+Vector3.UP*2.7,"ffb441",7)
+		m.attach(self,base,78).material_override=weather
+		signpost(base+Vector3(-2,1,3),name_.to_upper())
 
 func clear(p,r):
 	if p.distance_to(PLACES["Ant Colony"])<23 or p.distance_to(PLACES["The Pond"])<15: return false
@@ -360,6 +424,7 @@ func setup(hub,upgraded=false):
 		return
 	landscape()
 	landmarks()
+	field_sites()
 	scatter()
 	for point in EXITS:
 		beacons.append(Woodland.beacon().attach(self,at(point)))

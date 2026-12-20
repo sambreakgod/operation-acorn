@@ -14,6 +14,7 @@ var patrol=0.0
 var hp
 var cfg
 var visual
+var distant
 var cooldown=0.0
 var charge=0.0
 var windup=0.0
@@ -27,6 +28,9 @@ var retreat=0.0
 var strafe=1
 var seen=false
 var mid
+var steer_time=0.0
+var avoidance=0.0
+var stagger=0.0
 var aggression
 var warning
 var stomp=7.5
@@ -78,7 +82,31 @@ func spawn(world,id,p):
 				m.beam(edge*5.8,edge*6.3+Vector3.UP*.31,.17,.05,"ff522e",5)
 			warning=m.attach(self,Vector3.UP*.15)
 			warning.hide()
+	if not boss:
+		# Keep a readable silhouette for long shots without drawing every limb.
+		var proxy=Carve.new()
+		if rival:
+			proxy.oval(Vector3.UP*.81,Vector3(.38,.56,.32),"50603a",6,4)
+			proxy.oval(Vector3.UP*1.4,Vector3(.44,.44,.42),visual.fur,7,4)
+			proxy.oval(Vector3(-.48,1,.78),Vector3(.4,.89,.46),visual.fur,6,4)
+		else:
+			proxy.oval(Vector3.UP*.48,Vector3(.55,.44,.71),cfg[6],7,4)
+			proxy.oval(Vector3(0,.39,-.58),Vector3(.34,.32,.38),"2d1d23",6,3)
+			for side in [-1,1]:
+				for j in 3:
+					var end=Vector3(.83*side,.72 if flying else 0,.47*(j-1))
+					proxy.tri(Vector3.UP*.51,end,Vector3(.22*side,.3,end.z),"594337")
+		distant=proxy.attach(self)
+		if not rival: distant.scale=visual.scale
+		distant.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		detail()
 	think=randf()*.28
+
+func detail():
+	if not distant: return
+	var full=position.distance_squared_to(raid.player.position)<(2304 if raid.forest.light.shadow_enabled else 1296)
+	visual.visible=full
+	distant.visible=not full
 
 func center():
 	return position+Vector3.UP*mid
@@ -87,9 +115,11 @@ func hurt(amount,source,status=""):
 	if dead: return
 	hp-=amount
 	visual.sting=1
+	if amount>=25 and not boss and charge<=0: stagger=.13
 	investigate(source)
 	if hp<=0:
 		dead=true
+		if distant: distant.hide()
 		collision_layer=0
 		raid.forest.cache(position,gear,"Field salvage",true)
 		if boss: raid.message("Queen neutralised  •  Golden Nutcracker dropped")
@@ -121,6 +151,10 @@ func choose_target():
 			closest=dist
 	seen=target!=null
 	if seen:
+		if kind=="Ant" and memory<=0:
+			for other in raid.enemies:
+				if other!=self and other.kind=="Ant" and other.position.distance_squared_to(position)<49:
+					other.investigate(target.position)
 		goal=target.position
 		memory=3.6
 	elif memory<=0:
@@ -177,10 +211,15 @@ func tick(dt):
 	for key in ["cooldown","think","memory","patrol","summon","retreat","stomp","shelter"]:
 		set(key,get(key)-dt)
 	if think<=0:
+		detail()
 		think=.24 if rival or position.distance_squared_to(raid.player.position)<1225 else .72
 		choose_target()
 	if dead: return
 	if not is_instance_valid(target) or target.hp<=0: seen=false
+	if stagger>0:
+		stagger-=dt
+		visual.pose(dt,0,"hit")
+		return
 	if boss and stomp_windup>0:
 		stomp_windup-=dt
 		warning.scale=Vector3.ONE*(1+.044*sin(stomp_windup*24))
@@ -247,10 +286,20 @@ func tick(dt):
 		if seen and position.distance_to(target.position)<mid+1.65: bite()
 		if charge<=0: cooldown=1.52
 	elif speed>0:
-		var obstacle=raid.ray(center(),center()+dir*(mid+1),1)
-		if obstacle:
-			dir=dir.rotated(Vector3.UP,strafe*1.27)
-			if is_on_wall() and randf()<.05: strafe*=-1
+		steer_time-=dt
+		if steer_time<=0 or is_on_wall():
+			steer_time=.09 if seen else .27
+			avoidance=0
+			if raid.ray(center(),center()+dir*(mid+1),1):
+				# Check both flanks before committing to a detour.
+				for angle in [strafe*.86,-strafe*.86,strafe*1.48,-strafe*1.48]:
+					var side=dir.rotated(Vector3.UP,angle)
+					if raid.ray(center(),center()+side*(mid+1.2),1).is_empty():
+						avoidance=angle
+						strafe=sign(angle)
+						break
+				if avoidance==0: avoidance=strafe*1.85
+		dir=dir.rotated(Vector3.UP,avoidance)
 	velocity.x=dir.x*speed
 	velocity.z=dir.z*speed
 	if flying:
@@ -270,6 +319,7 @@ func bite():
 	if not is_instance_valid(target) or target.hp<=0: return
 	var dest=target.position+Vector3.UP*.67
 	if center().distance_to(dest)>mid+1.65 or raid.blocked(center(),dest): return
+	if target==raid.player: raid.sound.play("snap",.72)
 	target.hurt(cfg[2],position,cfg[7])
 	if kind=="Mosquito": hp=min(cfg[0],hp+4)
 	cooldown=1.25 if not boss else .93

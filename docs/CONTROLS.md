@@ -26,3 +26,9 @@ The flying squirrel glides while jump is held on descent. Start climbing on mark
 **Settings** control volume, look sensitivity, gamepad and touch aim assistance, roll shake, shadows, 3D resolution and the frame cap. Menus use the platform's default UI navigation. Gamepad focus and physical phone layouts still require device testing.
 
 The map, pack and pause menu suspend the offline simulation. Click or tap to close the map. In the pack, tapping an eligible item moves one unit into an empty secure slot. At home, ammunition moves in bundles, other items one at a time. Drag onto an item in the opposite list as an alternative to tapping.
+
+## Personalise your phone controls
+
+During a raid, tap **Ⅱ → Edit touch layout**. Drag one control at a time. The editor shows even the conditional buttons for a lure and nearby loot. Keep the stick on the left, leave room around the crosshair and avoid overlapping controls. Tap **Save** to keep your changes on this device, then **Resume**. **Reset** previews the default layout. Save to keep it or cancel to discard the edits. A layout that no longer fits a resized screen falls back to the defaults.
+
+Hold the stick to run and swipe with a second thumb to look. Either finger can touch first. Dragging on the trigger also aims while firing. Releasing the movement stick and pushing again restores automatic camera follow.
