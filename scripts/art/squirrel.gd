@@ -22,6 +22,7 @@ var axe_ready=false
 var swing=0.0
 var clock=0.0
 var stride=0.0
+var bound=0.0
 var kick=0.0
 var sting=0.0
 var action=""
@@ -189,7 +190,8 @@ func equip(id,gear={}):
 
 func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	clock+=dt
-	stride+=speed*dt*2.4
+	bound=lerpf(bound,float(mode=="sprint"),1-exp(-12*dt))
+	stride+=speed*dt*(2.4-.48*bound)
 	var run=min(speed/5.0,1.0)
 	var step=sin(stride)*run
 	var wave=sin(clock*3)
@@ -197,8 +199,8 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	sting=move_toward(sting,0,dt*5)
 	var climbing=mode in ["climb","pull"]
 	var low=mode in ["crouch","land","dodge","vault","slide","roll"]
-	body.position.y=lerp(body.position.y,abs(step)*.072+wave*.015-(.26 if low else 0.0),min(1,dt*18))
-	body.rotation.x=lerp(body.rotation.x,-.21*run+sting*.29+(-.38 if low else 0.0),min(1,dt*14))
+	body.position.y=lerp(body.position.y,abs(step)*(.072+.06*bound)+wave*.015-(.26 if low else 0.0),min(1,dt*18))
+	body.rotation.x=lerp(body.rotation.x,-.21*run-.16*bound+sting*.29+(-.38 if low else 0.0),min(1,dt*14))
 	head.rotation.x=pitch*.5-body.rotation.x*.7+.034*wave
 	head.rotation.y=sin(clock*1.32)*.11*(1-run)
 	lean=lerp(lean,clamp(turn,-.6,.6),min(1,dt*7))
@@ -216,10 +218,10 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	tail.rotation.y=lerp(tail.rotation.y,wave*.092+sin(stride-.7)*run*.16+lean*.7,min(1,dt*11))
 	tail.rotation.z=.044*sin(clock*2.3)+step*.065
 	body.rotation.z=lerp(body.rotation.z,step*.053+lean*.14,min(1,dt*12))
-	tail.rotation.x=lerp(tail.rotation.x,.07*wave+run*.42+(.47 if mode=="air" else 0.0),min(1,dt*9))
+	tail.rotation.x=lerp(tail.rotation.x,.07*wave+run*.42+bound*(.19+.1*cos(stride*2))+(.47 if mode=="air" else 0.0),min(1,dt*9))
 	for i in 2:
 		ears[i].rotation.x=.11*sin(clock*5+i)+step*.18
-		feet[i].rotation.x=lerp(feet[i].rotation.x,step*(1 if i else -1)*.95 if mode!="air" else .6-i,min(1,dt*24))
+		feet[i].rotation.x=lerp(feet[i].rotation.x,step*(1 if i else -1)*(.95+.23*bound) if mode!="air" else .6-i,min(1,dt*24))
 		feet[i].position.y=lerp(feet[i].position.y,(.31 if low else .46)+max(0,sin(stride+i*PI))*run*.16,min(1,dt*24))
 		if mode in ["kick","vault"]:
 			feet[i].rotation.x=lerp(feet[i].rotation.x,-1.0 if i else 1.18,min(1,dt*38))

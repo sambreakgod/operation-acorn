@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/easy-oakwood** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/flow** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -99,3 +99,7 @@ Use Storage to pack armour and weapons. Those items can be lost in a raid. Your 
 Every squirrel carries a hatchet for free. In Oakwood, tap the weapon panel at the bottom right until it reads **Oak Hatchet**. Face a nearby enemy and hold **Chop**. Tap the weapon panel again to go back to your first ranged weapon.
 
 For a single swing while carrying a gun, tap **Axe** when an enemy is within reach or find it under **More**. On a computer, press **F** for a quick swing.
+
+## Try the new movement on a phone
+
+Push the left stick forward until it turns mint. Keep moving and double-tap an empty spot on the right to dive. Try a slow swipe to line up a shot and a fast swipe to turn around. Pull the stick straight back to retreat while watching the enemy. To keep the camera steady while sprinting and landing, turn **Shake** off in Settings.

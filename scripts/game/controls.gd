@@ -18,6 +18,13 @@ var web_input=null
 var origin=Vector2.ZERO
 var stick=Vector2.ZERO
 var look=Vector2.ZERO
+var swipe=Vector2.ZERO
+var tap_id=-1
+var tap_start=Vector2.ZERO
+var tap_age=0.0
+var tap_window=0.0
+var last_tap=Vector2.ZERO
+var aim_origin=Vector2.ZERO
 var taps={}
 var buttons={}
 const STICK_RADIUS=94.0
@@ -72,13 +79,28 @@ func steer(point):
 	# Follow long swipes so a reversal doesn't require crossing the full screen.
 	if distance>STICK_RADIUS*1.35:
 		origin=point-delta.normalized()*STICK_RADIUS*1.35
-	var strength=clampf((distance-11)/(STICK_RADIUS-11),0,1)
+	var strength=clampf((distance-9)/(STICK_RADIUS-9),0,1)
+	# Ease away from centre, then reach a full run before the sprint gate.
+	strength=lerpf(strength,smoothstep(0,1,strength),.48)
 	stick=delta.normalized()*strength
-	sprinting=stick.y<-.55 and distance>STICK_RADIUS*(.88 if sprinting else 1.08)
+	sprinting=stick.y<-.55 and distance>STICK_RADIUS*(.82 if sprinting else 1.0)
 
 func release(index,canceled):
 	var action=fingers.get(index)
+	if index==tap_id:
+		if canceled: tap_window=0
+		if not canceled and tap_age<.19 and stick.length()>.35:
+			if tap_window>0 and last_tap.distance_to(tap_start)<72:
+				taps.dodge=true
+				crouching=false
+				tap_window=0
+			else:
+				last_tap=tap_start
+				tap_window=.29
+		tap_id=-1
 	if action=="move":
+		tap_window=0
+		tap_id=-1
 		stick=Vector2.ZERO
 		sprinting=false
 	if action=="aim":
@@ -109,6 +131,9 @@ func handle(e,width):
 	if e is InputEventScreenTouch:
 		mobile=true
 		if not e.pressed or e.canceled:
+			if e.index==tap_id and tap_start.distance_to(e.position)>14:
+				tap_id=-1
+				tap_window=0
 			release(e.index,e.canceled)
 			return
 		last_point[e.index]=e.position
@@ -119,6 +144,9 @@ func handle(e,width):
 			if e.position.distance_to(buttons[key])<=radii.get(key,44):
 				action=key
 				break
+		if action!="":
+			tap_window=0
+			tap_id=-1
 		if action=="more":
 			expanded=not expanded
 			fingers[e.index]="more"
@@ -131,6 +159,7 @@ func handle(e,width):
 			taps[action]=true
 			match action:
 				"aim":
+					aim_origin=e.position
 					aim_time=0
 					aim_dragged=false
 					aim_was_on=aiming
@@ -146,23 +175,33 @@ func handle(e,width):
 			if rest!=Vector2.ZERO and rest.distance_to(e.position)<STICK_RADIUS*1.2:
 				origin=rest
 			steer(e.position)
-		else: fingers[e.index]="look"
+		else:
+			fingers[e.index]="look"
+			if e.position.x>width*.5 and stick.length()>.35 and not aiming and "fire" not in fingers.values():
+				tap_id=e.index
+				tap_start=e.position
+				tap_age=0
 	elif e is InputEventScreenDrag:
 		if not last_point.has(e.index): return
+		if e.index==tap_id and e.position.distance_to(tap_start)>14:
+			tap_id=-1
+			tap_window=0
 		var delta=e.position-last_point[e.index]
 		last_point[e.index]=e.position
 		match fingers.get(e.index):
 			"move": steer(e.position)
 			"look","fire","aim","jump","dodge","crouch","strike","reload","use":
-				if fingers[e.index]=="aim" and delta.length()>4: aim_dragged=true
-				# Roughly a quarter turn per 360 canvas units at default sensitivity.
-				look+=delta*Vector2(1.78,1.25)
+				if fingers[e.index]=="aim" and e.position.distance_to(aim_origin)>10: aim_dragged=true
+				swipe+=delta
 	elif e is InputEventKey or e is InputEventJoypadButton or e is InputEventMouseButton:
 		for key in KEYS:
 			if e.is_action_pressed(key): taps[key]=true
 		if not mobile and e.is_action_pressed("fire"): taps.fire=true
 
 func reset():
+	tap_id=-1
+	tap_window=0
+	swipe=Vector2.ZERO
 	expanded=false
 	fingers.clear()
 	last_point.clear()
@@ -175,13 +214,22 @@ func reset():
 	fire_buffer=0
 
 func sample(dt):
+	tap_age+=dt
+	tap_window=maxf(0,tap_window-dt)
+	# Apply the curve once per simulation step, independent of event count.
+	var pace=swipe.length()/maxf(dt,.001)
+	var gain=.74+.26*smoothstep(60,440,pace)+.32*smoothstep(610,1700,pace)
+	look+=swipe*Vector2(1.78,1.25)*gain
+	swipe=Vector2.ZERO
 	var pad=Vector2(Input.get_joy_axis(0,JOY_AXIS_RIGHT_X),Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y))
-	if pad.length()>.17: look+=pad*dt*880
+	if pad.length()>.17:
+		var strength=clampf((pad.length()-.17)/.83,0,1)
+		look+=pad.normalized()*pow(strength,1.5)*dt*1120
 	var movement=Input.get_vector("left","right","forward","back",.18)
 	if stick.length()>movement.length(): movement=stick
 	var cmd=taps.duplicate()
 	cmd.move=movement
-	cmd.looking="look" in fingers.values()
+	cmd.looking="look" in fingers.values() and tap_id<0
 	cmd.move_id=move_id if stick.length()>.01 else -1
 	cmd.look=look
 	cmd.assist=mobile or not Input.get_connected_joypads().is_empty()

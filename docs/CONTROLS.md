@@ -82,3 +82,14 @@ The minimap turns with the camera. The arrow points ahead, gold N marks north, g
 Quick chop with **F**, left shoulder or **Axe**. In Simple mode the button appears with a target in reach and is also available under More. The squirrel switches back after swinging. To wield the hatchet continuously, cycle past the last ranged weapon with **V**, right shoulder or the weapon panel. Hold Fire to chop and turn to track enemies. The closest enemy ahead within 2.4 units takes the hit if there is a clear path when the blade lands. Swings require no ammunition.
 
 ![Oak hatchet equipped in Simple mode](images/hatchet.png)
+
+### Sprint, steer and dive
+
+![Sprinting in Oakwood](images/sprint.png)
+
+- Push to the edge of the stick to sprint. The arc shows steering direction and turns mint when sprinting. Pull back to retreat without turning around.
+- While moving, double-tap nearby points on open space in the right half of the screen to dive. Release Aim and Fire first. **More → Dive**, **Alt** and gamepad **B** still work.
+- Sprint and crouch to slide. Steer gradually during the slide. A dive pressed just before touching down can start on landing.
+- Slow thumb swipes give fine control. Quick swipes turn faster. On a controller, ease the right stick away from centre for fine aim.
+- Turn **Shake** off to disable sprint field-of-view changes and the small landing dip. Aiming keeps its own zoom.
+- The circle around the crosshair tracks healing, reloading and hatchet swings. Easy mode waits for you to land before picking up supplies.
