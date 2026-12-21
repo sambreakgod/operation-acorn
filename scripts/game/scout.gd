@@ -105,6 +105,30 @@ var recoil=0.0
 var recovery_delay=0.0
 var dead=false
 var armor_spent=0.0
+var stowed_armour={}
+var quick_item=""
+const QUICK_ITEMS={"grenade":"Acorn grenade","trap":"Root snare","gadget":"Decoy"}
+
+func quick_count(key):
+	match key:
+		"grenade": return raid.gear.stock(self)
+		"trap": return raid.gear.traps
+		"gadget": return profile.bag.get("Decoy",0)
+	return 0
+
+func worn():
+	if stowed_armour.is_empty(): return profile.bag
+	var kit=profile.bag.duplicate()
+	for id in stowed_armour: kit.erase(id)
+	return kit
+
+func toggle_armour(id):
+	if id not in Catalog.ARMOUR or not profile.bag.has(id): return
+	if stowed_armour.has(id): stowed_armour.erase(id)
+	else: stowed_armour[id]=true
+	model.equip(weapon,worn())
+	refresh_armor()
+
 var bark=0.0
 var shape=CollisionShape3D.new()
 
@@ -133,7 +157,7 @@ func init(owner_raid,save_data):
 	sync()
 	weapon=slots[0]
 	model.build(species,weapon,profile.data.style)
-	model.equip(weapon,profile.bag)
+	model.equip(weapon,worn())
 	refresh_armor()
 	add_child(camera)
 	camera.add_child(sights)
@@ -150,6 +174,8 @@ func init(owner_raid,save_data):
 
 # Rounds in the magazine remain part of the owned stack until fired.
 func sync():
+	for id in stowed_armour.keys():
+		if not profile.bag.has(id): stowed_armour.erase(id)
 	slots=[]
 	for item in profile.bag:
 		if item in Catalog.GUNS:
@@ -165,15 +191,16 @@ func sync():
 			if id!=weapon and rounds(id)>0:
 				swap_weapon=id
 				break
-	if model.arms: model.equip(weapon,profile.bag)
+	if model.arms: model.equip(weapon,worn())
 	refresh_armor()
 	for id in slots:
 		loaded[id]=min(loaded[id],rounds(id))
 
 func refresh_armor():
-	var base=(45 if profile.bag.has("Vest") else 0)+(20 if profile.bag.has("Helmet") else 0)
+	var kit=worn()
+	var base=(45 if kit.has("Vest") else 0)+(20 if kit.has("Helmet") else 0)
 	for id in Catalog.ARMOUR:
-		if profile.bag.has(id): base+=Catalog.rank(id,profile.data.mastery)*(2 if id=="Helmet" else 4)
+		if kit.has(id): base+=Catalog.rank(id,profile.data.mastery)*(2 if id=="Helmet" else 4)
 	armor=bark+maxf(0,base-armor_spent)
 	if model.arms: model.field_kit(bark,raid.gear.stock(self))
 
@@ -203,7 +230,7 @@ func select(id):
 	if weapon!=id: swap_weapon=weapon
 	weapon=id
 	loaded[id]=min(loaded[id],rounds(id))
-	model.equip(id,profile.bag)
+	model.equip(id,worn())
 	if Catalog.GUNS[id].has("effect"):
 		raid.message(Catalog.ITEMS[id][3])
 	cooldown=max(.2,cooldown)
@@ -315,6 +342,7 @@ func tick(dt,c):
 					break
 		elif c.has("reload") and not hatchet: reload()
 		elif cooldown<=0:
+			if c.has("quick_item") and quick_count(quick_item)>0: c[quick_item]=true
 			if c.has("grenade"): raid.gear.throw_nut(self)
 			elif c.has("trap"): raid.gear.place(self)
 			elif c.has("strike") or (hatchet and (c.fire_held or c.has("fire"))):

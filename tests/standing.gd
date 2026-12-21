@@ -88,7 +88,7 @@ func run():
 		pad.reset()
 		r.damage(r.enemies[0],20,p.position,true)
 		assert(room.hits.back()==[2,20,false])
-		for page in ["Map","Pack","Paused",""]:
+		for page in ["Map","Gear","Pack","Paused",""]:
 			game.menus.change(page)
 			await physics_frame
 		s.players[slot].hp=0

@@ -4,7 +4,7 @@ extends RefCounted
 const KEYS={
 	"forward":KEY_W,"back":KEY_S,"left":KEY_A,"right":KEY_D,"jump":KEY_SPACE,"sprint":KEY_SHIFT,
 	"crouch":KEY_CTRL,"reload":KEY_R,"use":KEY_E,"strike":KEY_F,"bag":KEY_TAB,
-	"slot1":KEY_1,"slot2":KEY_2,"slot3":KEY_3,"shoulder":KEY_Q,"gadget":KEY_G,
+	"slot1":KEY_1,"slot2":KEY_2,"slot3":KEY_3,"quick_item":KEY_4,"shoulder":KEY_Q,"gadget":KEY_G,
 	"grenade":KEY_B,"trap":KEY_T,"camera":KEY_C,"map":KEY_M,"pause":KEY_ESCAPE,"dodge":KEY_ALT,"heal":KEY_H,"cycle":KEY_V,"swap":KEY_X,"plate":KEY_Z
 }
 const PAD={"jump":JOY_BUTTON_A,"dodge":JOY_BUTTON_B,"use":JOY_BUTTON_X,"reload":JOY_BUTTON_Y,
