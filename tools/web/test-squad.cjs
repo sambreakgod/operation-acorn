@@ -214,3 +214,5 @@ for (const height of [15,30,54,-20]) {
  assert.equal(b.hp,55);
 }
 console.log("Height-aware rifle, cache and revival checks passed");
+
+require("./test-ai.cjs");

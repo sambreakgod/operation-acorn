@@ -8,6 +8,14 @@ Turn on **Settings → Visual sound cues** for brief direction icons around the 
 
 The icons point towards where you heard the sound. They fade quickly and turn with your camera. Cover muffles sounds and cuts their range. A nearby footstep or reload carries a shorter distance than rifle fire. For stereo playback, the listening position stays with your squirrel when you swap shoulders.
 
+## Outsmarting squirrels
+
+In Last Team Standing and shared Extraction, rivals investigate gunfire and search the last place they saw you for a few seconds. A quiet change of direction behind cover can shake a pursuer. Expect rifle users to keep their distance and scattergun users to close the gap.
+
+In Duos and Hardcore, AI partners land together. One can hold a firing lane while the other circles around. If you down one, watch for the partner trying to reach them for a revive. In Solo, all twelve rivals fight independently.
+
+In Standard solo Extraction, hunters check corners near a lost contact and wounded rivals seek cover to reload or heal. A loud shot can draw them back for another look.
+
 ## Outer Trail
 
 The forest floor is now 256 metres across. Open the map with M or the minimap and follow the gold loop. Clockwise from north, the eight supply stops are Cider Mill, Crystal Cut, Beacon Bluff, Honey Hill, Pumpkin Fair, Spore Steps, Fort Bramble and Pine Camp. Each has a loot chest, cover and a gold launch pad just inside the trail. Stand on a pad and jump to launch towards the centre. The launch is a shortcut, so you still need to reach the safe area or an open exit.

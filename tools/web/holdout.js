@@ -52,13 +52,14 @@ function tick(s,commands){
       root.Rivals.collect(s,p);
       continue;
     }
-    let [dx,dz,fire]=c;
+    let [dx,dz,fire,focus]=c;
     const len=Math.max(1,Math.hypot(dx,dz));
     move(s,p,dx/len*dt*6.4,dz/len*dt*6.4);
     p.run=Math.hypot(dx,dz)>.05;
-    if(p.run)p.yaw=Math.atan2(-dx,-dz);
+    if(focus)p.yaw=Math.atan2(p.x-focus.x,p.z-focus.z);
+    else if(p.run)p.yaw=Math.atan2(-dx,-dz);
     if(s.field)root.Field.travel(s,p);
-    if(s.rivals){root.Rivals.collect(s,p);root.Rivals.shoot(s,p,fire);continue}
+    if(s.rivals){root.Rivals.collect(s,p);root.Rivals.shoot(s,p,fire,focus);continue}
     for(const b of s.boxes)if(!b.taken&&distance(p,b)<1.9){
       b.taken=true;
       for(const q of s.players)if(q.hp)q.hp=Math.min(100,q.hp+25);

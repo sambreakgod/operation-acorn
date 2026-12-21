@@ -110,9 +110,26 @@ function placeCases(s,walls){
  }
 }
 function terrain(s,data){
+ const first=!s.height;
  for(const key of ["height","pads"])Object.defineProperty(s,key,{value:data[key],configurable:true});
  if(!s.raid&&data.walls)placeCases(s,data.walls);
  for(const p of [...s.boxes,...s.flights,...s.players,...s.bugs])if(!p.y)p.y=ground(s,p);
+ if(first&&s.raid)for(const p of s.players)if(p.bot)land(s,p,data.walls);
+}
+// Avoid trapping a newly placed bot inside a trunk. Never relocate a
+// player or a bot already in play.
+function land(s,p,walls){
+ const free=(x,z)=>!walls?.some(([a,b,w,h])=>h?
+   Math.abs(a-x)<w+.3&&Math.abs(b-z)<h+.3:(a-x)**2+(b-z)**2<(w+.3)**2);
+ if(!free(p.x,p.z)){
+  search:for(let r=1;r<=9;r++)for(let j=0;j<12;j++){
+   const x=p.x+r*Math.cos(j*Math.PI/6),z=p.z+r*Math.sin(j*Math.PI/6);
+   if(Math.max(Math.abs(x),Math.abs(z))<limit&&free(x,z)){
+    p.x=x;p.z=z;break search;
+   }
+  }
+ }
+ p.y=ground(s,p);
 }
 function flight(s,p){
  if(p.airborne){
@@ -122,11 +139,14 @@ function flight(s,p){
   return true;
  }
  if(p.bot&&p.glide){
-  const dir=p.id%2?1:-1;
-  p.x=clamp(p.x+dir*s.flight.z*.27,-124,124);
-  p.z=clamp(p.z-dir*s.flight.x*.27,-124,124);
+  // A pair peels off to the same side of the eagle, a few metres apart.
+  const paired=s.mode==="duo"||s.mode==="hard";
+  const dir=(paired?p.team:p.id)%2?1:-1;
+  const advance=paired?(p.id%2 ? .016 : -.016):0;
+  p.x=clamp(p.x+dir*s.flight.z*.27+advance*s.flight.x,-124,124);
+  p.z=clamp(p.z-dir*s.flight.x*.27+advance*s.flight.z,-124,124);
   p.y-=.21;
-  if(p.y<=ground(s,p)){p.y=ground(s,p);p.glide=0;p.landed=true}
+  if(p.y<=ground(s,p)){land(s,p,s.walls);p.glide=0;p.landed=true}
   return true;
  }
  return false;
@@ -271,6 +291,7 @@ function accept(s,id,m){
   p.ty=(p.y??0)+108*Math.sin(k);
   p.shotGun=op==="sling"?"Sling":p.gun;
   p.shotAt=s.step;p.shots++;
+  root.OakBots.noise(s,p,p.shotGun);
   return;
  }
  if(op==="reload"){
@@ -338,46 +359,33 @@ function accept(s,id,m){
   if(flag)q.snared=s.step+80;
  }
 }
-// Each pair has a different preference. Use the actual lift graph transmitted
-// by the host, including the offset entrances around trunks.
-function tactic(s,p,mate,foe,safe){
- const aim=(goal,stop=1)=>({goal,stop});
- if(!safe(p)&&!R.layer(p))return aim(s.zone);
+// Choose an objective using loot, public calls, the safe area and the
+// partner's position. A hidden player's floor never selects a lift.
+function tactic(s,p,mate,safe){
  const layer=R.layer(p),gates=(s.pads||[]).filter(g=>R.layer(g)===layer);
  const near=items=>items.sort((a,b)=>flat(p,a)-flat(p,b))[0];
- if(mate&&!mate.hp&&!off(mate)&&safe(mate)&&R.dist(p,mate)<25&&(!foe||p.style===7))return aim(mate,1.4);
- if(foe){
-  if(p.style===1||p.style===2)return aim(foe,p.style===2?16:10);
-  if(p.style===4&&p.hp<70)return aim({x:p.x+(p.x-foe.x)*.8,z:p.z+(p.z-foe.z)*.8});
-  if(p.style===3&&flat(p,foe)>6)return aim({x:foe.x+5,z:foe.z-5});
-  if(p.style===6&&foe.hp>50)return aim(foe,12);
-  if(p.style===0)return aim(foe,3);
- }
- if(s.raid&&(p.bag.length>=3||s.timer<150)){
-  const exit=near(s.flights.filter(b=>b.y> -10&&b.open<=s.elapsed&&b.close>=s.elapsed+b.wait&&b.name!=="Pigeon"));
-  if(exit&&!layer){
+ const extracting=s.raid&&(p.bag.length>=3||s.timer<150);
+ if(extracting&&!layer){
+  const exit=near(s.flights.filter(b=>b.y> -10&&b.open<=s.elapsed&&b.name!=="Pigeon"&&
+    (b.due?s.elapsed+R.dist(p,b)/4<b.due+4:s.elapsed+b.wait<=b.close)));
+  if(exit){
    if(flat(exit,p)<3)call(s,p,s.flights.indexOf(exit));
-   return aim(exit);
+   return {goal:exit,stop:1.8};
   }
  }
- const quarry=near(s.players.filter(q=>live(q)&&!q.bot&&R.layer(q)!==layer&&safe(q)));
- if(!foe&&gates.length&&(layer||quarry&&p.style%2===0)){
-  const gate=near(gates.filter(g=>layer||g.target===R.layer(quarry)));
-  if(gate){
-   if(flat(p,gate)<1.8&&s.step>(p.lift||0)){
-    Object.assign(p,gate.dest);p.lift=s.step+260;return aim(gate.dest);
+ const regroup=mate&&live(mate)&&safe(mate)&&R.layer(mate)!==layer;
+ const canLift=s.step>(p.lift||0);
+ const search=canLift&&!layer&&p.style===5&&!extracting&&p.bag.length<8&&s.zone.r>45;
+ if(gates.length&&(layer||regroup||search)){
+  const gate=near(gates.filter(g=>layer||safe(g)&&(regroup?g.target===R.layer(mate):
+   flat(p,g)<14&&s.boxes.some(b=>!b.taken&&R.layer(b)===g.target&&flat(b,g.dest)<15))));
+  if(gate&&(canLift||!safe(p))){
+   if(flat(p,gate)<1.8&&canLift){
+    Object.assign(p,gate.dest);p.lift=s.step+260;
+    return {goal:gate.dest,stop:1};
    }
-   return aim(gate);
+   return {goal:gate,stop:1};
   }
- }
- if(!foe&&p.style===7&&mate&&live(mate))return aim(mate,3);
- if(!foe&&p.style===5){
-  const chest=near(s.boxes.filter(b=>!b.taken&&safe(b)&&R.layer(b)===layer));
-  if(chest)return aim(chest);
- }
- if(!foe&&p.style===6){
-  const noise=near(s.players.filter(q=>q.team!==p.team&&live(q)&&s.step-q.fired<70&&safe(q)));
-  if(noise)return aim(noise,7);
  }
 }
 function travel(s,p){
@@ -426,6 +434,10 @@ function wound(s,p,q,amount,head=false){
  s.drops.push({x:q.x,z:q.z,y:q.y,items:[q.kind===3?"Royal jelly":[0,3,6][q.kind]]});
 }
 function before(s){
+ // An incapacitated scout falls from a tree perch to revive height.
+ for(const p of s.players)if(p.bot&&!p.hp&&!off(p)&&p.perch&&!R.layer(p)){
+  delete p.perch;p.y=ground(s,p);
+ }
  for(const p of s.players)if(p.confirms&&s.step-p[receiptStep]>12)delete p.confirms;
  s.elapsed=s.step/20;s.timer=Math.max(0,s.duration-s.elapsed);
  s.feed=s.feed.filter(f=>f.until>s.step);s.pings=s.pings.filter(f=>f.until>s.step);
