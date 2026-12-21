@@ -84,7 +84,8 @@ function shoot(s,p,fire){
  p.tx=target.x;p.tz=target.z;
  if(!--p.ammo)p.reload=reload;
  if(target.team!==undefined){
-   hurt(target,damage);if(!target.hp)p.frags++;
+   const solo=s.bots&&p.bot&&!target.bot&&!s.players.some(q=>!q.bot&&q!==target);
+   hurt(target,solo?Math.ceil(damage*.5):damage);if(!target.hp)p.frags++;
  }else if((target.hp-=damage)<=0){
    s.kills++;
    if(target.kind===3)s.drops.push({x:target.x,z:target.z,items:["Royal jelly"]});

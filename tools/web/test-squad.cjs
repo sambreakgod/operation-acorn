@@ -146,3 +146,11 @@ R.hurt(fallen,999);
 for(let i=0;i<55;i++)H.tick(rescue,{});
 assert(fallen.hp>0&&helper.hp>0);
 console.log("Solo/duo vs 12 bots, movement, targeting, revive, wipe and pickup passed");
+// The solo damage reduction applies only to incoming AI fire.
+for(const ids of [[0],[0,1]]){
+  const match=OakBots.create(ids,600);
+  const target=match.players[0],attacker=match.players.find(p=>p.bot);
+  Object.assign(attacker,{x:target.x,z:target.z-3,gun:"Rifle"});
+  R.shoot(match,attacker,true);
+  assert.equal(target.hp,ids.length===1?90:80);
+}

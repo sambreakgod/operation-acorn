@@ -60,7 +60,7 @@ function decide(s,p,ai,exits,route){
   const enemies=s.players.filter(q=>q.hp&&q.team!==p.team&&dist(p,q)<20&&Rivals.clear(s,p,q));
   const foe=nearest(p,enemies);
   const pad=s.exit>=0?exits[s.exit]:nearest(p,exits);
-  const rushing=s.phase==="hold"||(s.elapsed>=s.duration*.5&&s.teams[p.team]>=2);
+  const rushing=(s.phase==="hold"&&(dist(p,pad)<45||s.timer<12))||(s.elapsed>=s.duration*.5&&s.teams[p.team]>=2);
   let goal,stop=1;
   if(foe){
     if(ai.target!==foe.id)ai.react=s.step+7+p.id%6;
