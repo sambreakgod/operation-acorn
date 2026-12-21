@@ -21,7 +21,31 @@ func refresh(entry):
 	marker.text="◆"
 	marker.font_size=96
 	marker.visibility_range_end=17
+	if entry.has("radiance"):
+		entry.radiance.queue_free()
+		entry.erase("radiance")
 	if id=="": return
+	if Catalog.ITEMS[id][2]>=3:
+		var glow=OmniLight3D.new()
+		glow.position=Vector3.UP
+		glow.light_color=Catalog.color(id)
+		glow.light_energy=3.0
+		glow.omni_range=3.8
+		glow.distance_fade_enabled=true
+		glow.distance_fade_begin=14
+		glow.distance_fade_length=5
+		entry.object.add_child(glow)
+		entry.radiance=glow
+		var aura=Carve.new()
+		for i in 24:
+			var a=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/24)*.88
+			aura.beam(a,a.rotated(Vector3.UP,TAU/24),.022,.022,glow.light_color,5)
+			if i%3==0: aura.beam(a,a+Vector3.UP*.43,.041,.001,glow.light_color,5)
+		var rim=aura.attach(glow,Vector3.DOWN*.88,25)
+		var paint=StandardMaterial3D.new()
+		paint.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		paint.vertex_color_use_as_albedo=true
+		rim.material_override=paint
 	if not models.has(id): models[id]=build(id)
 	var preview=MeshInstance3D.new()
 	preview.mesh=models[id]

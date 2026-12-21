@@ -165,6 +165,8 @@ func select(id):
 	weapon=id
 	loaded[id]=min(loaded[id],rounds(id))
 	model.equip(id,profile.bag)
+	if Catalog.GUNS[id].has("effect"):
+		raid.message(Catalog.ITEMS[id][3])
 	cooldown=max(.2,cooldown)
 	raid.sound.play("click")
 

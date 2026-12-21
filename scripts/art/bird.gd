@@ -1,6 +1,8 @@
 extends Node3D
 var wings=[]
 var time=0.0
+var talons=[]
+var grip=0.0
 
 func _ready():
 	var m=Carve.new()
@@ -14,9 +16,16 @@ func _ready():
 	for s in [-1,1]:
 		m.oval(Vector3(.402*s,.54,-1.702),Vector3(.131,.152,.139),"211621")
 		m.beam(Vector3(.21*s,.631,-1.799),Vector3(.651*s,.841,-1.41),.131,.071,"dbc499")
-		m.beam(Vector3(.39*s,0,0),Vector3(.49*s,-1.13,-.18),.175,.117,"ffac28")
-		for j in [-1,0,1]:
-			m.beam(Vector3(.49*s,-1.13,-.18),Vector3(.49*s+j*.13,-1.38,-.41),.069,.011,"352537")
+		var ankle=Vector3(.49*s,-1.13,-.18)
+		m.beam(Vector3(.39*s,0,0),ankle,.175,.117,"ffac28")
+		m.oval(ankle,Vector3(.17,.11,.14),"ffa419")
+		for direction in [-1,1]:
+			var claw=Carve.new()
+			for j in [-1,0,1]:
+				var joint=Vector3(j*.097,-.18,direction*.16)
+				claw.beam(Vector3(j*.062,0,0),joint,.064,.051,"f59b26")
+				claw.beam(joint,Vector3(j*.106,-.31,direction*.049),.055,.005,"301e35")
+			talons.append(claw.attach(self,ankle))
 		var wing=Carve.new()
 		wing.oval(Vector3(s*1.39,.1,0),Vector3(1.783,.276,.947),"614036",12)
 		for i in 13:
@@ -26,6 +35,22 @@ func _ready():
 			wing.beam(root,end*.72+Vector3.UP*.158,.24,.093,"b77545")
 		wings.append(wing.attach(self,Vector3(s*.38,.24,0)))
 	m.attach(self)
+	clasp(0)
+
+func clasp(amount):
+	grip=clampf(amount,0,1)
+	for i in talons.size():
+		talons[i].rotation.x=lerpf(-.62,.18,grip)*(1 if i%2 else -1)
+
+func approach(pad,scout,left,dt):
+	# Bank into the ring, brake and extend both feet for the final metre.
+	var bank=smoothstep(.3,4.8,left)
+	var close=1-smoothstep(0,1.7,left)
+	position=pad.lerp(scout,close)
+	position+=Vector3(sin(left*.65)*bank*4.1,3.12+left*.5+bank*1.85,-left*2.05)
+	rotation.z=.37*sin(left*1.26)*bank
+	rotation.x=.31*bank-.19*sin(PI*close)
+	flap(dt*(1.0+.6*close))
 
 func flap(dt):
 	time+=dt

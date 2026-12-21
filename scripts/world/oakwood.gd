@@ -43,6 +43,10 @@ static func height(x,z):
 	var base=1.31*sin(.085*x)*cos(.092*z)+.87*sin(z*.142+x*.05)+.42*cos(x*.22-z*.121)
 	var rim=smoothstep(70,94,max(abs(x),abs(z)))
 	base+=rim*(3.8+1.6*sin(.14*x+.12*z))
+	if x>75 and x<95 and absf(z)<26:
+		var tunnel=(1-smoothstep(3,7,absf(x-82)))*(1-smoothstep(12,26,absf(z)))
+		var vault=(1-smoothstep(2,6,absf(z)))*(1-smoothstep(2,6,absf(x-88)))
+		return lerpf(base,-5,maxf(tunnel,vault))
 	var pond=Vector2(x-43,z-25).length()
 	base=lerp(-1.95,base,smoothstep(8,14,pond))
 	for center in DENS.values():
@@ -185,6 +189,7 @@ func scatter():
 					var p=Vector2(x+rng.randf()*20,z+rng.randf()*20)
 					var scale3=rng.randf_range(.54,1.55)
 					var seat=at(p)+Vector3.UP*.046
+					if p.x>78 and p.x<92 and absf(p.y)<20: seat.y-=5
 					for den in DENS.values():
 						var delta=p-den
 						if absf(delta.x)<4 and delta.y> -5 and delta.y<15:
@@ -260,6 +265,7 @@ func field_sites():
 		signpost(base+Vector3(-2,1,3),name_.to_upper())
 
 func clear(p,r):
+	if p.x>63-r and p.x<95+r and absf(p.y)<32+r: return false
 	for den in DENS.values():
 		if abs(p.x-den.x)<9+r and p.y>den.y-7-r and p.y<den.y+28+r: return false
 	if abs(p.x-10)<r+2.45 and p.y>37 and p.y<74: return false
@@ -506,6 +512,7 @@ func setup(hub,upgraded=false):
 	preload("res://scripts/world/hamlets.gd").build(self)
 	preload("res://scripts/world/high_paths.gd").build(self)
 	preload("res://scripts/world/high_paths.gd").south_gap(self)
+	preload("res://scripts/world/lantern_row.gd").build(self)
 	for point in EXITS:
 		beacons.append(Woodland.beacon().attach(self,at(point)))
 		solid(at(point)+Vector3.UP*1.57,Vector2(.14,3.26))

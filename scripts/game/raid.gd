@@ -15,8 +15,10 @@ var player=Scout.new()
 var enemies=[]
 var rivals=[]
 var queen
+var warden
 var bird
 var flight=preload("res://scripts/game/lift.gd").new()
+const Relics=preload("res://scripts/game/relics.gd")
 var bullets=[]
 var pool=[]
 var spark_mesh
@@ -79,9 +81,9 @@ func start(save_data,audio):
 	spark_mesh.surface_set_material(0,mat)
 	for i in range(1,4): spawn("Rival",Oakwood.at(Oakwood.SPAWNS[i])+Vector3.UP)
 	for group in [
-		["Spider",-72,71],["Stag",76,-64],["Ant",4,49],["Spider",-22,48],
+		["Mantis",-72,71],["Hornet",76,-64],["Ant",4,49],["Spider",-22,48],
 		["Stag",-37,17],["Ladybird",8,9],["Spider",37,-25],["Ant",2,-47],
-		["Dragonfly",40,19],["Mosquito",32,25],["Ladybird",19,-33]]:
+		["Dragonfly",40,19],["Mosquito",32,25],["Centipede",82,-8]]:
 		spawn(group[0],Oakwood.at(Vector2(group[1],group[2]))+Vector3.UP*.44)
 	for i in range(-1,2):
 		spawn("Ant",Vector3(-38+i*2,-4.69,-30))
@@ -91,6 +93,7 @@ func spawn(kind,p):
 	var unit=Enemy.new()
 	add_child(unit)
 	unit.spawn(self,kind,p)
+	if kind=="Centipede": warden=unit
 	enemies.append(unit)
 	if unit.rival: rivals.append(unit)
 	return unit
@@ -101,7 +104,11 @@ func message(line):
 
 func ray(a,b,mask=1,exclude=[]):
 	var q=PhysicsRayQueryParameters3D.create(a,b,mask,exclude)
-	return get_world_3d().direct_space_state.intersect_ray(q)
+	q.collide_with_areas=mask==3
+	var hit=get_world_3d().direct_space_state.intersect_ray(q)
+	if hit and hit.collider is Area3D and hit.collider.is_in_group("body_segment"):
+		hit.collider=hit.collider.get_parent()
+	return hit
 
 func blocked(a,b):
 	return not ray(a,b+Vector3.UP*.04).is_empty()
@@ -183,7 +190,7 @@ func volley(unit,origin,point,w,spread):
 	for i in w.pellets:
 		var jitter=Vector3(randfn(0,spread*.52),randfn(0,spread*.52),randfn(0,spread*.52))
 		var step=(dir+jitter).normalized()
-		bullets.append({"node":tracer(origin,step,.7),"v":step*w.speed,"distance":0.0,"gravity":w.get("gravity",0),"blast":w.get("blast",0),
+		bullets.append({"node":tracer(origin,step,.7),"v":step*w.speed,"distance":0.0,"effect":w.get("effect",""),"gravity":w.get("gravity",0),"blast":w.get("blast",0),
 			"power":w.damage if unit==player else w.damage*.49,"start":origin,"rid":unit.get_rid(),"friendly":unit==player})
 
 func projectiles(dt):
@@ -201,6 +208,7 @@ func projectiles(dt):
 				var headshot=impact.position.y-target.position.y>target.mid*1.42
 				var amount=bullet.power*(1.72 if headshot else 1.0)*clamp(1.15-bullet.distance*.008,.51,1)
 				damage(target,amount,bullet.start,bullet.friendly,headshot)
+			Relics.strike(self,bullet,impact.position+impact.normal*.06,target)
 			burst(impact.position)
 			if bullet.blast>0:
 				splash(bullet,impact.position+impact.normal*.08,target)
@@ -386,7 +394,7 @@ func reinforce(kind,count,limit):
 		if count<=0 or enemies.size()>=limit: break
 		if Oakwood.flat(player.position).distance_to(p)<=18: continue
 		if enemies.any(func(unit): return Oakwood.flat(unit.position).distance_to(p)<12): continue
-		var id=kind if kind!="" else ["Ant","Spider","Ladybird","Mosquito"].pick_random()
+		var id=kind if kind!="" else ["Ant","Spider","Ladybird","Mosquito","Mantis","Wasp","Hornet"].pick_random()
 		spawn(id,Oakwood.at(p)+Vector3.UP*.45)
 		count-=1
 
@@ -434,10 +442,7 @@ func tick(dt,c):
 		var p=forest.beacons[clock.beacon].position
 		inside=player.position.distance_to(p)<=4
 		var left=max(clock.arrival-clock.elapsed,0)
-		bird.position=p.lerp(player.position,1-smoothstep(0,2,left))+Vector3(0,3.14+left*.54,-left*2.05)
-		bird.rotation.z=.19*sin(left*1.7)*smoothstep(0,3,left)
-		bird.position.x+=sin(left*.88)*minf(3,left*.5)
-		bird.flap(dt)
+		bird.approach(p,player.position,left,dt)
 	var result=clock.advance(dt*(30 if fast else 1),inside,player.hp>0)
 	if result!="":
 		end(result)
@@ -453,6 +458,12 @@ func tick(dt,c):
 	sky.tick(self)
 	wildlife.tick(self,dt)
 	location="Oakwood"
+	if player.position.x>63 and absf(player.position.z)<25:
+		location="Glow vault" if player.position.y< -2.5 else "Lantern Row"
+		if location not in explored:
+			explored.append(location)
+			profile.progress("explored",12)
+			message(location+" discovered   +12 XP")
 	for village in Oakwood.DENS:
 		var delta=Oakwood.flat(player.position)-Oakwood.DENS[village]
 		if abs(delta.x)<10 and delta.y> -6 and delta.y<27:

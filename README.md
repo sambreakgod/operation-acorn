@@ -8,7 +8,7 @@ Recover supplies from Oakwood as a tactical squirrel. Use the trees to reach hig
 
 ## Pick a raid
 
-Choose **Quick raid** for ten minutes with a leaf glider, or **Full raid** for thirty minutes. Both modes share your progress. Look for a parachute in the first half-minute. Gold squares on the map mark supply drops. A red star marks the crowned stag carrying amber and a Quick loader.
+Choose **Quick raid** for ten minutes with a leaf glider, or **Full raid** for thirty minutes. Both modes share your progress. Look for a parachute in the first half-minute. Gold squares on the map mark supply drops. A red star marks a crowned stag, mantis or hornet carrying amber and a Quick loader.
 
 ![A striped parachute descending into Oakwood](docs/images/quick-bird.png)
 
@@ -61,3 +61,11 @@ python3 -m http.server 3000 --directory build/web
 ```
 
 Open http://localhost:3000 on the same computer. For phone testing serve the contents of `build/web` over HTTPS. Use a current browser with WebGL 2 and DecompressionStream support. Serve `engine.bin` as a raw binary file without a gzip Content-Encoding header. The loader decompresses it. The build includes Godot notices, a versioned game pack, portrait guidance and touch detection. Publishing is separate.
+
+## Oakwood Alive
+
+Find **Lantern Row** on the east side of the map. Cross the treetop bridges or follow the tunnel to the Glow Vault. Watch for the swarm warning, hunt a crowned insect and race rivals for the second bird delivery. See [the play guide](docs/FOR_SAM.md) for the routes, legendary weapons and storm settings.
+
+![Looking across Lantern Row in a storm](docs/images/lantern-storm.png)
+
+![The extraction bird carrying a scout](docs/images/rescue.png)

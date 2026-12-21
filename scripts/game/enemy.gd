@@ -40,6 +40,10 @@ var stomp=7.5
 var stomp_windup=0.0
 var cover=Vector3.ZERO
 var shelter=0.0
+var patrol_end=1
+var elite=false
+var segments
+var dart_warning=0.0
 
 func spawn(world,id,p):
 	raid=world
@@ -79,6 +83,19 @@ func spawn(world,id,p):
 		visual.scale*=cfg[4]
 		visual.build(kind,cfg[6])
 		gear={"Acorns":randi_range(3,12),"Scrap":1}
+		if id=="Centipede":
+			elite=true
+			segments=Area3D.new()
+			segments.collision_layer=2
+			segments.collision_mask=0
+			segments.add_to_group("body_segment")
+			add_child(segments)
+			var tail=CollisionShape3D.new()
+			tail.shape=BoxShape3D.new()
+			tail.shape.size=Vector3(.92,.86,4.32)
+			tail.position=Vector3(0,.47,2.69)
+			segments.add_child(tail)
+			gear={"Amber":2,"Acorns":48,"Blaster":1,"Cells":18}
 		if boss:
 			gear={"Cannon plan":1,"Royal":1,"Royal jelly":1,"Seeds":30,"Acorns":100,"Cannon":1,"Cells":12}
 			var m=Carve.new()
@@ -129,6 +146,7 @@ func hurt(amount,source,status=""):
 		dead=true
 		if distant: distant.hide()
 		collision_layer=0
+		if segments: segments.collision_layer=0
 		var drop=position
 		if flying:
 			var ground=raid.ray(position,position+Vector3.DOWN*80)
@@ -173,9 +191,13 @@ func choose_target():
 	elif memory<=0:
 		if rival:
 			tactics.scavenge(self)
+		elif kind=="Centipede":
+			# Keep the vault warden on the tunnel floor and reverse at each portal.
+			goal=Vector3(82,-5,patrol_end*11)
+			if position.distance_to(goal)<1: patrol_end*=-1
 		elif patrol<=0:
 			patrol=randf_range(2,6)
-			goal=home+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*randf_range(.6,6.8)
+			goal=home+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*(randf_range(8,14) if elite else randf_range(.6,6.8))
 			if kind=="Spider": goal=home
 
 func shockwave():
@@ -233,10 +255,21 @@ func tick(dt):
 	var distance=dir.length()
 	dir=dir.normalized()
 	var speed=cfg[1]*(1.43 if boss and hp<570 else 1.0)
-	if not seen and memory<=0 and not rival: speed*=.38
+	if not seen and memory<=0 and not rival: speed*=.68 if elite else .38
+	if kind=="Centipede":
+		speed*=1.48 if hp<cfg[0]*.45 else 1.0
+		if distance>2.5: dir=dir.rotated(Vector3.UP,sin(raid.clock.elapsed*4)*.24)
 	if distance<.61: speed=0.0
 	var mode="idle"
-	if snared<=0 and seen and windup<=0 and charge<=0 and shelter<=0:
+	if dart_warning>0:
+		dart_warning=maxf(0,dart_warning-dt)
+		speed=0
+		mode="warn"
+		if dart_warning<=0:
+			cooldown=2.45
+			if seen and not raid.blocked(center(),goal+Vector3.UP*.72):
+				raid.volley(self,center(),goal+Vector3.UP*.72,{"pellets":1,"speed":16,"damage":24},.038)
+	elif snared<=0 and seen and windup<=0 and charge<=0 and shelter<=0:
 		if boss and stomp<=0 and distance<6.5:
 			stomp_windup=1.2
 			warning.show()
@@ -260,8 +293,15 @@ func tick(dt):
 					dir=dir.rotated(Vector3.UP,strafe*(2.24 if distance<5 else 1.58))
 					speed*=.48
 				tactics.shoot(self)
-		if kind in ["Ladybird","Queen","Stag","Dragonfly"] and distance<10 and distance>2 and cooldown<=0:
-			windup=.84 if boss else .52
+		if kind=="Hornet" and distance<14 and distance>3:
+			dir=dir.rotated(Vector3.UP,strafe*1.54)
+			if cooldown<=0:
+				dart_warning=.62
+				raid.sound.play("buzz",.6)
+		if kind=="Wasp" and cooldown>0:
+			dir=-dir.rotated(Vector3.UP,strafe*.37)
+		if kind in ["Ladybird","Queen","Stag","Dragonfly","Wasp","Mantis"] and distance<(6 if kind=="Mantis" else 10) and distance>2 and cooldown<=0:
+			windup=.84 if boss else (.67 if kind=="Mantis" else .52)
 			heading=dir
 			if position.distance_to(raid.player.position)<24: raid.sound.play("buzz")
 		if not rival and distance<mid+1.12 and cooldown<=0 and windup<=0: bite()
@@ -269,10 +309,10 @@ func tick(dt):
 		windup-=dt
 		speed=0
 		mode="warn"
-		if windup<=0: charge=.57
+		if windup<=0: charge=.34 if kind=="Mantis" else .57
 	elif charge>0:
 		charge-=dt
-		speed=15
+		speed=18 if kind=="Mantis" else 15
 		dir=heading
 		if seen and position.distance_to(target.position)<mid+1.65: bite()
 		if charge<=0: cooldown=1.52
@@ -316,4 +356,5 @@ func bite():
 	target.hurt(cfg[2],position,cfg[7])
 	if kind=="Mosquito": hp=min(cfg[0],hp+4)
 	cooldown=1.25 if not boss else .93
+	if kind=="Wasp": cooldown=1.72
 	charge=0

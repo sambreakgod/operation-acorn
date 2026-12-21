@@ -8,12 +8,12 @@ const GUNS = {
 	"Blaster": { "name":"Battery blaster", "damage":42, "speed":62, "delay":0.34, "spread":0.8, "mag":8, "reload":1.48, "ammo":"Cells", "pellets":1, "kick":0.45, "blast":1.65 },
 	"Tactical": { "name":"Mini tactical rifle", "damage":23, "speed":132, "delay":0.087, "spread":1.02, "mag":24, "reload":1.6, "ammo":"Seeds", "pellets":1, "kick":0.54 },
 	"Precision": { "name":"Woodland precision rifle", "damage":108, "speed":185, "delay":1.12, "spread":0.17, "mag":4, "reload":1.99, "ammo":"Seeds", "pellets":1, "kick":3.0 },
-	"Cannon": { "name":"Experimental energy cannon", "damage":146, "speed":41, "delay":1.35, "spread":1.7, "mag":3, "reload":2.56, "ammo":"Cells", "pellets":1, "kick":4.5, "blast":5.4 },
+	"Cannon": { "name":"Experimental energy cannon", "effect":"pulse", "damage":146, "speed":41, "delay":1.35, "spread":1.7, "mag":3, "reload":2.56, "ammo":"Cells", "pellets":1, "kick":4.5, "blast":5.4 },
 	"Sling": { "name":"Wooden slingshot", "damage":34, "speed":50, "delay":0.49, "spread":1.1, "mag":5, "reload":1.05, "ammo":"Pebbles", "pellets":1, "kick":0.8 },
 	"Pistol": { "name":"Acorn pistol", "damage":27, "speed":88, "delay":0.21, "spread":1.6, "mag":10, "reload":1.3, "ammo":"Seeds", "pellets":1, "kick":1.1 },
 	"Scatter": { "name":"Pinecone shotgun", "damage":16, "speed":66, "delay":0.86, "spread":6.2, "mag":3, "reload":2.0, "ammo":"Cones", "pellets":8, "kick":3.6 },
 	"Rifle": { "name":"Scrap rifle", "damage":20, "speed":114, "delay":0.116, "spread":1.25, "mag":18, "reload":1.85, "ammo":"Seeds", "pellets":1, "kick":0.64 },
-	"Royal": { "name":"Golden Nutcracker", "damage":92, "speed":145, "delay":0.56, "spread":0.35, "mag":6, "reload":1.5, "ammo":"Seeds", "pellets":1, "kick":2.4 }
+	"Royal": { "name":"Golden Nutcracker", "effect":"arc", "damage":92, "speed":145, "delay":0.56, "spread":0.35, "mag":6, "reload":1.5, "ammo":"Seeds", "pellets":1, "kick":2.4 }
 }
 # mass, purchase cost per unit, rarity, purpose
 const PLANS={
@@ -33,14 +33,14 @@ const ITEMS = {
 	"Cells":[.07,3,2,"Blaster or cannon power"],
 	"Tactical":[2.4,250,3,"Rapid automatic fire"],
 	"Precision":[3.8,260,3,"Deep zoom • slow bolt action"],
-	"Cannon":[4.5,530,4,"Prototype • 5.4 m blast"],
+	"Cannon":[4.5,530,4,"Ion blast • snares nearby enemies"],
 	"Sling":[0,0,0,"Issued • elastic five-stone feed"],
 	"Pebbles":[0,0,0,"Issued • slingshot ammunition"],
 	"Dressing":[0,0,0,"Issued bandage • stops bleeding +35 HP"],
 	"Pistol":[1,35,0,"Sidearm • quick follow-up shots"],
 	"Scatter":[3,75,1,"Eight pellets • close range"],
 	"Rifle":[3,115,2,"Automatic • medium range"],
-	"Royal":[3,450,4,"Queen's trophy • precision"],
+	"Royal":[3,450,4,"Gold round arcs to a nearby enemy"],
 	"Seeds":[0.03,1,0,"Pistol, rifle and Nutcracker rounds"],
 	"Cones":[0.15,3,1,"Pinecone shotgun shells"],
 	"Vest":[2,58,1,"Worn automatically • absorbs damage"],

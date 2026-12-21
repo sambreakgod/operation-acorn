@@ -122,3 +122,16 @@ Run `godot --headless --fixed-fps 60 -s tests/sights.gd -- --test-profile` after
 Run `godot --headless --fixed-fps 60 -s tests/raid_polish.gd -- --test-profile` after import. This Standard raid fixture tests weapon previews, automatic ammo pickup, weight limits, wearable gear, quick swap by touch, recoil and flare lifetime, discarded ammo, sprinting into a slide jump, rival reload cover, interrupted healing, medical consumption and retreat. All 15 checks passed.
 
 On Linux with Godot 4.7.2, 320 checks passed across raid_polish, combat, easy, quick, backpacks, sights, momentum, parkour, free_climb, flow, hatchet, woodland, simple_touch and suite. The web touch replay also passed its three checks. Inspected the starting case, loot prompt, swap control and aimed shotgun shot at 900 × 410. Automated runs use dummy audio. Sound balance, physical devices, gamepads and rival behaviour over long sessions need playtesting.
+
+### Oakwood Alive
+
+Run these after import with a separate test profile.
+
+```sh
+godot --headless --fixed-fps 60 -s tests/alive.gd -- --test-profile
+godot --headless --fixed-fps 60 -s tests/routes.gd -- --test-profile
+```
+
+The 26 Alive checks cover population, centipede body hits, patrol destinations, vault loot, weather transitions, shelter, disabling flashes, warning expiry, swarm size, hornet darts, mantis lunges, both legendary effects, a delivery, the crowned hunt, pickup and persistence. Clock jumps and isolated actors exercise these systems without waiting through a full raid. The route test walks the decks, both bridges, both tunnel portals, the side armoury and four existing paths. It also checks all three beacons.
+
+On Godot 4.7.2 for Linux, 401 checks passed across alive, quick, woodland, hatchet, workshop, wardrobe, suite, combat, easy, raid_polish, parkour, momentum, free_climb, sights, backpacks, flow and simple_touch. The route test had zero failures. The exported web build passed the three touch replay checks. Inspected 900 × 410 renders of the village, tunnel, storm, map and pickup. Physical phones, audio playback, device performance and full-length encounter balance remain unverified.

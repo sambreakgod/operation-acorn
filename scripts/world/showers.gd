@@ -1,5 +1,6 @@
 extends RefCounted
 # Weather uses the raid clock, including accelerated dusk in development.
+var storm=preload("res://scripts/world/storm.gd").new()
 var drops
 var strength=0.0
 var phase="Sunny"
@@ -8,8 +9,9 @@ var next_probe=0.0
 var offset=randf_range(-18,18)
 
 func setup(w):
+	storm.setup(w)
 	drops=CPUParticles3D.new()
-	drops.amount=410 if w.light.shadow_enabled else 186
+	drops.amount=620 if w.light.shadow_enabled else 255
 	drops.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
 	drops.emission_box_extents=Vector3(9,.36,9)
 	drops.gravity=Vector3(2,-17,0)
@@ -18,6 +20,7 @@ func setup(w):
 	drops.initial_velocity_min=10
 	drops.initial_velocity_max=13
 	drops.lifetime=.92
+	drops.preprocess=.85
 	drops.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var line=Carve.new()
 	line.tri(Vector3.ZERO,Vector3(.013,0,.014),Vector3(.07,-.32,0),"b9e3ff")
@@ -49,8 +52,11 @@ func tick(raid):
 	if raid.clock.elapsed>=next_probe:
 		next_probe=raid.clock.elapsed+.17
 		sheltered=not raid.ray(p+Vector3.UP*1.55,p+Vector3.UP*10).is_empty()
-	drops.position=p+Vector3(-1,9,0)
+	storm.tick(raid,cycle,strength,mist,sheltered)
+	if storm.peak>.25: phase="Thunderstorm"
+	drops.gravity=Vector3(2+10*storm.peak,-17-13*storm.peak,0)
+	drops.position=p+Vector3(-1-2*storm.peak,9,0)
 	drops.emitting=strength>.02 and not sheltered
 	drops.visible=drops.emitting
-	drops.color=Color(1,1,1,strength*.72)
+	drops.color=Color(1,1,1,strength*(.54+.42*storm.peak))
 	raid.sound.blend(smoothstep(1440,1620,t),strength*(.24 if sheltered else 1.0))
