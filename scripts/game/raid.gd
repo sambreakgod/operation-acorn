@@ -601,6 +601,7 @@ func tick(dt,c):
 	course.tick(self,dt)
 	forest.cycle(clock.sky_time(),player.position)
 	sky.tick(self)
+	forest.pond_fx.tick(player,dt)
 	wildlife.tick(self,dt)
 	if levels.update(self,dt): return
 	location="Oakwood"

@@ -6,6 +6,12 @@
 
 Recover supplies from Oakwood as a tactical squirrel. Use the trees to reach high-value caches, pick your fights, and call a rescue bird before the forest goes dark. Stay late to hunt the Ant Queen for her Royal jelly.
 
+## Oakwood in daylight
+
+![Reflected treeline and pond vegetation](docs/images/pond.png)
+
+![Bird collecting the squirrel at extraction](docs/images/airlift.png)
+
 ## Living Woodland
 
 ![Eagle pickup at Kestrel](docs/images/eagle-lift.png)

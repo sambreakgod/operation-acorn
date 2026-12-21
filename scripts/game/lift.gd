@@ -8,6 +8,45 @@ var harness
 var locked=false
 var launched=false
 var downwash
+var distance=8.0
+var orbit_arc=1.05
+
+func focus_at(lift):
+	return pad+heading*(lift*5.5)+Vector3.UP*(lift*12+2.09)
+
+func tracking_arm(t,lift):
+	var turn=smoothstep(0,1,t)
+	var pullback=smoothstep(.15,.96,t)
+	var length=distance-.7*sin(PI*smoothstep(0,.42,t))+3.15*pullback
+	return view.rotated(Vector3.UP,orbit_arc*turn)*length+Vector3.UP*lerpf(.53,-4.65,lift)
+
+# Scout the entire takeoff arc, including the dangling squirrel and the
+# bird's head. A clear first frame alone can lead straight into a branch.
+func choose_angle(raid):
+	orbit_arc=1.03 if raid.profile.data.options.Shake else .36
+	var best=-INF
+	var choice=Vector3.BACK
+	for i in 12:
+		view=Vector3.BACK.rotated(Vector3.UP,.67+TAU*i/12)
+		heading=view.rotated(Vector3.UP,-.34)
+		var score=0.0
+		var previous=pad+Vector3.UP*1.05
+		for t in [0.,.36,.61,.84,1.]:
+			var lift=smoothstep(.16,1.28,t)
+			var center=focus_at(lift)
+			var eye=center+tracking_arm(t,lift)
+			if raid.blocked(previous,center): score-=2.0
+			previous=center
+			for offset in [-1.55,.0,1.65]:
+				var start=center+Vector3.UP*offset
+				var hit=raid.ray(start,eye)
+				if hit: score-=1.6-start.distance_to(hit.position)/start.distance_to(eye)
+		if score>best:
+			choice=view
+			best=score
+		if best==0: break
+	view=choice
+	heading=view.rotated(Vector3.UP,-.34)
 
 func begin(raid):
 	var player=raid.player
@@ -29,19 +68,8 @@ func begin(raid):
 		sling.beam(handle+Vector3.LEFT*.21,handle+Vector3.RIGHT*.21,.05,.05,"ffcb36")
 		for edge in [-1,1]: sling.oval(handle+Vector3.RIGHT*edge*.21,Vector3.ONE*.073,"5c3546")
 	harness=sling.attach(player)
-	# Find the longest clear view of the pickup before committing to a shot.
-	var pivot=pad+Vector3.UP*2.12
-	var best=-1.0
-	for i in 12:
-		var axis=Vector3.BACK.rotated(Vector3.UP,.67+TAU*i/12)
-		var end=pivot+axis*8.7
-		var hit=raid.ray(pivot,end)
-		var distance=hit.position.distance_to(pivot)-.36 if hit else 8.7
-		if distance>best:
-			best=distance
-			view=axis*distance
-			heading=axis.rotated(Vector3.UP,-.68)
-		if best>8: break
+	choose_angle(raid)
+	for mat in raid.forest.sight_materials: mat.set_shader_parameter("rescue",true)
 	player.rotation.y=atan2(-heading.x,-heading.z)
 	bird.rotation.y=player.rotation.y
 	var feather=Carve.new()
@@ -76,21 +104,20 @@ func frame(raid,dt):
 	p.position=pad+Vector3.UP*(lift*12)+heading*(lift*5.5)
 	raid.bird.flap(dt*(1.58-.84*t))
 	raid.bird.position=p.position+Vector3.UP*lerpf(3.12,3.02,grip)
-	raid.bird.rotation.x=0
-	raid.bird.rotation.z=.085*sin(t*TAU)
+	raid.bird.rotation.x=.09*sin(PI*lift)
+	raid.bird.rotation.z=.13*sin(t*TAU)*grip
+	raid.bird.rotation.y=p.rotation.y+.16*sin(lift*PI)
 	p.model.rotation.x=-.24*sin(lift*PI)
 	p.model.rotation.z=.12*sin(t*TAU)*grip
-	p.model.tail.rotation.x=.72*lift
+	p.model.tail.rotation.x=.87*lift+.09*sin(t*11)
 	p.model.pose(dt,0,"lift")
 	p.model.gun.hide()
-	var focus=p.position+Vector3.UP*2.1
-	var orbit=view.rotated(Vector3.UP,.78*t)*(1+.47*lift)+Vector3.UP*(.7-lift*6.7)
-	var hit=raid.ray(focus,focus+orbit)
-	if hit: orbit=orbit.normalized()*maxf(.5,focus.distance_to(hit.position)-.32)
+	var focus=focus_at(lift)
+	var orbit=tracking_arm(t,lift)
 	p.camera.global_position=focus+orbit
 	p.camera.look_at(focus)
-	raid.forest.camera_clearance(orbit.length()-.25,p.global_position.y)
-	p.camera.fov=lerpf(53,69,t)-5*sin(PI*smoothstep(0,.36,t))
+	raid.forest.camera_clearance(orbit.length()+1.25,p.global_position.y-1.3)
+	p.camera.fov=lerpf(48,57,smoothstep(.2,1,t))
 	for i in feathers.size():
 		var f=feathers[i]
 		var age=maxf(0,t-i*.013)

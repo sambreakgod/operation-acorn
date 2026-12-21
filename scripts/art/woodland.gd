@@ -14,7 +14,10 @@ static func distant_oak(index):
 		var d=Vector3.RIGHT.rotated(Vector3.UP,i*PI/3)
 		var p=Vector3.UP*(10+i*1.6)+d*4
 		m.beam(Vector3.UP*(8+i*1.6),p,.47,.19,BARK[1],5)
-		m.oval(p+Vector3.UP,Vector3(4.6,2.4,4.6),LEAF[(index+i)%5],7,3)
+		var tint=Color(LEAF[(index+i)%5])
+		m.oval(p+Vector3.UP,Vector3(4.6,2.4,4.6),tint,7,3)
+		var edge=p+d.normalized()*3.1
+		m.oval(edge,Vector3(2.64,1.61,2.27),tint.darkened(.16),5,2)
 	return m.bake()
 
 static func oak(index,forks=null):
@@ -51,6 +54,17 @@ static func oak(index,forks=null):
 			var size=randf_range(1.5,3.1)
 			var point=end+Vector3(randf_range(-2,2),randf_range(.2,2.4),randf_range(-2,2))
 			m.oval(point,Vector3(size,size*.57,size),tone.darkened(randf()*.28),8,4)
+			# Clumps along the silhouette and hanging sprays under each bough.
+			var edge=point+d*size*.74-Vector3.UP*size*.27
+			m.oval(edge,Vector3(.49,.32,.57)*size,tone.lightened(.08),7,3)
+			for k in 5:
+				var outward=d.rotated(Vector3.UP,(k-2)*.59)
+				var side=outward.cross(Vector3.UP)*size*.125
+				var base=edge+outward*size*.33
+				var tip=base+(outward*.32-Vector3.UP*(.18+.18*sin(i+j+k)))*size
+				var ridge=base.lerp(tip,.45)
+				m.tri(base,ridge+side,tip,tone.darkened(.11))
+				m.tri(base,tip,ridge-side,tone.lightened(.24))
 	m.oval(Vector3(0,22,0),Vector3(6,4,6),LEAF[index%5],10,6)
 	return m.bake()
 

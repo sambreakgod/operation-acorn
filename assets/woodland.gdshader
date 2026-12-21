@@ -3,6 +3,7 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 
 #include "res://assets/view_clearance.gdshaderinc"
 
+uniform vec3 scout = vec3(0.,-1000.,0.);
 uniform bool foliage = false;
 uniform float gust = 0.0;
 uniform float wet = 0.0;
@@ -43,9 +44,14 @@ void fragment() {
 	float tile = patches(uv*3.2);
 	float sun = patches(world.xz*.5 + world.y*.12 + vec2(TIME*.043,0.0));
 	float tone = .87 + tile*.16 + grain*.058;
-	tone *= .89 + .29*smoothstep(.42,.61,sun);
+	float openings = patches(world.xz*.17 + vec2(.011*TIME,.017*TIME));
+	float dapple = smoothstep(.35,.66,sun*.53 + openings*.47);
+	tone *= .78 + .4*dapple;
+	vec3 delta=world-scout;
+	float contact=(1.-smoothstep(.12,.83,length(delta.xz*vec2(1.1,.94))))*(1.-smoothstep(.13,1.1,abs(delta.y)));
+	tone *= 1.0-.44*contact;
 	if (foliage) tone *= .76+.3*smoothstep(.0,.38,local.y);
-	vec3 light = mix(vec3(.84,.99,1.08),vec3(1.13,1.04,.89),sun);
+	vec3 light = mix(vec3(.77,.97,1.16),vec3(1.11,1.04,.86),dapple);
 	if (!foliage) {
 		float bark = smoothstep(.42,.78,1.0-abs((INV_VIEW_MATRIX * vec4(NORMAL,0.0)).y));
 		float cracks = smoothstep(.68,.86,patches(world.xz*8.2 + world.y*.37));

@@ -20,6 +20,9 @@ const TABLES={
 	"The Fallen Log":["Pack","Decoy","Cap"],"Queen's Hollow":["Amber","Rifle","Battery"]
 }
 var trees=[]
+const Flora=preload("res://scripts/art/undergrowth.gd")
+var daylight
+var pond_fx=preload("res://scripts/world/pond.gd").new()
 var caches=[]
 var displays=preload("res://scripts/art/loot_display.gd").new()
 var beacons=[]
@@ -209,6 +212,7 @@ func scatter():
 					var p=Vector2(x+rng.randf()*20,z+rng.randf()*20)
 					var scale3=rng.randf_range(.54,1.55)
 					var seat=at(p)+Vector3.UP*.046
+					if p.distance_squared_to(PLACES["The Pond"])<102: seat.y-=3
 					if p.x>78 and p.x<92 and absf(p.y)<20: seat.y-=5
 					for den in DENS.values():
 						var delta=p-den
@@ -243,7 +247,7 @@ func detail(high):
 	for clump in lod:
 		clump.visibility_range_end=34 if high else 19
 		var multi=clump.multimesh
-		multi.visible_instance_count=-1 if high else maxi(2,int(multi.instance_count*.55))
+		multi.visible_instance_count=-1 if high else mini(multi.instance_count,maxi(2,int(multi.instance_count*.55)))
 	dust.amount=165 if high else 74
 
 func field_sites():
@@ -442,14 +446,22 @@ func landmarks():
 			m.beam(p+Vector3.BACK*side*8,p+Vector3.BACK*side*8.08,.471,.48,"bf8852")
 	# Pond, lily pads and reeds
 	var pond=Vector3(43,-.81,25)
-	m.oval(pond,Vector3(10.45,.16,10.45),"16bdd8",40,6)
+	pond_fx.build(self)
 	for i in 100:
 		var d=Vector3.RIGHT.rotated(Vector3.UP,rng.randf()*TAU)
 		if i%3:
 			var p=pond+d*rng.randf_range(8.9,10.3)
 			m.beam(p-Vector3.UP,p+Vector3.UP*1.5,.043,.031,"91a64a")
 			m.beam(p+Vector3.UP,p+Vector3.UP*1.6,.102,.086,"773c23")
-		else: m.oval(pond+d*rng.randf_range(1,9)+Vector3.UP*.155,Vector3(.69,.052,.53),"81aa44",8,4)
+		else:
+			var leaf=pond+d*rng.randf_range(1,9)+Vector3.UP*.155
+			m.oval(leaf,Vector3(.69,.052,.53),"74b144" if i%2 else "3c9860",10,4)
+			for j in 5:
+				var vein=Vector3.RIGHT.rotated(Vector3.UP,j*1.26)
+				m.tri(leaf+Vector3.UP*.059,leaf+Vector3.UP*.057+vein.cross(Vector3.UP)*.03,leaf+vein*.49+Vector3.UP*.04,"add955")
+			if i%9==0:
+				Flora.bloom(m,leaf+Vector3.UP*.113,"ff769e",1.46)
+				Flora.bloom(m,leaf+Vector3.UP*.169,"ffe8d8",.92)
 	# Discarded cells and ring pulls
 	for i in 10:
 		var p=at(PLACES["Scrap Heap"]+Vector2.RIGHT.rotated(i*.628)*6)
@@ -499,7 +511,21 @@ func setup(hub,upgraded=false):
 	add_child(we)
 	light=DirectionalLight3D.new()
 	add_child(light)
-	light.directional_shadow_max_distance=36
+	light.directional_shadow_max_distance=39
+	light.directional_shadow_split_1=.24
+	light.directional_shadow_blend_splits=true
+	light.shadow_opacity=.76
+	light.shadow_normal_bias=1.18
+	light.shadow_blur=1.35
+	light.light_angular_distance=.55
+	if not hub:
+		daylight=ProceduralSkyMaterial.new()
+		daylight.sky_curve=.29
+		daylight.sun_angle_max=13
+		daylight.sun_curve=.14
+		env.sky=Sky.new()
+		env.sky.sky_material=daylight
+		env.background_mode=Environment.BG_SKY
 	light.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	light.shadow_bias=.042
 	lamp=glow(Vector3.ZERO,"ffdc92",12)
@@ -540,6 +566,7 @@ func setup(hub,upgraded=false):
 	field_sites()
 	preload("res://scripts/world/canopy_run.gd").build(self)
 	scatter()
+	Flora.scatter(self)
 	preload("res://scripts/world/hamlets.gd").build(self)
 	preload("res://scripts/world/high_paths.gd").build(self)
 	preload("res://scripts/world/high_paths.gd").south_gap(self)
@@ -557,11 +584,17 @@ func cycle(t,p):
 	var night=smoothstep(1510,1620,t)
 	light.rotation_degrees=Vector3(-47+24*t/1800,-38+t*.056,0)
 	light.light_color=Color("fff5d8").lerp(Color("ff9959"),dusk).lerp(Color("b0caff"),night)
-	light.light_energy=.99-.38*night
-	env.ambient_light_color=Color("e5edff").lerp(Color("b699b9"),dusk).lerp(Color("839bdf"),night)
-	env.ambient_light_energy=.8-.26*night
+	light.light_energy=1.08-.45*night
+	env.ambient_light_color=Color("d2e4ff").lerp(Color("b699b9"),dusk).lerp(Color("839bdf"),night)
+	env.ambient_light_energy=.71-.18*night
 	env.background_color=Color("79d9ff").lerp(Color("ff8462"),dusk).lerp(Color("20295b"),night)
 	env.fog_light_color=Color("b8f4ef").lerp(env.background_color,dusk)
+	if daylight:
+		daylight.sky_top_color=Color("2482df").lerp(Color("894b9e"),dusk).lerp(Color("0e123b"),night)
+		daylight.sky_horizon_color=env.fog_light_color
+		daylight.ground_horizon_color=env.fog_light_color
+		daylight.ground_bottom_color=Color("53785b").lerp(Color("141833"),night)
+		if terra: terra.material_override.set_shader_parameter("scout",p)
 	dust.position=p+Vector3.UP*4
 	dust.color=Color("ffbf49").lerp(Color("f0ff62"),night)
 	lamp.position=p+Vector3.UP*1.96
