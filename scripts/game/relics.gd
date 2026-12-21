@@ -5,6 +5,13 @@ extends RefCounted
 static func strike(raid,bullet,point,direct):
 	if not bullet.friendly: return
 	match bullet.get("effect",""):
+		"thorn":
+			if direct is Enemy and not direct.dead:
+				direct.snared=maxf(direct.snared,.18 if direct.elite or direct.boss else .65)
+				direct.windup=0
+				direct.charge=0
+				direct.dart_warning=0
+				raid.sound.play("snap",.47)
 		"arc":
 			if not direct is Enemy: return
 			var next=null

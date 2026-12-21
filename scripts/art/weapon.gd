@@ -4,7 +4,7 @@ const INK="452619"
 const BELT="6a3530"
 const CREAM="ffe7a8"
 
-const LENGTH={"Pistol":.38,"Rifle":.85,"Scatter":.71,"Royal":1.05,"Tactical":.64,
+const LENGTH={"Thorn":.89,"Pistol":.38,"Rifle":.85,"Scatter":.71,"Royal":1.05,"Tactical":.64,
 	"Launcher":.51,"Precision":1.13,"Cannon":.88,"Blaster":.55}
 
 static func flare(gun,id):

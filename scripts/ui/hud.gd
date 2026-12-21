@@ -198,6 +198,7 @@ func _draw():
 	if player.gliding: status.append("Gliding")
 	if player.peeking: status.append("Peek")
 	if player.dodge>0: status.append("Dive")
+	if raid.vines.nearby and not raid.vines.active: status.append("Jump to swing")
 	if player.slide_time>0 and not player.parkour.slide: status.append("Slide")
 	if player.tired: status.append("Exhausted")
 	if player.climbing: status.append("Climbing" if player.grip.path.is_empty() else "Pulling up")
@@ -274,7 +275,7 @@ func prepare_touch():
 				for key in ["shoulder","camera","reload","strike","dodge","grenade","trap","gadget"]:
 					pad.buttons.erase(key)
 				if player.axe_near: pad.buttons.strike=layout.positions.strike
-				if not pad.crouching and not player.climbing: pad.buttons.erase("crouch")
+				if not pad.crouching and not player.climbing and not (player.sprinting and player.is_on_floor() and player.stamina>=14): pad.buttons.erase("crouch")
 				if player.hp>=player.traits[4] and player.effects.is_empty():
 					pad.buttons.erase("heal")
 				elif not Catalog.MEDS.keys().any(func(item): return item in raid.profile.bag):
@@ -288,6 +289,9 @@ func touch_layout():
 	var labels={"more":"LESS" if pad.expanded else "MORE","grenade":"NUT ×%d"%raid.gear.stock(raid.player),"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SIDE",
 		"aim":"EXIT" if pad.aiming else "AIM","strike":"AXE","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
+	if raid.vines.active: labels.jump="LET GO"
+	elif raid.vines.nearby: labels.jump="SWING"
+	if raid.player.sprinting: labels.crouch="SLIDE"
 	if not layout.editing and raid.player.hatchet:
 		labels.fire="CHOP"
 		pad.buttons.erase("reload")

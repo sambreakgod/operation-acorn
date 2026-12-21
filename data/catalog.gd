@@ -3,6 +3,7 @@ extends RefCounted
 
 # Weapon profiles use metres, seconds and degrees.
 const GUNS = {
+	"Thorn": { "name":"Thorncaster", "effect":"thorn", "damage":70, "speed":76, "delay":0.76, "spread":0.46, "mag":4, "reload":1.54, "ammo":"Arrows", "pellets":1, "kick":1.8, "gravity":3.0 },
 	"Bow": { "name":"Twig bow", "damage":68, "speed":42, "delay":0.25, "spread":0.5, "mag":1, "reload":0.62, "ammo":"Arrows", "pellets":1, "kick":0.24, "gravity":8.0 },
 	"Launcher": { "name":"Acorn-cap launcher", "damage":74, "speed":28, "delay":0.74, "spread":2.1, "mag":2, "reload":2.24, "ammo":"Cap", "pellets":1, "kick":3.9, "gravity":12.0, "blast":4.8 },
 	"Blaster": { "name":"Firefly blaster", "damage":42, "speed":62, "delay":0.34, "spread":0.8, "mag":8, "reload":1.48, "ammo":"Cells", "pellets":1, "kick":0.45, "blast":1.65 },
@@ -42,6 +43,7 @@ const ITEMS = {
 	"Pistol":[1,35,0,"Sidearm • quick follow-up shots"],
 	"Scatter":[3,75,1,"Eight pellets • close range"],
 	"Rifle":[3,115,2,"Automatic • medium range"],
+	"Thorn":[2.2,375,4,"Crowned hunt • Thorns briefly root enemies"],
 	"Royal":[3,450,4,"Gold round arcs to a nearby enemy"],
 	"Seeds":[0.03,1,0,"Pistol, rifle and Nutcracker rounds"],
 	"Cones":[0.15,3,1,"Pinecone shotgun shells"],

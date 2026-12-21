@@ -228,7 +228,7 @@ func tick(dt,c):
 	for timer in ["pain","hit","lock","cooldown","land","dodge","footstep","vault","kick_time","brace","slide_time"]:
 		set(timer,max(0,get(timer)-dt))
 	var sensitivity=profile.data.options.Sensitivity*.000049
-	aiming=c.aim_held and busy<=0 and not hatchet and not climbing and dodge<=0 and vault<=0 and parkour.roll<=0
+	aiming=c.aim_held and not raid.vines.active and busy<=0 and not hatchet and not climbing and dodge<=0 and vault<=0 and parkour.roll<=0
 	zoom=move_toward(zoom,float(aiming),dt*5.7)
 	# Slow deliberate thumb corrections over a visible target. A fast swipe
 	# still turns at full speed and lifting the thumb stops rotation.
@@ -265,7 +265,7 @@ func tick(dt,c):
 			raid.melee()
 		busy-=dt
 		if busy<=0: complete_action()
-	elif not climbing and dodge<=0 and vault<=0 and parkour.roll<=0:
+	elif not raid.vines.active and not climbing and dodge<=0 and vault<=0 and parkour.roll<=0:
 		if c.has("plate"): fit_plate()
 		elif c.has("heal"):
 			for id in ["Antidote","Dressing","Bandage","Medkit","Energy nut"]:
@@ -310,6 +310,7 @@ func tick(dt,c):
 	if raid.gear.throwing>0: mode="throw"
 	if vault>0: mode="vault"
 	if kick_time>0: mode="kick"
+	if raid.vines.active: mode="swing"
 	axe_near=c.get("simple_touch",false) and not hatchet and not climbing and raid.axe_target()!=null
 	sail.visible=gliding
 	if gliding: sail.rotation.z=clampf(-local_speed.x*.05,-.35,.35)
@@ -348,10 +349,18 @@ func move_scout(dt,c):
 		grip.advance(self,dt,c)
 		return
 	var dir=transform.basis*Vector3(c.move.x,0,c.move.y)
+	if raid.vines.update(self,dt,c,dir): return
 	var effort=1.0+Catalog.mass(profile.bag)*.007
 	var boost=1+profile.data.skills.Mobility*.04
 	var forward=-transform.basis.z
-	var wall=raid.ray(position+Vector3.UP*.89,position+Vector3.UP*.89+forward*1.08,1)
+	var chest_point=position+Vector3.UP*.89
+	var wall=raid.ray(chest_point,chest_point+forward*1.08,1)
+	if not wall and c.has("jump") and not is_on_floor():
+		# Catch glancing approaches without having to turn the camera into the wall.
+		for side in [-1,1]:
+			wall=raid.ray(chest_point,chest_point+transform.basis.x*side*.85,1)
+			if wall and wall.collider.is_in_group("climb"): break
+			wall={}
 	jump_buffer=.14 if c.has("jump") else maxf(0,jump_buffer-dt)
 	ground_grace=.10 if is_on_floor() else maxf(0,ground_grace-dt)
 	var was_climbing=climbing
@@ -417,6 +426,7 @@ func move_scout(dt,c):
 	sprinting=sprint and not climbing and not effects.has("Web")
 	var speed=(8.9 if sprint else (2.65 if aiming or low or busy>0 else 5.4))*traits[1]/effort
 	if "Web" in effects: speed*=.22
+	elif "Slow" in effects: speed*=.68
 	var drain=0.0
 	if climbing:
 		parkour.reset()
@@ -426,9 +436,9 @@ func move_scout(dt,c):
 		var tangent=Vector3.UP.cross(grip.normal)
 		var vertical=-c.move.y if was_climbing else dir.length()
 		var pull=clampf((wall.position-position).slide(Vector3.UP).length()*7,1.4,4.6)
-		var climb_target=vertical*4.3*traits[2]*boost
-		climb_speed=0.0 if is_zero_approx(vertical) else move_toward(climb_speed if was_climbing else 0.0,climb_target,dt*65)
-		velocity=-grip.normal*pull+Vector3.UP*climb_speed+tangent*c.move.x*3
+		var climb_target=vertical*4.65*traits[2]*boost
+		climb_speed=0.0 if is_zero_approx(vertical) else move_toward(climb_speed if was_climbing else 0.0,climb_target,dt*46)
+		velocity=-grip.normal*pull+Vector3.UP*climb_speed+tangent*move_toward(velocity.dot(tangent),c.move.x*3.6,dt*38)
 		spring=0
 		if c.has("jump") and was_climbing:
 			var leap=(grip.normal+tangent*c.move.x).normalized()
@@ -455,7 +465,7 @@ func move_scout(dt,c):
 		if slide_time>0 and dir.length()>.3 and dash.dot(dir)>0:
 			# Bank through a slide without allowing instant reversals.
 			var bend=dash.signed_angle_to(dir.normalized(),Vector3.UP)
-			dash=dash.rotated(Vector3.UP,clampf(bend,-dt*2.1,dt*2.1))
+			dash=dash.rotated(Vector3.UP,clampf(bend,-dt*2.85,dt*2.85))
 		if dodge>0 or slide_time>0:
 			jump_buffer=0
 			speed=11 if dodge>0 else 4+8*smoothstep(0,.57,slide_time)
