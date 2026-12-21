@@ -11,6 +11,7 @@ var raid
 var controls
 var font
 var mapping=false
+var chart=0
 var layout=preload("res://scripts/ui/touch_layout.gd").new()
 var inset=Vector2.ZERO
 
@@ -75,7 +76,7 @@ func _draw():
 		plate(Vector2(info,top),Vector2(230,67))
 		draw_rect(Rect2(info,top,4,67),GOLD)
 		text_at(Vector2(info+15,top+25),raid.location.to_upper(),GOLD,16)
-		text_at(Vector2(info+15,top+51),"OAKWOOD   /   "+raid.sky.phase.to_upper(),CREAM,13)
+		text_at(Vector2(info+15,top+51),"UNDERGROUND   /   SHELTER" if raid.levels.layer(player.position)==2 else raid.levels.LABEL[raid.levels.layer(player.position)].to_upper()+"   /   "+raid.sky.phase.to_upper(),CREAM,13)
 	plate(Vector2(right-193,top),Vector2(193,51))
 	text_at(Vector2(right-178,top+32),clock.phase(),GOLD,14)
 	text_at(Vector2(right-90,top+34),RaidClock.stamp(ceil(clock.duration-clock.elapsed)),CREAM,25)
@@ -88,7 +89,11 @@ func _draw():
 			index=i
 	if clock.beacon!=-1: index=clock.beacon
 	var offset=raid.forest.beacons[index].position-player.position
-	if raid.easy and clock.beacon==-1:
+	if raid.levels.layer(player.position) and clock.beacon==-1:
+		var lift=raid.levels.nearest(player.position)
+		offset=lift.p-player.position
+		text_at(Vector2(x,top+31),"Floor lift  •  %d m"%ceil(offset.length()),MINT,20,true)
+	elif raid.easy and clock.beacon==-1:
 		var goal="Bird beacon"
 		var tint=MINT
 		if is_instance_valid(raid.supply) and player.position.distance_to(raid.supply.position)<14 and raid.exit_index<0:
@@ -327,6 +332,62 @@ func touch_layout():
 			text_at(Vector2(w-217,h-125),"SWAP  ›  "+Catalog.title(raid.player.swap_weapon).split(" ")[-1],GOLD,17,true)
 		text_at(Vector2(w-78,h-83),"NEXT",GOLD,14,true)
 
+func tab_box(i):
+	return Rect2(size.x-inset.x-270,100+i*82,232,68)
+
+func chart_input(e):
+	if e is InputEventKey and e.pressed and e.keycode in [KEY_1,KEY_2,KEY_3]:
+		chart=e.keycode-KEY_1
+	elif (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
+		for i in 3:
+			if tab_box(i).has_point(e.position):
+				chart=i
+				queue_redraw()
+				return true
+		return false
+	else: return false
+	queue_redraw()
+	return true
+
+func atlas(center,k):
+	var world=raid.levels
+	var current=world.layer(raid.player.position)
+	for i in 3:
+		var r=tab_box(i)
+		var col=Color(world.COLOR[i])
+		plate(r.position,r.size,Color("256987") if chart==i else INK)
+		if chart==i: draw_rect(r,col,false,3)
+		text_at(r.position+Vector2(14,41),str(i+1)+"   "+world.LABEL[i]+("  ●" if i==current else ""),col,21)
+	text_at(tab_box(2).position+Vector2(0,110),"●   Current level",CREAM,17)
+	if chart:
+		var color=Color(world.COLOR[chart])
+		for edge in world.routes(chart):
+			draw_line(center+world.center(edge[0])*k,center+world.center(edge[1])*k,color.darkened(.23),14)
+		for i in 9:
+			var q=center+world.center(i)*k
+			draw_rect(Rect2(q-Vector2.ONE*24,Vector2.ONE*48),color)
+			text_at(q+Vector2(0,-33),world.ROOMS[chart-1][i],CREAM,18,true)
+			if i in world.LIFTS:
+				draw_circle(q+Vector2(12,12),9,INK)
+				draw_circle(q+Vector2(12,12),6,MINT)
+		text_at(Vector2(59,85),world.LABEL[chart].to_upper(),color,30)
+		text_at(Vector2(59,144),"●  Return lift",MINT,20)
+		text_at(Vector2(59,185),"Birds collect on the floor",CREAM,17)
+		text_at(Vector2(59,250),"Tap outside to close",CREAM,17)
+		if chart==current:
+			var here=center+Oakwood.flat(raid.player.position)*k
+			draw_circle(here,10,INK)
+			draw_circle(here,6,CREAM)
+			draw_line(here,here+Vector2.UP.rotated(-raid.player.yaw)*21,CREAM,4)
+	else:
+		for lift in world.pads:
+			if lift.target:
+				var spot=center+Oakwood.flat(lift.p)*k
+				draw_rect(Rect2(spot-Vector2.ONE*10,Vector2.ONE*20),INK)
+				text_at(spot+Vector2(0,7),"↑" if lift.target==1 else "↓",Color(world.COLOR[lift.target]),23,true)
+		text_at(Vector2(59,424),"↑  Treetop lift",GOLD,18)
+		text_at(Vector2(59,458),"↓  Underground lift",Color(world.COLOR[2]),18)
+
 func draw_map():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("0c4265f9"))
 	var center=size*.5
@@ -336,6 +397,8 @@ func draw_map():
 		var b=100*scale_map
 		draw_line(center+Vector2(a,-b),center+Vector2(a,b),Color("a9e6fb37"))
 		draw_line(center+Vector2(-b,a),center+Vector2(b,a),Color("a9e6fb37"))
+	atlas(center,scale_map)
+	if chart: return
 	for entry in raid.forest.trees:
 		draw_circle(center+entry[0]*scale_map,entry[1]*scale_map,Color("78ce7c6b"))
 	draw_dashed_line(center+Vector2(10,64)*scale_map,center+Vector2(10,40)*scale_map,Color("ff96c6"),4,6)
@@ -351,8 +414,9 @@ func draw_map():
 	for i in Oakwood.EXITS.size():
 		text_at(center+Oakwood.EXITS[i]*scale_map,"◆ "+Oakwood.CALLSIGNS[i],MINT,18,true)
 	var point=center+Oakwood.flat(raid.player.position)*scale_map
-	draw_circle(point,7,CREAM)
-	draw_line(point,point+Vector2.UP.rotated(-raid.player.yaw)*24,CREAM,4)
+	if raid.levels.layer(raid.player.position)==0:
+		draw_circle(point,7,CREAM)
+		draw_line(point,point+Vector2.UP.rotated(-raid.player.yaw)*24,CREAM,4)
 	text_at(Vector2(59,85),"OAKWOOD",GOLD,31)
 	text_at(Vector2(59,123),"◆  Extraction",MINT)
 	text_at(Vector2(59,155),"●  Your position",CREAM)
@@ -398,25 +462,49 @@ func minimap(player,clock):
 		if i%6==0:
 			text_at(center+d*93+Vector2(0,6),["N","E","S","W"][i/6],GOLD if i==0 else CREAM,18,true)
 		else: draw_line(center+d*84,center+d*(99 if i%3==0 else 91),Color("b2ddd5"),2)
-	for tree in raid.forest.trees:
-		var delta=tree[0]-origin
-		if delta.length_squared()<790:
-			draw_circle(center+projection*delta,minf(7,tree[1]*2.4),Color("72a44a"))
-	if raid.events.nest!=null and not raid.events.swarmed and clock.beacon<0:
-		var danger=projection*(Oakwood.flat(raid.events.nest)-origin)
-		text_at(center+danger.limit_length(68)+Vector2(0,7),"!",RED,22,true)
-	for site in Oakwood.PLACES.values()+[Vector2(72,0)]:
-		var delta=projection*(site-origin)
-		if delta.length()<74: draw_circle(center+delta,5,GOLD)
-	for den in Oakwood.DENS.values():
-		var delta=projection*(den-origin)
-		if delta.length()<72: text_at(center+delta+Vector2(0,7),"!",RED,21,true)
-	for i in Oakwood.EXITS.size():
-		if clock.beacon>=0 and i!=clock.beacon: continue
-		var delta=projection*(Oakwood.EXITS[i]-origin)
-		text_at(center+delta.limit_length(74)+Vector2(0,6),"◆",MINT,18,true)
-	for pos in raid.events.drop_points():
-		event_icon(center+(projection*(Oakwood.flat(pos)-origin)).limit_length(68),false)
-	if raid.events.hunting():
-		event_icon(center+(projection*(Oakwood.flat(raid.events.champion.position)-origin)).limit_length(68),true)
+	var world=raid.levels
+	var level=world.layer(player.position)
+	if level:
+		for edge in world.routes(level):
+			var a=projection*(world.center(edge[0])-origin)
+			var b=projection*(world.center(edge[1])-origin)
+			var axis=(b-a).normalized()
+			var closest=a-axis*a.dot(axis)
+			if closest.length()>72: continue
+			var reach=sqrt(72*72-closest.length_squared())
+			var lo=maxf(-reach,a.dot(axis))
+			var hi=minf(reach,b.dot(axis))
+			if hi>lo: draw_line(center+closest+axis*lo,center+closest+axis*hi,Color(world.COLOR[level]),7)
+		for i in 9:
+			var q=projection*(world.center(i)-origin)
+			if q.length()<65: draw_circle(center+q,14,Color(world.COLOR[level]))
+	else:
+		for tree in raid.forest.trees:
+			var delta=tree[0]-origin
+			if delta.length_squared()<790:
+				draw_circle(center+projection*delta,minf(7,tree[1]*2.4),Color("72a44a"))
+		if raid.events.nest!=null and not raid.events.swarmed and clock.beacon<0:
+			var danger=projection*(Oakwood.flat(raid.events.nest)-origin)
+			text_at(center+danger.limit_length(68)+Vector2(0,7),"!",RED,22,true)
+		for site in Oakwood.PLACES.values()+[Vector2(72,0)]:
+			var delta=projection*(site-origin)
+			if delta.length()<74: draw_circle(center+delta,5,GOLD)
+		for den in Oakwood.DENS.values():
+			var delta=projection*(den-origin)
+			if delta.length()<72: text_at(center+delta+Vector2(0,7),"!",RED,21,true)
+		for i in Oakwood.EXITS.size():
+			if clock.beacon>=0 and i!=clock.beacon: continue
+			var delta=projection*(Oakwood.EXITS[i]-origin)
+			text_at(center+delta.limit_length(74)+Vector2(0,6),"◆",MINT,18,true)
+		for pos in raid.events.drop_points():
+			event_icon(center+(projection*(Oakwood.flat(pos)-origin)).limit_length(68),false)
+		if raid.events.hunting():
+			event_icon(center+(projection*(Oakwood.flat(raid.events.champion.position)-origin)).limit_length(68),true)
+	for lift in world.pads:
+		if world.layer(lift.p)!=level: continue
+		var delta=projection*(Oakwood.flat(lift.p)-origin)
+		if delta.length()>74 and not level: continue
+		var dot=center+delta.limit_length(74)
+		draw_circle(dot,7,INK)
+		draw_circle(dot,5,Color(world.COLOR[lift.target]))
 	draw_colored_polygon(PackedVector2Array([center+Vector2(0,-13),center+Vector2(10,10),center+Vector2(0,6),center+Vector2(-10,10)]),CREAM)

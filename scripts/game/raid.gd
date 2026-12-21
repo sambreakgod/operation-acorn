@@ -11,6 +11,8 @@ var course=preload("res://scripts/world/canopy_run.gd").new()
 var wildlife=preload("res://scripts/world/wildlife.gd").new()
 var sky=preload("res://scripts/world/showers.gd").new()
 var forest=Oakwood.new()
+var levels=preload("res://scripts/world/levels.gd").new()
+var gate=null
 var player=Scout.new()
 var enemies=[]
 var rivals=[]
@@ -49,16 +51,22 @@ const AI_LIMIT=25
 const PATROL_INTERVAL=240.0
 var reinforcement=PATROL_INTERVAL
 
-func start(save_data,audio):
+func start(save_data,audio,entry_level=0):
 	profile=save_data
 	easy=profile.data.easy
 	clock=RaidClock.new(profile.data.quick)
 	sound=audio
 	add_child(forest)
 	forest.setup(false)
-	if easy:
-		for entry in forest.caches:
-			if entry.place=="Forward supply": supply=entry.object
+	levels.build(forest)
+	var spawn_point=Oakwood.at(Oakwood.SPAWNS[0])
+	if entry_level in [1,2]:
+		var south=levels.center(7)
+		spawn_point=Vector3(south.x,levels.HEIGHT[entry_level],south.y+5.7)
+	for entry in forest.caches:
+		if entry.place!="Forward supply": continue
+		if entry_level in [1,2]: entry.object.position=spawn_point+Vector3(.9,0,-4.8)
+		if easy: supply=entry.object
 	flash=forest.glow(Vector3.ZERO,"ffae47",4.3)
 	flash.light_energy=0
 	if "Armoury" in profile.data.rooms:
@@ -70,7 +78,7 @@ func start(save_data,audio):
 	wildlife.populate(forest)
 	sky.setup(forest)
 	add_child(player)
-	player.position=Oakwood.at(Oakwood.SPAWNS[0])+Vector3.UP*.35
+	player.position=spawn_point+Vector3.UP*.35
 	player.init(self,profile)
 	var m=Carve.new()
 	m.beam(Vector3.ZERO,Vector3.FORWARD,.039,.019,"fff082",6)
@@ -297,6 +305,11 @@ func take_all(entry,dst):
 	return moved
 
 func interact():
+	if gate and player.position.distance_to(gate.p)<2.6:
+		levels.ride(self,gate)
+		gate=null
+		prompt=""
+		return
 	if near:
 		var label=near.place
 		var equip=easy and label=="Forward supply" and player.slots.size()==1 and not player.hatchet
@@ -319,7 +332,7 @@ func interact():
 			message("Pack equipped  •  %d kg capacity"%profile.capacity(profile.bag))
 		else:
 			message("Bag full  •  Some loot left" if near.items.size() else label+"  •  Supplies taken")
-		if equip and player.weapon=="Scatter": message("Shotgun ready   •   Follow the arrow to the bird beacon")
+		if equip and player.weapon=="Scatter": message("Green lift to floor   •   Call a bird there" if levels.layer(player.position) else "Shotgun ready   •   Gold lift up, blue down")
 		if label=="Alarm lockbox": message("Lockbox alarm   •   Hostiles at the entrance")
 		near=null
 		prompt=""
@@ -342,6 +355,11 @@ func contextual():
 	prompt=""
 	var p=player.position
 	loot_fits=false
+	gate=levels.nearest(p)
+	if gate and p.distance_to(gate.p)<2.6:
+		prompt="Lift to "+levels.LABEL[gate.target]
+		return
+	gate=null
 	var best=INF
 	for entry in forest.caches:
 		var dist=entry.object.position.distance_to(p)
@@ -457,6 +475,7 @@ func tick(dt,c):
 	forest.cycle(clock.sky_time(),player.position)
 	sky.tick(self)
 	wildlife.tick(self,dt)
+	if levels.update(self,dt): return
 	location="Oakwood"
 	if player.position.x>63 and absf(player.position.z)<25:
 		location="Glow vault" if player.position.y< -2.5 else "Lantern Row"

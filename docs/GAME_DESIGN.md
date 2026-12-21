@@ -116,3 +116,9 @@ Rain intensifies into gusts, lightning and delayed thunder, then gives way to lo
 The Gear Room uses the existing stash and raid kit. It stages each transfer, validates the final carry weight, and restores both original lists if saving fails. Store all returns the entire kit in one transaction. Add ammo sums two magazines per weapon type, subtracts matching rounds already packed and respects available stock and weight. The weapon and ammunition identifiers remain compatible with older saves.
 
 A bark plate takes 1.15 seconds to fit and grants 25 temporary armour. The limit is 75 bark armour on top of the helmet and vest. Armour absorbs 60% of incoming damage while available, consuming bark first. Players can fit another plate when at least 25 points are missing. Each raid grants two free acorn grenades. Paid or looted extras in the field pack are spent only after those two. Unused tradeable items follow normal pouch and extraction rules.
+
+## Oakwood levels
+
+The raid owns one timer, inventory and forest. Forest floor, Treetops and Underground are selectable starting points. Each extra level has nine hubs, eleven connections and six return lifts. The graph in `scripts/world/levels.gd` drives both physical routes and the map. The initial supply crate moves to the chosen spawn. Lifts are instant and require deliberate interaction. Bird beacons remain at ground level. The lower tree branches, cellars and ant colony remain part of the original floor map.
+
+New loot stays in the same raid until extraction. Approaching guarded locations activates their defenders once, within the existing population cap. The original floor rivals do not ride lifts.

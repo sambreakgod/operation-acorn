@@ -145,3 +145,15 @@ godot --headless --fixed-fps 60 -s tests/arsenal.gd -- --test-profile
 The 25 arsenal checks exercise lobby and results navigation, filtering, item transfers, shared ammo, load-bearing packs, failed writes, restoring storage, merchant prices, raid isolation, touch fitting, armour depletion, free throws, detonation and extraction.
 
 On Linux with Godot 4.7.2, 559 checks passed across arsenal, deck, suite, flow, workshop, quick, combat, sights, raid_polish, wardrobe, woodland, simple_touch, easy, alive, backpacks, hatchet, parkour, momentum, free_climb and touch_layout. The separate route test returned zero failures. The web export completed and all three touch replay checks passed. Inspected 900 × 410 renders of the lobby, deck, Gear Room, weapon previews, blueprints, raid and aiming. Physical phones, controller paddles and mobile performance remain unverified.
+
+## Three levels of Oakwood
+
+```sh
+godot --headless --fixed-fps 60 -s tests/levels.gd -- --test-profile
+```
+
+All 102 checks passed on Godot 4.7.2 for Linux. Tests include choosing the treetop start via Deploy, starting underground, moving the opening crate, all twelve lift round trips, map selection by touch, a capsule clearance and floor probe every metre along the 22 route centre lines, one-time guardians, treasure access and underground shelter. The probes test geometry independently of movement AI.
+
+The existing suite, alive, quick, flow, parkour, woodland, arsenal, simple_touch and routes runs passed. All three web touch replays passed. Inspected 900 × 410 renders of deployment and all three play areas and maps. Physical phone performance, extended combat balance and travel along every bridge edge are unverified.
+
+Run `godot --headless --fixed-fps 60 -s tests/swipe.gd -- --test-profile` to check menu scrolling. The 11 checks pass synthetic pointer events through the viewport and cover vertical movement, direction lock, momentum, braking, competing touches, cancellation, taps, offset restoration, horizontal transfers, mouse dragging and safe scrolling over trade and drop controls. Physical touch feel remains unverified.

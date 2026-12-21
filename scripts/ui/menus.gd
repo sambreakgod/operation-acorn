@@ -12,6 +12,7 @@ var state=""
 const Styles=preload("res://data/wardrobe.gd")
 var draft={}
 var shop=0
+var entry_level=0
 var room=preload("res://scripts/ui/gear_room.gd").new()
 var workshop_origin="Treehouse"
 var preview_gun="Sling"
@@ -24,6 +25,7 @@ var title_font=FontVariation.new()
 var heavy=FontVariation.new()
 var rotating=false
 var scrolls={}
+var swipe=preload("res://scripts/ui/list_swipe.gd").new()
 var offsets={}
 
 func _ready():
@@ -115,6 +117,7 @@ func change(page):
 	refresh()
 
 func refresh():
+	swipe.clear()
 	if not is_inside_tree(): return
 	if frame:
 		remove_child(frame)
@@ -172,6 +175,7 @@ func refresh():
 		if state!="Storage": label(feedback,244,617,630,16,GOLD,heavy)
 	if profile.save_error: label("Save failed   •   Check disk space",835,14,385,16,Color("ff825f"),heavy,2)
 	if first and not Input.get_connected_joypads().is_empty(): first.grab_focus()
+	if not scrolls.is_empty(): return
 	frame.modulate.a=.88
 	frame.create_tween().tween_property(frame,"modulate:a",1.0,.14)
 
@@ -335,15 +339,22 @@ func rotate_operator(event):
 	if event is InputEventScreenDrag or (event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT):
 		main.portrait.rotation.y+=event.relative.x*.011
 
+func choose_entry(level):
+	entry_level=level
+	refresh()
+
 func deployment():
 	var d=profile.data
 	label("OAKWOOD",83,146,330,39,GOLD,title_font)
 	button("Quick  •  10 min" if d.quick else "Full  •  30 min",452,150,278,toggle_mode.bind(not d.quick))
 	label("Easy    •    Auto loot    •    Half damage    •    Health recovery" if d.easy else "Standard    •    Manual loot    •    3 rival squirrels",85,211,686,21,PAPER,heavy)
-	label("Walk up to crates for loot. Follow the arrow to a beacon." if d.easy else "Find the gold crates. Follow the mint diamond to a beacon.",85,283,680,19)
-	label("Call a bird and defend the ring for 30 seconds.",85,323,680,19)
-	label("Dusk at 7:00    •    Queen at 7:30    •    Dark at 8:30" if d.quick else "Dusk at 24 min    •    Ant Queen at 25 min    •    Dark at 27 min",85,381,700,18,FAINT)
-	label("Free kit every raid",85,450,680,23,GOLD,heavy)
+	label("STARTING LEVEL",85,256,650,17,GOLD,heavy)
+	var levels=preload("res://scripts/world/levels.gd")
+	for i in 3:
+		button(levels.LABEL[i],85+i*222,285,211,choose_entry.bind(i),i==entry_level,61)
+	label(["Gold lifts go up. Blue lifts go underground.","Start at Sky Landing. Green lifts return to the floor.","Start at Burrow Gate. Green lifts return to the floor."][entry_level],85,356,675,18,PAPER)
+	label("Dusk at 7:00    •    Queen at 7:30    •    Dark at 8:30" if d.quick else "Dusk at 24 min    •    Ant Queen at 25 min    •    Dark at 27 min",85,394,700,18,FAINT)
+	label("Call a bird on the floor. Defend the ring for 30 seconds.",85,444,680,19,GOLD,heavy)
 	label("Leaf glider included. Hold Jump while falling to glide." if d.quick else "Slingshot, hatchet, 30 pebbles, a small pack and a dressing.",85,494,680,18)
 	panel(769,157,422,395,Color("164e72"))
 	label("Gear at risk",794,175,369,24,GOLD,heavy)
@@ -359,7 +370,7 @@ func deployment():
 			item.custom_minimum_size.y=35
 	button("Difficulty   •   "+difficulty(),317,604,274,toggle_easy)
 	button("Gear room",700,604,206,change.bind("Storage"))
-	button("DEPLOY    ›",921,604,272,main.deploy,true)
+	button("DEPLOY    ›",921,604,272,main.deploy.bind(entry_level),true)
 
 func list_box(key,x,y,width,height):
 	var sc=ScrollContainer.new()
@@ -370,7 +381,9 @@ func list_box(key,x,y,width,height):
 	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	stack.add_theme_constant_override("separation",5)
 	scrolls[key]=sc
-	sc.set_deferred("scroll_vertical",offsets.get(state+key,0))
+	var saved=offsets.get(state+key,0)
+	if saved>0:
+		stack.resized.connect(func(): sc.set_deferred("scroll_vertical",saved),CONNECT_ONE_SHOT)
 	return stack
 
 func row(stack,src,id,line,callback):
