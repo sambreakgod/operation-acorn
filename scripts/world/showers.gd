@@ -61,6 +61,9 @@ func tick(raid):
 	w.env.fog_density=.0075+.006*strength+.02*mist
 	w.env.background_color=w.env.background_color.lerp(Color("759bbf").darkened(.66*smoothstep(1440,1620,t)),strength*.81)
 	w.env.fog_light_color=w.env.fog_light_color.lerp(w.env.background_color,.45*strength)
+	if w.daylight:
+		w.daylight.sky_top_color=w.daylight.sky_top_color.lerp(w.env.background_color,strength*.91)
+		w.daylight.sky_horizon_color=w.env.fog_light_color
 	w.light.light_energy*=1-.49*strength
 	w.leaves.set_shader_parameter("gust",strength)
 	w.weather.set_shader_parameter("wet",strength)

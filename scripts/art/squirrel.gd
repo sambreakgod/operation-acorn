@@ -15,6 +15,7 @@ var pattern="Plain"
 var body=Node3D.new()
 var veteran=false
 var head
+var face=preload("res://scripts/art/expression.gd").new()
 var ears=[]
 var feet=[]
 var tail
@@ -93,17 +94,16 @@ func build(species,weapon,style=Wardrobe.DEFAULT):
 			var cheek=Vector3(.329*i,-.032-.065*j,-.185)
 			m.beam(cheek,cheek+Vector3((.16-.015*j)*i,.054-j*.041,.048),.075,.002,fur.lightened(.21-.05*j),5)
 		m.oval(Vector3(i*.105,-.11,-.317),Vector3(.18,.132,.16),CREAM,12)
-		m.oval(Vector3(i*.213,.012,-.315),Vector3(.119,.152,.082),INK,12,8,.17*i)
-		m.oval(Vector3(i*.226,-.007,-.354),Vector3(.075,.096,.05),"8e4a22")
-		m.oval(Vector3(i*.21,.015,-.377),Vector3(.055,.09,.034),"110f19")
-		m.oval(Vector3(i*.19,.065,-.406),Vector3(.033,.039,.018),"ffffff")
-		m.oval(Vector3(i*.237,-.023,-.406),Vector3(.014,.016,.009),"ffe7a8",6,4)
 		m.oval(Vector3(i*.314,-.112,-.322),Vector3(.069,.031,.016),"ff9860",8,4)
-		m.beam(Vector3(i*.107,.138,-.39),Vector3(i*.319,.21,-.295),.037,.018,BELT)
-		for j in 3:
-			m.beam(Vector3(.26*i,-.1,-.32),Vector3(.51*i,-.14+j*.056,-.35),.008,.002,BELT,4)
+		# Cinnamon cheek tufts and a curved smile above the incisors.
+		for j in 6:
+			var base=Vector3(i*(.297+j*.012),-.135+j*.032,-.284+j*.005)
+			m.beam(base,base+Vector3(i*(.105+.036*sin(j)),.03+j*.008,.024),.034,.003,fur.lightened(.28-.036*j),5)
+		m.beam(Vector3(0,-.178,-.453),Vector3(.053*i,-.19,-.441),.009,.009,BELT,5)
+		m.beam(Vector3(.053*i,-.19,-.441),Vector3(.112*i,-.16,-.469),.009,.003,BELT,5)
+		m.block(Vector3(i*.024,-.223,-.414),Vector3(.044,.074,.042),"fffae6")
 	m.oval(Vector3(0,-.054,-.469),Vector3(.088,.056,.053),INK)
-	m.block(Vector3(0,-.235,-.404),Vector3(.088,.078,.033),CREAM)
+	m.oval(Vector3(-.026,-.035,-.517),Vector3(.022,.009,.006),"b78378",7,4)
 	# Field cap, stitched band and brass rank insignia.
 	m.oval(Vector3(0,.286,.014),Vector3(.45,.203,.411),canvas,16)
 	m.beam(Vector3(0,.213,0),Vector3(0,.287,0),.44,.438,"154061",18)
@@ -117,16 +117,22 @@ func build(species,weapon,style=Wardrobe.DEFAULT):
 	m.oval(Vector3(.217,-.14,-.484),Vector3(.058,.032,.034),INK)
 	Kit.paint(m,pattern)
 	head=m.attach(body,Vector3(0,1.395,-.058))
+	face.build(head)
 	if veteran: beret()
 	for i in [-1,1]:
 		var ear=Carve.new()
 		ear.oval(Vector3.ZERO,Vector3(.117,.23,.092),fur,10,6,.22*i)
 		ear.oval(Vector3(0,.01,-.043),Vector3(.081,.17,.063),"f69868",10,6,.22*i)
-		ear.beam(Vector3(0,.138,0),Vector3(.096*i,.31,.01),.074,.003,fur.darkened(.33))
+		for j in 4:
+			var tuft=Vector3((.052*j-.048)*i,.133,-.012)
+			ear.beam(tuft,tuft+Vector3(.058*i,.152+.054*sin(j*1.55),.024),.042,.003,fur.darkened(.17+j*.044),5)
 		ears.append(ear.attach(head,Vector3(.333*i,.393,.053)))
 	m=Carve.new()
 	brush(m)
 	tail=m.attach(body,Vector3(0,.39,.13))
+	var brush_mat=ShaderMaterial.new()
+	brush_mat.shader=preload("res://assets/brush.gdshader")
+	tail.material_override=brush_mat
 	tail.scale=Vector3.ONE*.91
 	arms=Node3D.new()
 	body.add_child(arms)
@@ -186,18 +192,28 @@ func brush(m):
 				if pattern=="Blaze" and j%10<3: tone=Color(CREAM).darkened(.13-streak)
 				if pattern=="Freckles" and (i*3+j)%7==0: tone=Color("ffcb60")
 				m.quad(last[j],last[k],ring[k],ring[j],tone)
+				# Unwrap the final column past the seam to avoid a stretched stripe.
+				var origin=Vector2(j,i)
+				m.uv.append_array(PackedVector2Array([origin+Vector2.UP,origin+Vector2(1,-1),origin+Vector2.RIGHT,origin+Vector2.UP,origin+Vector2.RIGHT,origin]))
 				if i<3 or i>9: continue
-				if j%2!=i%2:
-					var strand=ring[j]+(ring[j]-spine[i])*.18+tangent*widths[i]*.62
-					m.tri(last[j],strand,ring[k],tone.lightened(.14))
-					m.tri(last[j],ring[j],strand,tone.darkened(.1))
-					continue
+				# Layered short locks follow the curve and overlap the next ring.
 				var ridge=(ring[j]+ring[k])*.5-spine[i]
-				var point=spine[i]+ridge*1.34+tangent*widths[i]*(.42+.26*cos(j*9+i))
-				m.tri(last[j],last[k],point,tone.lightened(.08))
-				m.tri(last[j],point,ring[j],tone)
-				m.tri(last[k],ring[k],point,tone.darkened(.14))
-				m.tri(ring[j],point,ring[k],tone.darkened(.24))
+				var center=spine[i]+ridge*1.105
+				var flow=tangent*widths[i]*(.35+.18*sin(i*11+j*5))
+				var tip=center+flow+ridge*.045
+				var edge=(ring[k]-ring[j])*.57
+				var root=(last[j]+last[k])*.5
+				var crown=center+ridge*.075
+				m.tri(root,center-edge,crown,tone.lightened(.065))
+				m.tri(root,crown,center+edge,tone.darkened(.03))
+				m.tri(center-edge,tip,crown,tone.lightened(.125))
+				m.tri(crown,tip,center+edge,tone)
+				m.tri(crown-edge*.102,crown+edge*.102,tip+ridge*.02,tone.lightened(.24))
+				var mid=origin+Vector2(.5,0)
+				var a=mid+Vector2.UP
+				var b=mid+Vector2.DOWN*.6
+				m.uv.append_array(PackedVector2Array([a,origin,mid,a,mid,origin+Vector2.RIGHT,origin,b,mid,mid,b,origin+Vector2.RIGHT,mid-Vector2(.05,0),mid+Vector2(.05,0),b]))
+
 		last=ring
 
 var parts={}
@@ -245,6 +261,7 @@ func beret():
 
 func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	clock+=dt
+	face.pose(dt,clock,mode,sting)
 	bound=lerpf(bound,float(mode=="sprint"),1-exp(-12*dt))
 	sneak=lerpf(sneak,float(sneaking),1-exp(-11*dt))
 	stride+=speed*dt*(2.4-.48*bound+.52*sneak)
@@ -279,7 +296,9 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	body.rotation.z=lerp(body.rotation.z,step*.053+lean*.14,min(1,dt*12))
 	tail.rotation.x=lerp(tail.rotation.x,.07*wave+run*.42+bound*(.19+.1*cos(stride*2))+(.47 if mode=="air" else .0)+sneak*.61,min(1,dt*9))
 	for i in 2:
-		ears[i].rotation.x=.11*sin(clock*5+i)+step*.18
+		var flick=pow(maxf(0,cos(clock*3.7+i*2.6)),16)
+		ears[i].rotation.x=.095*sin(clock*5+i)+step*.18-.23*face.focus-.28*sting+.29*flick
+		ears[i].rotation.z=(i*2-1)*(.115*face.surprise-.12*flick)
 		feet[i].rotation.x=lerp(feet[i].rotation.x,step*(1 if i else -1)*(.95+.23*bound) if mode!="air" else .6-i,min(1,dt*24))
 		feet[i].position.y=lerp(feet[i].position.y,(.31 if low else .46)+max(0,sin(stride+i*PI))*run*.16,min(1,dt*24))
 		if mode in ["kick","vault"]:

@@ -20,6 +20,15 @@ func _ready():
 			var nape=Vector3(s*(.27+j*.083),.34+j*.065,-1.15)
 			m.beam(nape,nape+Vector3(.17*s,-.28,.66-j*.062),.22,.012,"fff5cd" if j%2 else "ffe5ae",6)
 		m.oval(Vector3(.424*s,.579,-1.819),Vector3.ONE*.035,"ffffff",6,4)
+		# Layered mantle plumage, golden irises and a dark hooked beak seam.
+		m.oval(Vector3(.406*s,.533,-1.746),Vector3(.126,.127,.106),"f9ac21",10,6)
+		m.oval(Vector3(.406*s,.537,-1.813),Vector3(.078,.095,.059),"20152a",10,6)
+		m.oval(Vector3(.382*s,.575,-1.865),Vector3.ONE*.028,"ffffff",7,4)
+		m.beam(Vector3(s*.255,.214,-1.759),Vector3(s*.074,.224,-2.38),.031,.009,"7d381b",5)
+		for j in 8:
+			var angle=(j-3.5)*.34
+			var collar=Vector3(s*.66*cos(angle),.31+.59*sin(angle),-1.28)
+			m.beam(collar,collar+Vector3(s*.19,-.36,.49),.16,.018,"ffedbd" if j%2 else "ffda95",6)
 		var ankle=Vector3(.49*s,-1.13,-.18)
 		m.beam(Vector3(.39*s,0,0),ankle,.175,.117,"ffac28")
 		m.oval(ankle,Vector3(.17,.11,.14),"ffa419")
@@ -41,6 +50,10 @@ func _ready():
 			var start=Vector3(s*(.91+j*.365),.04,-.27)
 			var tip=start+Vector3(s*(.55+j*.068),-.119,.93-.094*j)
 			wing.beam(start,tip,.25,.038,"fff1bc" if j%2 else "f7b04e",7)
+		for j in 10:
+			var x=.65+j*.29
+			var stripe=Vector3(s*x,-.13,-.46+.05*x)
+			wing.beam(stripe,stripe+Vector3(.28*s,-.07,.89),.142,.018,"f5bc65" if j%2 else "d68746",6)
 		wings.append(wing.attach(self,Vector3(s*.38,.24,0)))
 	m.attach(self)
 	clasp(0)

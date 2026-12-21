@@ -211,3 +211,9 @@ Run `godot --headless --fixed-fps 60 -s tests/frontier.gd -- --test-profile` aft
 ## Into the Wild
 
 After import, run `godot --headless --fixed-fps 60 -s tests/into.gd -- --test-profile`. The 33 checks cover fox patrol, both key and door pairs, movement through doors, inspection and single transfers, village calls, a missed pickup, saved loot, construction, a second deployment, dusk rewards and a failed raid. The fixture moves to each interaction point and advances the bird clock directly. Verify continuous routes and physical device controls separately.
+
+## Oakwood visuals
+
+Run `godot --headless --fixed-fps 60 -s tests/visuals.gd -- --test-profile` for the visual regression checks. Also inspect the rendered game. Approach the pond, turn to check the reflected treeline, then run into the shallows and stop. Check that the ripples fade. Compare dusk and daylight. Extract near cover with reduced motion both on and off and check that the bird and squirrel remain visible.
+
+On a Linux virtual display using Mesa llvmpipe at 960 × 480 and 70% render scale, the south approach went from 417 draws and 324,588 primitives to 435 draws and 347,336 primitives. These counts describe one view. Phone frame times still need device testing.

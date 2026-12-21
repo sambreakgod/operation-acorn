@@ -2,6 +2,7 @@ class_name Carve
 extends RefCounted
 # Bake hand-shaped rings, bevels and tapered strokes into one flat-shaded surface.
 var v=PackedVector3Array()
+var uv=PackedVector2Array()
 var normals=PackedVector3Array()
 var colors=PackedColorArray()
 static var paint:StandardMaterial3D
@@ -74,6 +75,7 @@ func bake():
 	var arrays=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=v
+	if not uv.is_empty(): arrays[Mesh.ARRAY_TEX_UV]=uv
 	arrays[Mesh.ARRAY_NORMAL]=normals
 	arrays[Mesh.ARRAY_COLOR]=colors
 	var mesh=ArrayMesh.new()
