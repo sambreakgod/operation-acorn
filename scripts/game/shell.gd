@@ -15,9 +15,10 @@ func fit(unit,strength):
 			m.beam(q,q+Vector3(-s*.19,.14,0),.08,.08,"ffca44",6)
 		plates.append(m.attach(unit,Vector3.ZERO,38))
 
-func absorb(unit,amount):
+func absorb(unit,amount,confirmed_by_hud=false):
 	var stopped=minf(hp,amount*.63)
 	hp-=stopped
+	var chipped=plates.size()>ceili(hp/max_hp*3)
 	while plates.size()>ceili(hp/max_hp*3):
 		var piece=plates.pop_back()
 		piece.reparent(unit.raid)
@@ -27,5 +28,6 @@ func absorb(unit,amount):
 		tween.parallel().tween_property(piece,"rotation:z",dir.x*2.3,.18)
 		tween.tween_property(piece,"scale",Vector3.ZERO,.21)
 		tween.tween_callback(piece.queue_free)
-		if unit.position.distance_to(unit.raid.player.position)<24: unit.raid.sound.play("snap",.64)
+	if chipped and not confirmed_by_hud and unit.position.distance_to(unit.raid.player.position)<24:
+		unit.raid.sound.play("snap",.64)
 	return amount-stopped

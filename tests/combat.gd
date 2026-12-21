@@ -1,4 +1,8 @@
 extends SceneTree
+class CueLog:
+	var heard=[]
+	func impact(cue): heard.append(cue)
+
 var errors=0
 var passed=0
 
@@ -92,8 +96,42 @@ func start():
 		check(controls.sample(.016).has(id),"touch "+id)
 		event.pressed=false
 		controls.handle(event,1280)
+	feedback_checks(r,p,base)
 	print(passed," passed / ",errors," failed")
 	quit(errors)
 
 func frames(n):
 	for i in n: await physics_frame
+
+func feedback_checks(r,p,base):
+	var cues=CueLog.new()
+	var fx=r.feedback
+	check(r.sound.streams.has_all(["hit","armour","break","headshot","down","kill"]),"six impact sounds available")
+	p.model.fire_pulse(deg_to_rad(1.5),true)
+	var kick=p.model.recoil_pose
+	p.model.fire_pulse(deg_to_rad(1.5),false)
+	check(kick>p.model.recoil_pose and p.model.recoil_pose>0,"reduced motion keeps a smaller weapon kick")
+	for i in 60: p.model.pose(1./60)
+	check(p.model.recoil_pose==0,"weapon comes back to rest")
+	var stag=r.spawn("Stag",base+Vector3.FORWARD*8)
+	stag.armour.fit(stag,10)
+	var ant=r.spawn("Ant",base+Vector3.FORWARD*6)
+	fx.tick(1)
+	r.damage(stag,8,p.position,true)
+	check(fx.marker=="armour" and fx.numbers[0].total==8,"armour counts once")
+	r.damage(ant,2,p.position,true)
+	r.damage(stag,10,p.position,true)
+	r.damage(stag,2,p.position,true)
+	fx.flush(cues)
+	check(cues.heard==["break"] and fx.marker=="break","one break cue over softer pellets")
+	check(fx.numbers.size()==2 and fx.numbers.back().total==20 and fx.numbers.back().armour==10,"pellets group per target")
+	fx.tick(.3)
+	r.damage(stag,3,p.position,true,true)
+	fx.flush(cues)
+	check(cues.heard.back()=="headshot" and fx.numbers.back().total==3,"headshot starts a fresh number after a pause")
+	var remaining=stag.hp
+	r.damage(stag,999,p.position,true)
+	fx.flush(cues)
+	check(cues.heard.back()=="kill" and fx.numbers.back().total==3+remaining,"overkill excluded")
+	fx.tick(.6)
+	check(fx.numbers.is_empty(),"expired damage cleared")

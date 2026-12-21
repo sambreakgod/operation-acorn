@@ -780,7 +780,7 @@ func view(dt):
 	var optic=41.0 if weapon=="Precision" else (31.0 if profile.bag.has("Sight") else 23.0)
 	optic_zoom=optic if dt<=0 or ads==0 else move_toward(optic_zoom,optic,dt*155)
 	camera.fov=66+5.0*pace_view*(1-zoom)*profile.data.options.Shake-optic_zoom*ads
-	sights.present(camera,weapon,profile.bag,smoothstep(.55,1,ads),model.kick)
+	sights.present(camera,weapon,profile.bag,smoothstep(.55,1,ads),model.recoil_pose)
 
 func update_clearance(pivot):
 	# Carved bark and stone extend beyond their simplified physics shapes.
@@ -860,7 +860,10 @@ func shoot(assist,automatic=false):
 	# Sustained automatic fire follows a repeatable sweep, resetting after a pause.
 	var drift=sin((sequence-1)*.84)*.46 if w.delay<.15 else randf_range(-.15,.15)
 	lateral_kick=impulse*drift*(1-.55*focus)
-	model.kick=1
+	model.fire_pulse(impulse,profile.data.options.Shake)
+	# The camera was already updated for this tick. Start the sight animation
+	# on the shot frame without changing the projectile or its aim.
+	if sights.visible: sights.kickback(model.recoil_pose)
 	cooldown=w.delay
 	raid.sound.play(weapon)
 	raid.noise(position,w.noise*raid.sky.hearing())

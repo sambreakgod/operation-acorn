@@ -38,7 +38,13 @@ func present(camera,id,gear,blend,kick):
 	var unit=.055
 	var half_height=unit*tan(deg_to_rad(camera.fov*.5))
 	scale=Vector3(half_height,half_height,unit)
-	position=Vector3(0,-half_height*3.6*(1-blend),unit*.065*kick)
+	position.y=-half_height*3.6*(1-blend)
+	kickback(kick)
+
+func kickback(amount):
+	# Move along the optical axis only. Keep the notch and optic concentric
+	# with the aiming point and the closest brass clear of the near plane.
+	position.z=scale.z*amount*(.10 if current=="Precision" or optic else .14)
 
 func ring(m,radius,depth,tint):
 	Craft.tube(m,Vector3.FORWARD*depth,[[0,radius+.027],[-.023,radius+.014,INK],

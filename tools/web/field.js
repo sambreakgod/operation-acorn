@@ -141,12 +141,35 @@ function zone(s){
   p.cause="Swarm";R.hurt(p,s.timer?[4,5,7,9,12,16][s.stage]:30);
  }
 }
+// Only accepted impacts get receipts. Keep all eight Scatter pellets and a
+// finish, even between 20 Hz updates. The counter and expiry stay on the host.
+const receiptSeq=Symbol(),receiptStep=Symbol();
+const perShooter=10,perRoom=60;
+function confirm(s,p,target,amount,armour,broke,head,result){
+ if(p.bot)return;
+ const seq=s[receiptSeq]=(s[receiptSeq]??0)+1;
+ p[receiptStep]=s.step;
+ const list=p.confirms??=[];
+ list.push({seq,target,amount,armour,broke,head,result});
+ if(list.length>perShooter)list.shift();
+ // Bound the history shared in every snapshot, including 12-player raids.
+ let count=0,oldest=list;
+ for(const player of s.players){
+  const receipts=player.confirms;
+  if(!receipts?.length)continue;
+  count+=receipts.length;
+  if(receipts[0].seq<oldest[0].seq)oldest=receipts;
+ }
+ if(count>perRoom)oldest.shift();
+}
 function hit(s,p,q,amount,head=false){
  if(!live(q)||q.evading||q.airborne)return;
- const before=q.hp+q.armour;
+ const before=q.hp+q.armour,plate=q.armour;
  R.hurt(q,amount);
  q.source=p.id;q.cause=p.name;q.hurtAt=s.step;
- p.damage+=before-q.hp-q.armour;
+ const dealt=before-q.hp-q.armour;
+ p.damage+=dealt;
+ confirm(s,p,q.id,dealt,plate-q.armour,plate>0&&!q.armour,head,q.hp?"":"down");
  if(head)p.headshots++;
  if(!q.hp){
   p.frags++;
@@ -159,6 +182,7 @@ function death(s,q){
  const p=s.players.find(t=>t.id===q.source);
  if(p&&q.cause===p.name){
   p.kills++;p.chain=s.step-(p.lastKill??-200)>120?1:p.chain+1;p.lastKill=s.step;
+  confirm(s,p,q.id,0,0,false,false,"kill");
   for(const v of s.players)if(v!==p&&v.team===p.team&&v.focus===q.id&&s.step-v.fired<180)v.assists++;
  }
  feed(s,(q.cause||"Forest")+"  •  "+q.name+" out");
@@ -287,7 +311,7 @@ function accept(s,id,m){
   if(n<0){
    const bug=s.bugs.find(b=>b.id===-n);
    if(bug&&R.dist(p,bug)<=112&&R.layer(p)===R.layer(bug)){
-    wound(s,p,bug,k);if(flag)bug.snared=s.step+80;
+    wound(s,p,bug,k,m[4]===true);if(flag)bug.snared=s.step+80;
    }
    return;
   }
@@ -375,16 +399,19 @@ function insects(s){
   }
  }
 }
-function wound(s,p,q,amount){
+function wound(s,p,q,amount,head=false){
  if(q.hp<=0)return;
- p.damage+=Math.min(q.hp,amount);
+ const dealt=Math.min(q.hp,amount);
+ p.damage+=dealt;
  q.hp=Math.max(0,q.hp-amount);
+ confirm(s,p,-q.id,dealt,0,false,head,q.hp?"":"kill");
  if(q.hp)return;
  s.kills++;
  if(q.kind===3){s.defeated=true;feed(s,p.name+" defeated the Queen")}
  s.drops.push({x:q.x,z:q.z,y:q.y,items:[q.kind===3?"Royal jelly":[0,3,6][q.kind]]});
 }
 function before(s){
+ for(const p of s.players)if(p.confirms&&s.step-p[receiptStep]>12)delete p.confirms;
  s.elapsed=s.step/20;s.timer=Math.max(0,s.duration-s.elapsed);
  s.feed=s.feed.filter(f=>f.until>s.step);s.pings=s.pings.filter(f=>f.until>s.step);
  if(!s.raid)zone(s);else insects(s);
@@ -450,6 +477,15 @@ function resolve(s){
 }
 function valid(s,unit){
  const list=(a,n)=>Array.isArray(a)&&a.length<=n;
+ let count=0;
+ const receipts=p=>p.confirms===undefined||(!p.bot&&list(p.confirms,perShooter)&&
+  (count+=p.confirms.length)<=perRoom&&p.confirms.every((r,i,a)=>r&&
+   Number.isSafeInteger(r.seq)&&r.seq>(i?a[i-1].seq:0)&&
+   Number.isInteger(r.target)&&r.target!==p.id&&r.target<=23&&
+   (r.target>=0||(s.raid&&r.target>=-s.serial))&&
+   Number.isFinite(r.amount)&&r.amount>=0&&r.amount<=200&&
+   Number.isFinite(r.armour)&&r.armour>=0&&r.armour<=r.amount&&
+   typeof r.broke==="boolean"&&typeof r.head==="boolean"&&["","down","kill"].includes(r.result)));
  const point=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Math.max(Math.abs(v.x),Math.abs(v.z))<=150;
  if(!s||!list(s.broken,hazards.length)||!s.broken.every(n=>Number.isInteger(n)&&n>=0&&n<hazards.length)||s.field!==true||!s.bots||!["solo","hard","duo","versus","raid","coop"].includes(s.mode)||
   !["won","lost","standing"].includes(s.phase)||![300,600,1800].includes(s.duration)||
@@ -466,7 +502,7 @@ function valid(s,unit){
   !list(s.feed,3)||!s.feed.every(f=>typeof f.text==="string"&&f.text.length<100)||
   !list(s.flights,6)||s.flights.length!==(s.raid?6:0)||!s.flights.every((b,i)=>point(b)&&b.name===calls[i]&&
    [b.wait,b.close,b.open,b.due,b.y].every(Number.isFinite))||
-  !list(s.players,16)||!s.players.every(p=>unit(p)&&typeof p.name==="string"&&p.name.length<25&&
+  !list(s.players,16)||!s.players.every(p=>unit(p)&&receipts(p)&&typeof p.name==="string"&&p.name.length<25&&
    typeof p.bot==="boolean"&&typeof p.run==="boolean"&&typeof p.airborne==="boolean"&&
    [p.delay,p.shots,p.tx,p.tz,p.kills,p.assists,p.damage,p.headshots,p.revives,p.walk,p.place].every(Number.isFinite)&&
    Number.isInteger(p.id)&&p.id>=0&&p.id<=23&&Number.isFinite(p.y??0))||

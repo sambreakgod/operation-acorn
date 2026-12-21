@@ -40,6 +40,16 @@ var clock=0.0
 var stride=0.0
 var bound=0.0
 var kick=0.0
+var recoil_power=0.0
+var recoil_duration=.16
+# The muzzle jumps immediately, reaches full travel on the following frames
+# and eases home before the next shot. This moves the rig, never the aim ray.
+var recoil_pose:float:
+	get:
+		if kick<=0.: return 0.
+		var phase=1.-kick
+		var rise=.6+.4*smoothstep(0.,.2,phase)
+		return recoil_power*rise*(1.-smoothstep(.2,.94,phase))
 var sting=0.0
 var action=""
 var lean=0.0
@@ -226,6 +236,12 @@ func equip(id,gear={}):
 	if current==id and parts==fitted: return
 	parts=fitted
 	current=id
+	# Remote scouts and the practice range only send a fire pulse. Give them
+	# the stock response, and never carry an old kick into a new weapon.
+	kick=0.
+	var stats=Catalog.GUNS[id]
+	recoil_duration=minf(stats.delay,.115+.049*stats.kick)
+	recoil_power=visual_kick(stats.kick)
 	if gun: gun.queue_free()
 	gun=Weapon.mount(arms,id,parts)
 	if veteran:
@@ -235,6 +251,16 @@ func equip(id,gear={}):
 		gold.roughness=.28
 		gun.material_override=gold
 	flare=Weapon.flare(gun,id)
+
+func visual_kick(degrees):
+	# Keep light weapons readable on a small screen. Cap travel at the
+	# cannon's kick so an extended burst never clips the sight geometry.
+	return .24+.76*sqrt(clampf(degrees/Catalog.GUNS.Cannon.kick,0.,1.))
+
+func fire_pulse(impulse,shake):
+	# Use the actual shot after grip, mastery, bracing and focus modifiers.
+	recoil_power=visual_kick(rad_to_deg(impulse))*(.55 if not shake else 1.)
+	kick=1.
 
 func beret():
 	set_costume(Hero.piece(head,["hat","Fox",paw_fur,uniform],Hero.headpiece.bind("Fox",paw_fur,uniform)))
@@ -249,9 +275,11 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	var step=sin(stride)*run
 	var wave=sin(clock*3)
 	if flare:
-		flare.visible=kick>.62
-		if flare.visible: flare.scale=Vector3.ONE*kick
-	kick=move_toward(kick,0,dt*6)
+		var age=(1.-kick)*recoil_duration
+		flare.visible=kick>0. and age<.06
+		if flare.visible: flare.scale=Vector3.ONE*(1.-age*6.)
+	var travel=recoil_pose
+	kick=move_toward(kick,0,dt/recoil_duration)
 	sting=move_toward(sting,0,dt*5)
 	var climbing=mode in ["climb","pull","swing"]
 	var low=sneaking or mode in ["crouch","land","dodge","vault","slide","roll"]
@@ -302,10 +330,11 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	if mode=="dive": angle=1.4
 	if mode=="throw": angle=1.62
 	if axe.visible and mode not in ["heal","lift"]: angle=.85
-	arms.rotation.x=lerp(arms.rotation.x,angle+kick*.39,min(1,dt*18))
+	if not gun.visible or mode=="reload": travel=0.
+	arms.rotation.x=lerp(arms.rotation.x,angle+travel*.46,min(1,dt*18))
 	arms.rotation.y=lerp(arms.rotation.y,.65 if mode in ["heal","plating"] else step*.068,min(1,dt*14))
 	arms.rotation.z=lerp(arms.rotation.z,-.92*reload_arc if mode=="reload" else (-.53 if climbing else -.035)*step,min(1,dt*15))
-	arms.position.z=-.35+kick*.104+.18*reload_arc
+	arms.position.z=-.35+travel*.128+.18*reload_arc
 	if axe.visible:
 		arms.rotation.y=lerpf(arms.rotation.y,-.81,minf(1,dt*28))
 		arms.rotation.z=lerpf(arms.rotation.z,.65,minf(1,dt*18))

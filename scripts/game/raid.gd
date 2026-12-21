@@ -34,10 +34,9 @@ var explored=[]
 var alarmed=[]
 var location="South approach"
 var last_victim
-var damage_sum=0
-var damage_time=0.0
-var damage_point=Vector3.ZERO
-var critical=false
+var feedback=preload("res://scripts/game/shot_feedback.gd").new()
+var chip_delay=0.0
+var downed=false
 var health_time=0.0
 var armour_time=0.0
 var cracked=false
@@ -309,7 +308,7 @@ func projectiles(dt):
 				else: tint="52ffcf"
 			elif target is Enemy and not target.dead:
 				var headshot=impact.position.y-target.position.y>target.mid*1.42
-				tint="88efff" if target.armour.hp>0 and not headshot else ("fff7ac" if headshot else "ff9355")
+				if not standing: tint="88efff" if target.armour.hp>0 and not headshot else ("fff7ac" if headshot else "ff9355")
 				var amount=bullet.power*(1.72 if headshot else 1.0)*clamp(1.15-bullet.distance*.008,.51,1)
 				damage(target,amount,bullet.start,bullet.friendly,headshot,bullet.get("weapon",""))
 			Relics.strike(self,bullet,impact.position+impact.normal*.06,target)
@@ -331,32 +330,32 @@ func splash(bullet,point,direct):
 		if dist<=bullet.blast and not blocked(point,unit.center()):
 			damage(unit,bullet.power*(1.0-.7*dist/bullet.blast),bullet.start,bullet.friendly,false,bullet.get("weapon",""))
 
+func record_hit(target,before,total,armour,broke,headshot,result):
+	feedback.note(target,total,armour,broke,headshot,result)
+	if total<=0: return
+	player.hit=feedback.MARK_TIME
+	if not is_instance_valid(target): return
+	if target!=last_victim or health_time<=0: chip=before
+	chip_delay=.14
+	health_time=1.2 if standing else 2.4
+	last_victim=target
+	if armour>0:
+		if broke or armour_time<=0 or not cracked:
+			cracked=broke
+			armour_time=.68 if broke else .32
+		if broke: burst(target.center()+Vector3.UP*target.mid,"64eeff")
+
 func damage(target,amount,from,friendly,headshot=false,weapon_id=""):
 	if target.dead: return
 	var before=target.hp
-	var shielded=target.armour.hp>0 and not headshot
-	if shielded: amount=target.armour.absorb(target,amount)
+	var shell=target.armour.hp
+	if shell>0 and not headshot: amount=target.armour.absorb(target,amount,friendly)
 	target.hurt(amount,from)
 	if friendly:
-		player.timing.interrupt(player,target,headshot or (shielded and target.armour.hp<=0) or amount>=40)
-		if target!=last_victim or health_time<=0: chip=before
-		health_time=2.4
-		if damage_time<.26 or target!=last_victim:
-			damage_sum=0
-			critical=false
-		last_victim=target
-		damage_sum+=roundi(amount)
-		damage_time=.54
-		damage_point=target.center()+Vector3.UP*target.mid
-		critical=critical or headshot
-		if headshot and not target.dead and player.hit<.13: sound.play("ping",.6)
-		elif player.hit<.13 or target.dead:
-			sound.play("confirm" if target.dead else "hit",.65)
-		player.hit=.16
-		if shielded:
-			armour_time=.56
-			cracked=target.armour.hp<=0
-			burst(target.center()+Vector3.UP*target.mid)
+		var absorbed=shell-target.armour.hp
+		var broke=absorbed>0 and target.armour.hp<=0
+		player.timing.interrupt(player,target,headshot or broke or amount>=40)
+		record_hit(target,before,minf(before,amount)+absorbed,absorbed,broke,headshot,"kill" if target.dead else "")
 		if target.dead:
 			profile.progress("kills",20)
 			profile.weapon_kill(weapon_id)
@@ -367,7 +366,7 @@ func damage(target,amount,from,friendly,headshot=false,weapon_id=""):
 				streak=streak+1 if streak_time>0 else 1
 				streak_time=4.0
 				kill_time=1.35
-				elimination=("HEADSHOT" if headshot else "DOWN")+"   •   "+target.kind.to_upper()+"   +20 XP"
+				elimination=("HEADSHOT" if headshot else "ELIMINATED")+"   •   "+target.kind.to_upper()+"   +20 XP"
 				if target.keeper>=0: message("Guardian down   •   Collect the "+treasures.NAMES[target.keeper])
 
 func can_loot(origin,obj):
@@ -614,12 +613,13 @@ func tick(dt,c):
 		if ending<=0: settled.emit()
 		return
 	toast_time-=dt
-	damage_time-=dt
+	feedback.tick(dt)
+	chip_delay-=dt
 	health_time-=dt
 	armour_time-=dt
 	streak_time-=dt
 	kill_time-=dt
-	if health_time>0 and damage_time<.4 and is_instance_valid(last_victim):
+	if health_time>0 and chip_delay<=0 and is_instance_valid(last_victim):
 		chip=move_toward(chip,last_victim.hp,dt*last_victim.max_hp*1.8)
 	flash.light_energy=move_toward(flash.light_energy,0,dt*46)
 	player.tick(dt,c)
@@ -631,6 +631,7 @@ func tick(dt,c):
 	player.timing.warn(self)
 	if story: story.tick(self)
 	gear.tick(self,dt)
+	feedback.flush(sound)
 	contextual()
 	if player.hp>0:
 		var traversing=c.jump_held or c.has("jump") or player.climbing or player.vault>0 or not player.is_on_floor()
