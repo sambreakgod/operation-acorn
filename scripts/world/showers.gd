@@ -64,6 +64,7 @@ func tick(raid):
 	if w.daylight:
 		w.daylight.sky_top_color=w.daylight.sky_top_color.lerp(w.env.background_color,strength*.91)
 		w.daylight.sky_horizon_color=w.env.fog_light_color
+	if w.skyline: w.skyline.update(p,smoothstep(1500,1620,t),strength)
 	w.light.light_energy*=1-.49*strength
 	w.leaves.set_shader_parameter("gust",strength)
 	w.weather.set_shader_parameter("wet",strength)

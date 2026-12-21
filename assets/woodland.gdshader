@@ -4,6 +4,7 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 #include "res://assets/view_clearance.gdshaderinc"
 
 uniform vec3 scout = vec3(0.,-1000.,0.);
+uniform bool terrain = false;
 uniform bool foliage = false;
 uniform float gust = 0.0;
 uniform float wet = 0.0;
@@ -52,12 +53,21 @@ void fragment() {
 	tone *= 1.0-.44*contact;
 	if (foliage) tone *= .76+.3*smoothstep(.0,.38,local.y);
 	vec3 light = mix(vec3(.77,.97,1.16),vec3(1.11,1.04,.86),dapple);
-	if (!foliage) {
+	if (!foliage && !terrain) {
 		float bark = smoothstep(.42,.78,1.0-abs((INV_VIEW_MATRIX * vec4(NORMAL,0.0)).y));
 		float cracks = smoothstep(.68,.86,patches(world.xz*8.2 + world.y*.37));
 		tone *= 1.0 - bark*cracks*.34;
 	}
-	vec3 pigment = COLOR.rgb*tone*light;
+	vec3 base=COLOR.rgb;
+	if (terrain) {
+		float trail=smoothstep(.37,.63,UV.x+(tile-.5)*.34+(grain-.5)*.065);
+		vec3 soil=mix(vec3(.65,.32,.19),vec3(.97,.71,.37),.34+.45*UV.x+.21*tile);
+		if (!OUTPUT_IS_SRGB) soil=pow(soil,vec3(2.2));
+		base=mix(base,soil,trail);
+		tone*=1.-.19*trail*(1.-trail)*4.;
+		tone+=.16*smoothstep(.89,.97,grain)*trail;
+	}
+	vec3 pigment = base*tone*light;
 	ALBEDO = max(mix(vec3(dot(pigment,vec3(.3,.58,.12))),pigment,1.08),vec3(.016));
 	ALBEDO *= 1.0-.16*wet;
 	ROUGHNESS = 1.0-.68*wet;

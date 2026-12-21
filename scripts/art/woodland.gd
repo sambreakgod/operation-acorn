@@ -115,15 +115,42 @@ static func crate(m,p):
 	m.block(p+Vector3.UP*.71,Vector3(1.19,.117,.872),"19bea7")
 	m.block(p+Vector3.UP*.778,Vector3(.26,.024,.26),BRASS,Vector3(0,.785,0))
 
+	# Recessed lid, brass corner shoes and a cream acorn stamp on both faces.
+	for sign_z in [-1,1]:
+		for sign_x in [-1,1]:
+			var corner=p+Vector3(.538*sign_x,.12,.41*sign_z)
+			m.block(corner,Vector3(.092,.2,.085),"ca8134")
+			m.block(p+Vector3(.39*sign_x,.44,.467*sign_z),Vector3(.15,.16,.04),"593a33")
+			m.block(p+Vector3(.39*sign_x,.44,.494*sign_z),Vector3(.092,.07,.02),BRASS)
+		var seal=p+Vector3(0,.39,.475*sign_z)
+		m.oval(seal,Vector3(.102,.119,.025),"fff0b0",7,4)
+		m.block(seal+Vector3(0,.066,.017*sign_z),Vector3(.24,.062,.042),"713828")
+	for i in [-1,1]:
+		m.block(p+Vector3(.233*i,.777,0),Vector3(.021,.012,.78),"117779")
+
 static func beacon():
 	var m=Carve.new()
 	for i in 36:
 		var d=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/36)
 		m.beam(d*3.94-Vector3.UP*.53,d*3.94+Vector3.UP*(.24 if i%3 else .58),.082,.055,"ffc34a",6)
+	# Broken landing circle, inward arrows and a striped radio mast.
+	for i in 24:
+		var a=TAU*i/24
+		var d=Vector3.RIGHT.rotated(Vector3.UP,a)
+		var e=d.rotated(Vector3.UP,TAU/28)
+		m.quad(d*3.71+Vector3.UP*.09,d*3.9+Vector3.UP*.09,e*3.9+Vector3.UP*.09,e*3.71+Vector3.UP*.09,"75ffd6")
+		if i%3==0:
+			var side=d.cross(Vector3.UP)*.29
+			var p=d*3.94+Vector3.UP*.68
+			m.tri(p+side,p-side,p-Vector3.UP*.38,"fff4bb")
 	m.beam(Vector3.ZERO,Vector3.UP*3.2,.126,.081,"6a4730")
 	m.block(Vector3.UP*1.1,Vector3(.65,.74,.56),PINE)
 	m.block(Vector3.UP*1.25,Vector3(.68,.26,.58),"69fbd6")
 	m.beam(Vector3.UP*3.2,Vector3(.63,3.48,0),.12,.36,BRASS)
+	for i in 3:
+		var band=Vector3.UP*(1.63+i*.21)
+		m.beam(band,band+Vector3.UP*.095,.117,.116,"fff1ad")
+	m.oval(Vector3.UP*3.33,Vector3(.18,.21,.18),"66ffcb",9,5)
 	for j in 4:
 		m.block(Vector3(.491,2.36+j*.18,0),Vector3(1-j*.064,.2,.05),"27b093" if j!=2 else "fff4cc")
 	return m

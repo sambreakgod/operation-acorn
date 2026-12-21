@@ -21,6 +21,7 @@ const TABLES={
 }
 var trees=[]
 const Flora=preload("res://scripts/art/undergrowth.gd")
+var skyline
 var daylight
 var pond_fx=preload("res://scripts/world/pond.gd").new()
 var caches=[]
@@ -57,6 +58,7 @@ func prepare_camera_cover():
 			node.material_override=cover
 	# Keep actual terrain opaque below the camera, including on steep slopes.
 	terra.material_override=weather.duplicate()
+	terra.material_override.set_shader_parameter("terrain",true)
 
 func camera_clearance(depth,feet):
 	for mat in sight_materials:
@@ -94,18 +96,25 @@ func landscape():
 	var m=Carve.new()
 	var paths=[]
 	for point in PLACES.values()+EXITS+SPAWNS: paths.append(point)
+	# Interpolate a continuous trail mask across shared corners. Keep the
+	# original triangle order and RNG stream for collisions and world layout.
+	var mask={}
+	for x in range(-110,111,2):
+		for z in range(-110,111,2):
+			var p=Vector2(x,z)
+			var dist=INF
+			for end in paths:
+				dist=minf(dist,p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2.ZERO,end)))
+			mask[p]=1.-smoothstep(.65,4.45,dist-.54*sin(z*.3)-.36*sin(x*.71))
 	for x in range(-110,110,2):
 		for z in range(-110,110,2):
 			var p=Vector2(x,z)
-			var trail=false
-			for end in paths:
-				if p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2.ZERO,end))<2.5+sin(z*.3):
-					trail=true
-					break
-			var tint=Color("db8c47") if trail else Color("68bd4d").lerp(Color("c4cd3c"),.5+.43*sin(x*.16+cos(z*.31)*3))
+			var tint=Color("45994a").lerp(Color("c6ce49"),.5+.43*sin(x*.16+cos(z*.31)*3))
 			if height(x,z)<-2.7: tint=Color("894352")
-			tint=tint.darkened((rng.randf() if x>=-90 and x<90 and z>=-90 and z<90 else .45)*.14)
+			tint=tint.darkened((rng.randf() if x>=-90 and x<90 and z>=-90 and z<90 else .45)*.075)
 			m.quad(at(p),at(p+Vector2(2,0)),at(p+Vector2(2,2)),at(p+Vector2(0,2)),tint)
+			for i in range(m.v.size()-6,m.v.size()):
+				m.uv.append(Vector2(mask[flat(m.v[i])],0))
 	terra=m.attach(self)
 	terra.material_override=weather
 	terra.create_trimesh_collision()
@@ -240,6 +249,8 @@ func scatter():
 			solid(tip+Vector3.UP*h*.06,Vector2(.48*h,.48*h))
 
 func detail(high):
+	if skyline:
+		for patch in skyline.litter: patch.visibility_range_end=34 if high else 16
 	for pair in tree_lods:
 		pair[0].visibility_range_end=38 if high else 23
 		pair[1].visibility_range_begin=pair[0].visibility_range_end
@@ -567,6 +578,8 @@ func setup(hub,upgraded=false):
 	preload("res://scripts/world/canopy_run.gd").build(self)
 	scatter()
 	Flora.scatter(self)
+	skyline=preload("res://scripts/art/ridgeline.gd").new()
+	skyline.build(self)
 	preload("res://scripts/world/hamlets.gd").build(self)
 	preload("res://scripts/world/high_paths.gd").build(self)
 	preload("res://scripts/world/high_paths.gd").south_gap(self)

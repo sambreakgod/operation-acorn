@@ -17,7 +17,13 @@ func _draw():
 	var w=size.x
 	var h=size.y
 	var sun=Vector2(w*.72,h*.4)
-	draw_rect(Rect2(Vector2.ZERO,size),Color("51d5fc"))
+	# Painted bands, distant alpine peaks and backlit evergreens.
+	for i in 80:
+		var t=i/79.
+		var tone=Color("2185c5").lerp(Color("75dfea"),smoothstep(0,.45,t))
+		tone=tone.lerp(Color("ffe6aa"),smoothstep(.3,.66,t))
+		draw_rect(Rect2(0,h*i/80.,w,h/80.+1),tone)
+	blob(sun,h*.18,"fff5ba")
 	for i in 18:
 		var d=Vector2.RIGHT.rotated(i*TAU/18)
 		draw_colored_polygon([sun,sun+d*w*2,sun+d.rotated(.16)*w*2],Color("fffdd82a"))
@@ -27,10 +33,25 @@ func _draw():
 		for j in 5:
 			blob(p+Vector2(29*j,-8-16*sin(j*.8)),22+11*sin(j*.8),"fffde5")
 		draw_line(p+Vector2(-7,11),p+Vector2(126,11),Color("fffde5"),8)
+	for i in 11:
+		var peak=Vector2(w*i/10,h*(.39+.087*sin(i*7.62)))
+		var left=peak+Vector2(-w*.2,h*.36)
+		var right=peak+Vector2(w*.21,h*.36)
+		var spur=peak+Vector2(w*.06,h*.36)
+		draw_colored_polygon([left,peak,spur],Color("508ca7"))
+		draw_colored_polygon([spur,peak,right],Color("88bcc6"))
+		draw_colored_polygon([peak.lerp(left,.25),peak,peak.lerp(right,.21),peak.lerp(spur,.16),peak.lerp(left.lerp(spur,.62),.29)],Color("fdf7d8"))
+	for i in 68:
+		var base=Vector2(w*i/67,h*.68)
+		var tall=h*(.12+.09*cos(i*1.86))
+		for j in 3:
+			var p=base-Vector2.DOWN*tall*j*.26
+			var side=Vector2.RIGHT*tall*(.32-.06*j)
+			draw_colored_polygon([p-side,p+side,p-Vector2.DOWN*tall*.64],Color("287e85"))
 	# Distant treetops and the crooked branches of the foreground oaks.
 	for layer in 3:
-		var c=["92e4cb","42bcab","138994"][layer]
-		var y=h*(.55+.14*layer)
+		var c=["4fa9a0","268f89","156376"][layer]
+		var y=h*(.69+.09*layer)
 		draw_rect(Rect2(0,y,w,h-y),Color(c))
 		for i in range(-1,int(w/95)+3):
 			crown(Vector2(95*i,y+32*sin(i*8.2+layer)),82,c)
@@ -60,6 +81,10 @@ func _draw():
 			for j in 3:
 				var d=Vector2.RIGHT.rotated(i+j*2)
 				blob(p+d*53,5+j,"fff7ac" if layer!=2 else "65cc5a")
+	for i in 8:
+		var pos=Vector2(w*(.46+.027*i),h*(.15+.021*abs(4-i)+.027*sin(i*2)))
+		var span=6+i%3*2
+		draw_polyline([pos+Vector2(-span,-4),pos,pos+Vector2(span,-5)],Color("245173"),2.4,true)
 	for i in 24:
 		var p=Vector2(fposmod(i*379,w),fposmod(i*121,h))
 		var d=Vector2.RIGHT.rotated(i*7.45)
