@@ -1,6 +1,11 @@
 class_name Oakwood
 extends Node3D
 
+const LIMIT=128
+const EDGE=140
+const Trail=preload("res://scripts/world/outer_trail.gd")
+var trail=Trail.new()
+
 const DENS={"Honeybell":Vector2(-44,42),"Clover End":Vector2(46,44)}
 const PLACES={
 	"The Great Oak":Vector2.ZERO, "Ant Colony":Vector2(-38,-30),
@@ -68,6 +73,11 @@ static func height(x,z):
 	var base=1.31*sin(.085*x)*cos(.092*z)+.87*sin(z*.142+x*.05)+.42*cos(x*.22-z*.121)
 	var rim=smoothstep(70,94,max(abs(x),abs(z)))
 	base+=rim*(3.8+1.6*sin(.14*x+.12*z))
+	var edge=maxf(absf(x),absf(z))
+	if edge>=96:
+		# Level the circuit between the old ridge and the outer bank.
+		var grade=smoothstep(96,105,edge)
+		return lerpf(base,4.3,grade)+smoothstep(119,135,edge)*4
 	if x>75 and x<95 and absf(z)<26:
 		var tunnel=(1-smoothstep(3,7,absf(x-82)))*(1-smoothstep(12,26,absf(z)))
 		var vault=(1-smoothstep(2,6,absf(z)))*(1-smoothstep(2,6,absf(x-88)))
@@ -99,15 +109,15 @@ func landscape():
 	# Interpolate a continuous trail mask across shared corners. Keep the
 	# original triangle order and RNG stream for collisions and world layout.
 	var mask={}
-	for x in range(-110,111,2):
-		for z in range(-110,111,2):
+	for x in range(-EDGE,EDGE+1,2):
+		for z in range(-EDGE,EDGE+1,2):
 			var p=Vector2(x,z)
-			var dist=INF
+			var dist=Trail.trail(p)
 			for end in paths:
 				dist=minf(dist,p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2.ZERO,end)))
 			mask[p]=1.-smoothstep(.65,4.45,dist-.54*sin(z*.3)-.36*sin(x*.71))
-	for x in range(-110,110,2):
-		for z in range(-110,110,2):
+	for x in range(-EDGE,EDGE,2):
+		for z in range(-EDGE,EDGE,2):
 			var p=Vector2(x,z)
 			var tint=Color("45994a").lerp(Color("c6ce49"),.5+.43*sin(x*.16+cos(z*.31)*3))
 			if height(x,z)<-2.7: tint=Color("894352")
@@ -119,8 +129,8 @@ func landscape():
 	terra.material_override=weather
 	terra.create_trimesh_collision()
 	for i in [-1,1]:
-		solid(Vector3(i*99,6,0),Vector3(1,120,200),false)
-		solid(Vector3(0,6,i*99),Vector3(200,120,1),false)
+		solid(Vector3(i*(LIMIT+1),6,0),Vector3(1,120,2*EDGE),false)
+		solid(Vector3(0,6,i*(LIMIT+1)),Vector3(2*EDGE,120,1),false)
 
 func solid(pos,size,climbable=true):
 	var body=StaticBody3D.new()
@@ -204,30 +214,39 @@ func scatter():
 			put(rocks[i%3],at(p),Vector3.ONE*2,61)
 			solid(at(p),Vector2(2,3))
 			obstacles.append([p,2])
-	for i in range(-104,105,8):
-		for p in [Vector2(i,-104),Vector2(i,104),Vector2(-104,i),Vector2(104,i)]:
+	var tree_state=rng.state
+	for i in range(-136,137,8):
+		for p in [Vector2(i,-136),Vector2(i,136),Vector2(-136,i),Vector2(136,i)]:
 			put(far_meshes[abs(i)%3],at(p),Vector3(3.8,1.65,3.8),109)
+	# Preserve the original scatter sequence in the inner 200 metres.
+	rng.state=tree_state
+	for i in 108: rng.randf()
 	var shapes=[]
 	var caps=[]
 	for kind in 4: shapes.append(Woodland.cluster(kind,caps))
-	for x in range(-100,100,20):
-		for z in range(-100,100,20):
+	var border=RandomNumberGenerator.new()
+	border.seed=813
+	for x in range(-EDGE,EDGE,20):
+		for z in range(-EDGE,EDGE,20):
+			var outer=x< -100 or x>=100 or z< -100 or z>=100
+			var stream=border if outer else rng
 			for kind in 4:
 				var multi=MultiMesh.new()
 				multi.transform_format=MultiMesh.TRANSFORM_3D
 				multi.mesh=shapes[kind]
-				multi.instance_count=[4,5,84,48][kind]
+				multi.instance_count=[3,4,41,23][kind] if outer else [4,5,84,48][kind]
 				for j in multi.instance_count:
-					var p=Vector2(x+rng.randf()*20,z+rng.randf()*20)
-					var scale3=rng.randf_range(.54,1.55)
+					var p=Vector2(x+stream.randf()*20,z+stream.randf()*20)
+					var scale3=stream.randf_range(.54,1.55)
 					var seat=at(p)+Vector3.UP*.046
+					if maxf(absf(p.x),absf(p.y))>96 and Trail.trail(p)<2: seat.y-=3
 					if p.distance_squared_to(PLACES["The Pond"])<102: seat.y-=3
 					if p.x>78 and p.x<92 and absf(p.y)<20: seat.y-=5
 					for den in DENS.values():
 						var delta=p-den
 						if absf(delta.x)<4 and delta.y> -5 and delta.y<15:
 							seat.y-=5.0
-					multi.set_instance_transform(j,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale3),seat))
+					multi.set_instance_transform(j,Transform3D(Basis(Vector3.UP,stream.randf()*TAU).scaled(Vector3.ONE*scale3),seat))
 				var clump=MultiMeshInstance3D.new()
 				clump.multimesh=multi
 				clump.material_override=leaves
@@ -595,7 +614,10 @@ func setup(hub,upgraded=false):
 	for p in [Vector2(-22,3),Vector2(26,43),Vector2(-59,-56),Vector2(15,-31),Vector2(-31,61)]:
 		cache(at(p),loot("Scrap Heap"),"Hidden stash")
 
+	trail.build(self)
+
 func cycle(t,p):
+	if trail.sails: trail.sails.rotation.z=t*.51
 	var dusk=smoothstep(1440,1530,t)
 	var night=smoothstep(1510,1620,t)
 	light.rotation_degrees=Vector3(-47+24*t/1800,-38+t*.056,0)

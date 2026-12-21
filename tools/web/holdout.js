@@ -27,7 +27,7 @@ function spawn(s,kind){
     hp:[48,72,120,215*s.players.length][kind],delay:0,yaw:0});
 }
 function move(s,p,dx,dz){
-  const max=s.duration?88:16;
+  const max=s.field?root.OakBots.limit:s.duration?88:16;
   const clear=(x,z)=>s.field&&Rivals.layer(p)?Field.deck(Rivals.layer(p),x,z,s.broken):!s.walls?.some(([a,b,w,h])=>h?Math.abs(a-x)<w&&Math.abs(b-z)<h:(a-x)**2+(b-z)**2<w*w);
   const x=limit(p.x+dx,max),z=limit(p.z+dz,max);
   if(clear(x,p.z))p.x=x;

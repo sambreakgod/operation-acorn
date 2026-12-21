@@ -2,6 +2,12 @@
 
 Use the web build for Last Team Standing and Online squad. Both use the Oakwood player, camera, saved touch layout, weapons and movement controls. The Easy solo tutorial and Story Mode keep their original encounters.
 
+## Outer Trail
+
+The forest floor is now 256 metres across. Open the map with M or the minimap and follow the gold loop. Clockwise from north, the eight supply stops are Cider Mill, Crystal Cut, Beacon Bluff, Honey Hill, Pumpkin Fair, Spore Steps, Fort Bramble and Pine Camp. Each has a loot chest, cover and a gold launch pad just inside the trail. Stand on a pad and jump to launch towards the centre. The launch is a shortcut, so you still need to reach the safe area or an open exit.
+
+Last Team Standing uses a longer eagle flight path and wider early circles. In Standard extraction two rival patrols rotate around the loop between raids. The treetop and underground routes stay in the original central woodland.
+
 ## Last Team Standing
 
 Choose the left panel after the splash. Select 5-minute Blitz, 10 minutes or 30 minutes. Pick Oakwood, Amber Ridge or Frost Hollow. The latter two use the Oakwood layout with new traversal obstacles, springs and shifted supply locations. In a shared game the host chooses the setting.

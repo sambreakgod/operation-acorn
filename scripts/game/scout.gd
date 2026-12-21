@@ -567,7 +567,9 @@ func move_scout(dt,c):
 					velocity.x=planar.x
 					velocity.z=planar.z
 					kick_time=.24
-			if launch==0: parkour.leap(self,dir)
+			if launch==0:
+				parkour.leap(self,dir)
+				raid.forest.trail.launch(self)
 			stamina-=9
 			raid.sound.play("step")
 		elif c.jump_held and not tired and stamina>0 and "Web" not in effects and not is_on_floor() and vault<=0 and dodge<=0 and parkour.landing==null and raid.course.progress<0:

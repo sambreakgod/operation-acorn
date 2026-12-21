@@ -3,15 +3,16 @@
 "use strict";
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const brains=new WeakMap();
-const W=179,offset=89,dirs=[-1,1,-W,W];
-const index=(x,z)=>Math.round(x)+offset+(Math.round(z)+offset)*W;
+const limit=128,offset=limit+1,W=2*offset+1,dirs=[-1,1,-W,W];
+const cellCoord=v=>Math.max(-limit,Math.min(limit,Math.round(v)))+offset;
+const index=(x,z)=>cellCoord(x)+cellCoord(z)*W;
 const point=i=>({x:i%W-offset,z:Math.floor(i/W)-offset});
 function navigation(walls,layer=0,broken=[]){
   // Rasterise once, with a small margin for turns around trunks and corners.
   const solid=new Uint8Array(W*W);
   for(const [x,z,w,h] of walls||[]){
-    for(let a=Math.max(-88,Math.floor(x-w-1));a<=Math.min(88,x+w+1);a++){
-      for(let b=Math.max(-88,Math.floor(z-(h||w)-1));b<=Math.min(88,z+(h||w)+1);b++){
+    for(let a=Math.max(-limit,Math.floor(x-w-1));a<=Math.min(limit,x+w+1);a++){
+      for(let b=Math.max(-limit,Math.floor(z-(h||w)-1));b<=Math.min(limit,z+(h||w)+1);b++){
         if(h?Math.abs(a-x)<=w+.34&&Math.abs(b-z)<=h+.34:(a-x)**2+(b-z)**2<(w+.34)**2)solid[index(a,b)]=1;
       }
     }
@@ -161,7 +162,7 @@ function accept(s,id,m){
   if(!p)return;
   if(m[0]==="pose"&&m.length===8){
     const [,x,y,z,yaw,run,change,dodge]=m;
-    if(![x,y,z,yaw,change].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>88.01||
+    if(![x,y,z,yaw,change].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>limit+.01||
        Math.abs(y)>150||Math.abs(yaw)>3.15||typeof run!=="boolean"||typeof dodge!=="boolean")return;
     Object.assign(p,{x,y,z,yaw,run});
     p.evading=dodge;
@@ -187,5 +188,5 @@ function valid(s){
   return s.players.filter(p=>p.bot).length===12&&s.players.some(p=>p.id===0)&&
     s.players.every(p=>(p.y===undefined||Number.isFinite(p.y)&&Math.abs(p.y)<=150)&&p.bot===(p.id>=2)&&p.team===Math.floor(p.id/2));
 }
-root.OakBots={accept,create,command,resolve,valid};
+root.OakBots={limit,accept,create,command,resolve,valid};
 })(globalThis);

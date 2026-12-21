@@ -115,7 +115,7 @@ async function run(){
     await host.click("#botSolo");
     await host.waitForFunction(()=>{
       const s=JSON.parse(OakSquad.read());
-      return s.bots&&s.phase==="standing"&&s.left===13&&s.zone.r===132&&s.step>4&&s.players.length===13&&s.players.filter(p=>p.bot).length===12;
+      return s.bots&&s.phase==="standing"&&s.left===13&&s.zone.r===182&&s.step>4&&s.players.length===13&&s.players.filter(p=>p.bot).length===12;
     });
     await host.evaluate(()=>{OakSquad.leave();OakSquad.patrol()});
     await host.selectOption("#patrolTime","1800");

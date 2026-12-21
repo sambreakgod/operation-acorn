@@ -50,7 +50,11 @@ func start(r,layer):
 		r.forest.cache(at,items,["Nest","Lost backpack","Picnic basket","Hollow log"].pick_random(),true)
 		r.forest.caches.back().search=true
 		world.label(r.forest.caches.back().object,r.forest.caches.back().place,Color("ffda86"),1.9)
-	for pt in [Vector2(4,-68),Vector2(69,-53),Vector2(-72,26),Vector2(45,40),Vector2(-38,12)]:
+	# Two patrols rotate between opposite Outer Trail sites across raids.
+	var outer=Oakwood.Trail.SITES.values()
+	var watch=outer[town.raids%4]
+	var flank=Vector2(10,0) if watch.x==0 else Vector2(0,10)
+	for pt in [watch+flank,Vector2(69,-53),Vector2(-72,26),Vector2(45,40),-watch-flank]:
 		r.spawn("Rival",Oakwood.at(pt)+Vector3.UP)
 	for i in r.rivals.size():
 		var u=r.rivals[i]

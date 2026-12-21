@@ -664,7 +664,7 @@ func _draw():
 		if state.step<notice_until: status=notice
 		label_at(Vector2(x,124),status,GOLD,19)
 	var map_pos=Vector2(size.x-108,186)
-	var zoom=.81 if forest else 3.3
+	var zoom=71.0/Oakwood.LIMIT if forest else 3.3
 	draw_circle(map_pos,78,INK)
 	if forest:
 		draw_rect(Rect2(map_pos-Vector2(73,73),Vector2(146,146)),INK)

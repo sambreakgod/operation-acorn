@@ -10,7 +10,10 @@ const calls=["Kestrel","Osprey","Merlin","Burrow","Pigeon","Last flight"];
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const random=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
-const ground=(s,p)=>s.height?.[Math.round(clamp(p.z,-88,88))+88]?.[Math.round(clamp(p.x,-88,88))+88]??0;
+const limit=root.OakBots.limit;
+const cell=n=>Math.round(clamp(n,-limit,limit))+limit;
+const ground=(s,p)=>s.height?.[cell(p.z)]?.[cell(p.x)]??0;
+const trail=[[0,-112],[112,-112],[112,0],[112,112],[0,112],[-112,112],[-112,0],[-112,-112]];
 const off=p=>p.out||p.boarded;
 const live=p=>p.hp>0&&!off(p);
 function feed(s,text){
@@ -26,7 +29,7 @@ function create(ids,duration,mode,roster,map=0){
  const angle=Math.random()*Math.PI*2;
  Object.assign(s,{field:true,bots:true,mode,raid,phase:"standing",feed:[],draw:false,
   broken:[],cones:[],flight:{x:Math.sin(angle),z:Math.cos(angle)},pings:[],rounds:[],events:[],flights:[],exit:-1,
-  map,zone:{x:0,z:0,r:132},stage:0});
+  map,zone:{x:0,z:0,r:182},stage:0});
  const roles={};
  for(const [i,id] of [...ids,...npc].entries()){
    const bot=npc.includes(id);
@@ -40,9 +43,10 @@ function create(ids,duration,mode,roster,map=0){
  for(const [i,p] of s.players.entries()){
    const bot=npc.includes(p.id),j=npc.indexOf(p.id);
    const a=start+p.team*2.4;
+   const radius=raid&&bot&&j%4<2?108:66;
    const personal=bot?j:0;
    Object.assign(p,{bot,name:bot?names[j]:"Scout "+(p.id+1),style:personal%8,
-    x:Math.cos(a)*66+i%2*2,z:Math.sin(a)*66,damage:0,assists:0,revives:0,kills:0,
+    x:Math.cos(a)*radius+i%2*2,z:Math.sin(a)*radius,damage:0,assists:0,revives:0,kills:0,
     airborne:!raid,drop:40+Math.round((solo?j:Math.floor(j/2))*210/(solo?12:6)),
     glide:0,headshots:0,walk:0,climbs:0,place:0,landed:raid});
    if(!raid){p.gun="Pistol";p.armour=0;p.kit=bot?["Pistol"]:[];p.ammo=10;p.mag=10}
@@ -52,23 +56,24 @@ function create(ids,duration,mode,roster,map=0){
  const shift=[[0,0],[9,-8],[-8,8]][s.map];
  for(const b of s.boxes){b.x+=shift[0];b.z+=shift[1]}
  for(const y of [-20,54])for(const x of [-56,0,56])for(const z of [-56,18,57])s.boxes.push({x,y,z});
+ for(const [x,z] of trail)s.boxes.push({x,z});
  for(let i=0;i<22;i++)s.boxes.push({x:Math.round(Math.random()*146-73),z:Math.round(Math.random()*146-73)});
  for(const b of s.boxes)Object.assign(b,{taken:false,item:random(raid?[0,1,2,3,4,5,6,7,8,9,10,11,13,14,16,18,21]:[1,4,7,7,8,9,11,13,13,14,16,17,18,19,21])});
  const pool=events.slice();
  for(const when of [.17,.42,.67]){
-  const a=Math.random()*6.28,r=(1-when)*55;
+  const a=Math.random()*6.28,r=(1-when)*88;
   s.events.push({name:pool.splice(Math.floor(Math.random()*pool.length),1)[0],at:Math.round(duration*when),x:r*Math.sin(a),z:r*Math.cos(a)});
  }
  let prev=s.zone;
- for(const [i,r] of [94,68,43,23,10,0].entries()){
+ for(const [i,r] of [126,84,50,26,11,0].entries()){
   const a=Math.random()*6.28,d=(prev.r-r)*(.4+Math.random()*.48);
-  const n={x:clamp(prev.x+Math.sin(a)*d,-61,61),z:clamp(prev.z+Math.cos(a)*d,-61,61),r,
+  const n={x:clamp(prev.x+Math.sin(a)*d,-90,90),z:clamp(prev.z+Math.cos(a)*d,-90,90),r,
    start:[90,195,315,425,492,550][i]*duration/600,end:[180,300,420,480,540,600][i]*duration/600};
   s.rounds.push(n);prev=n;
  }
  if(raid){
   s.flights=[[17,59,30,.65],[-62,0,30,.82],[54,-50,30,1],[0,57,5,1],[42,-22,15,.9],[0,18,45,1]].map(([x,z,wait,end],i)=>({x,z,y:i===3?-20:0,wait,close:duration*end,open:i===5?duration-90:0,name:calls[i],due:0}));
-  s.zone.r=150;
+  s.zone.r=182;
   for(const [k,x,z] of [[0,4,49],[1,-22,48],[2,-37,17],[1,37,-25],[0,2,-47]])spawnBug(s,k,x,z);
  }
  return s;
@@ -79,15 +84,15 @@ function terrain(s,data){
 }
 function flight(s,p){
  if(p.airborne){
-  const t=clamp(s.elapsed/16,0,1)*152-76;
+  const t=clamp(s.elapsed/16,0,1)*228-114;
   p.x=t*s.flight.x;p.z=t*s.flight.z;p.y=34;
   if(s.step>= (p.bot?p.drop:320)){p.airborne=false;p.glide=1}
   return true;
  }
  if(p.bot&&p.glide){
   const dir=p.id%2?1:-1;
-  p.x=clamp(p.x+dir*s.flight.z*.27,-84,84);
-  p.z=clamp(p.z-dir*s.flight.x*.27,-84,84);
+  p.x=clamp(p.x+dir*s.flight.z*.27,-124,124);
+  p.z=clamp(p.z-dir*s.flight.x*.27,-124,124);
   p.y-=.21;
   if(p.y<=ground(s,p)){p.y=ground(s,p);p.glide=0;p.landed=true}
   return true;
@@ -97,7 +102,7 @@ function flight(s,p){
 function zone(s){
  const n=s.rounds.findIndex(r=>s.elapsed<r.end);
  s.stage=n<0?5:n;
- const a=s.stage?s.rounds[s.stage-1]:{x:0,z:0,r:132},b=s.rounds[s.stage];
+ const a=s.stage?s.rounds[s.stage-1]:{x:0,z:0,r:182},b=s.rounds[s.stage];
  const t=clamp((s.elapsed-b.start)/(b.end-b.start),0,1);
  for(const k of ["x","z","r"])s.zone[k]=a[k]+(b[k]-a[k])*t;
  if(s.step%20===0)for(const p of s.players)if(live(p)&&(!s.timer||flat(s.zone,p)>s.zone.r)){
@@ -185,7 +190,7 @@ function accept(s,id,m){
  if(!p.hp){
   if(op==="crawl"&&Number.isFinite(n)&&Number.isFinite(k)){
    const q={x:p.x+clamp(n,-1,1)*.05,z:p.z+clamp(k,-1,1)*.05,y:p.y};
-   if(R.clear(s,p,q)&&Math.max(Math.abs(q.x),Math.abs(q.z))<88)Object.assign(p,q);
+   if(R.clear(s,p,q)&&Math.max(Math.abs(q.x),Math.abs(q.z))<limit)Object.assign(p,q);
   }
   return;
  }
@@ -222,7 +227,7 @@ function accept(s,id,m){
  if(op==="call"&&s.raid)return call(s,p,n);
  if(op==="pose"){
   const [,x,y,z,yaw,run,change,dodge]=m;
-  if(![x,y,z,yaw,change].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>88.01||Math.abs(y)>120||Math.abs(yaw)>3.15||typeof run!=="boolean"||typeof dodge!=="boolean")return;
+  if(![x,y,z,yaw,change].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>limit+.01||Math.abs(y)>120||Math.abs(yaw)>3.15||typeof run!=="boolean"||typeof dodge!=="boolean")return;
   p.walk+=Math.min(1,flat(p,{x,z}));
   if(y>p.y+.02&&y<p.y+.25&&!p.climbing){p.climbs++;p.climbing=true}
   if(y<=p.y)p.climbing=false;
@@ -412,7 +417,7 @@ function valid(s,unit){
   !list(s.bugs,s.raid?10:0)||!s.bugs.every(b=>unit(b)&&point(b)&&Number.isInteger(b.id)&&b.id>0&&
    [0,1,2,3].includes(b.kind)&&Number.isFinite(b.y)&&Number.isFinite(b.delay)&&Number.isFinite(b.max))||
   !list(s.rounds,6)||s.rounds.length!==6||!s.rounds.every(b=>point(b)&&Number.isFinite(b.r)&&Number.isFinite(b.start)&&Number.isFinite(b.end))||
-  !list(s.boxes,64)||!s.boxes.every(b=>point(b)&&Number.isInteger(b.item)&&loot[b.item])||
+  !list(s.boxes,72)||!s.boxes.every(b=>point(b)&&Number.isInteger(b.item)&&loot[b.item])||
   !list(s.events,3)||!s.events.every(e=>point(e)&&events.includes(e.name)&&Number.isFinite(e.at))||
   !list(s.pings,14)||!s.pings.every(p=>point(p)&&Number.isInteger(p.kind)&&p.kind>=0&&p.kind<=9)||
   !list(s.feed,3)||!s.feed.every(f=>typeof f.text==="string"&&f.text.length<100)||

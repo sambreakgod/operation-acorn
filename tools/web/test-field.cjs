@@ -100,3 +100,24 @@ fallen.x=attacker.x+2;
 Field.accept(closeFight,attacker.id,["hit",fallen.id,12,false]);
 assert(fallen.out);
 console.log("PASS only a close hit finishes a downed rival");
+
+for(const mode of ["solo","duo","coop","raid"]){
+ const world=create(mode),scout=world.players[0];
+ const height=Array.from({length:257},(_,z)=>Array.from({length:257},(_,x)=>Math.max(Math.abs(x-128),Math.abs(z-128))>100?4.3:0));
+ Field.terrain(world,{height,pads:[]});
+ const outer=world.boxes.filter(b=>Math.max(Math.abs(b.x),Math.abs(b.z))===112);
+ assert.equal(outer.length,8);
+ if(scout.airborne)Field.accept(world,0,["drop"]);
+ for(const box of outer){
+  assert.equal(box.y,4.3);
+  Field.accept(world,0,["pose",box.x,4.3,box.z,.1,true,0,false]);
+  assert.equal(scout.x,box.x);
+  assert.equal(scout.z,box.z);
+  Rivals.collect(world,scout);
+  assert(box.taken);
+ }
+ Field.accept(world,0,["pose",129,4.3,0,0,true,0,false]);
+ assert.equal(scout.x,-112);
+ assert(Holdout.valid(JSON.parse(Holdout.frame(world))));
+}
+console.log("PASS all outer caches and movement limits for solo, duo, coop and raid");

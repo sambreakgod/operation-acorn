@@ -573,7 +573,7 @@ func milestones(before):
 		reinforce("",2,PATROL_LIMIT)
 
 func reinforce(kind,count,limit):
-	var sites=Oakwood.PLACES.values()
+	var sites=Oakwood.PLACES.values()+Oakwood.Trail.SITES.values()
 	sites.shuffle()
 	for p in sites:
 		if count<=0 or enemies.size()>=mini(limit,ambient_limit()): break
@@ -671,7 +671,7 @@ func tick(dt,c):
 	wildlife.tick(self,dt)
 	if levels.update(self,dt): return
 	location="Oakwood"
-	if player.position.x>63 and absf(player.position.z)<25:
+	if 63<player.position.x and player.position.x<96 and absf(player.position.z)<25:
 		location="Glow vault" if player.position.y< -2.5 else "Lantern Row"
 		if location not in explored:
 			explored.append(location)
@@ -686,6 +686,15 @@ func tick(dt,c):
 				profile.progress("explored",12)
 				message(village+" discovered   •   Look north for the cellar")
 			break
+	if levels.layer(player.position)==0:
+		for site in Oakwood.Trail.SITES:
+			if Oakwood.flat(player.position).distance_to(Oakwood.Trail.SITES[site])>=14: continue
+			location=site
+			if site not in explored:
+				explored.append(site)
+				profile.progress("explored",12)
+				message(site+" discovered   •   Jump on gold pads to return")
+			return
 	for name_ in Oakwood.PLACES:
 		if Oakwood.flat(player.position).distance_to(Oakwood.PLACES[name_])<13:
 			location=name_

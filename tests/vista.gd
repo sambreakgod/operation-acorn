@@ -191,6 +191,9 @@ func run():
 		w.detail(high)
 		assert(sky.litter[0].visibility_range_end==(34 if high else 16))
 	await capture("trail")
+	game.menus.change("Map")
+	await capture("atlas")
+	game.menus.change("")
 	var p=r.player
 	p.loaded[p.weapon]=1
 	p.reload()
@@ -206,6 +209,10 @@ func run():
 	lens.current=true
 	lens.far=650
 	lens.fov=58
+	lens.global_position=Vector3(12,11,-92)
+	lens.look_at(Vector3(0,9,-115))
+	w.cycle(240,lens.global_position)
+	await capture("mill")
 	lens.global_position=Vector3(32,70,46)
 	lens.look_at(Vector3(-20,33,-90))
 	w.cycle(1490,lens.global_position)

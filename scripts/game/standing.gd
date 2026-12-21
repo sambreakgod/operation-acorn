@@ -116,8 +116,8 @@ func send_pose():
 	if field and last_armour!=player.armor:
 		squad.bridge.command("armour",roundi(player.armor))
 		last_armour=player.armor
-	player.position.x=clampf(p.x,-88,88)
-	player.position.z=clampf(p.z,-88,88)
+	player.position.x=clampf(p.x,-Oakwood.LIMIT,Oakwood.LIMIT)
+	player.position.z=clampf(p.z,-Oakwood.LIMIT,Oakwood.LIMIT)
 	if squad.bridge:
 		squad.bridge.scout(player.position.x,p.y,player.position.z,wrapf(player.yaw,-PI,PI),player.velocity.length()>.1,(player.hp-previous_hp)*100.0/player.traits[4],player.dodge>0)
 	previous_hp=player.hp
@@ -242,9 +242,9 @@ func interpolate(dt):
 
 func terrain():
 	var heights=[]
-	for z in range(-88,89):
+	for z in range(-Oakwood.LIMIT,Oakwood.LIMIT+1):
 		var row=[]
-		for x in range(-88,89): row.append(snappedf(Oakwood.height(x,z),.01))
+		for x in range(-Oakwood.LIMIT,Oakwood.LIMIT+1): row.append(snappedf(Oakwood.height(x,z),.01))
 		heights.append(row)
 	var pads=[]
 	for gate in levels.pads:
@@ -333,7 +333,14 @@ func tick(dt,c):
 			player.stamina=player.traits[3]
 	if field and squad.my_unit.get("snared",0)>squad.state.step: c.move=Vector2.ZERO
 	super.tick(dt,c)
-	if field: world.bounce(self)
+	if field:
+		world.bounce(self)
+		location=world.MAPS[int(squad.state.map)]
+		if levels.layer(player.position)==0:
+			for title in Oakwood.Trail.SITES:
+				if Oakwood.flat(player.position).distance_to(Oakwood.Trail.SITES[title])<14:
+					location=title
+					break
 
 func contextual():
 	super.contextual()

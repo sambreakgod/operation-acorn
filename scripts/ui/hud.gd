@@ -464,10 +464,11 @@ func atlas(center,k):
 func draw_map():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("0b2920fa"))
 	var center=size*.5
-	var scale_map=(size.y-116)/200
+	var extent=100 if chart else Oakwood.LIMIT
+	var scale_map=minf(size.y-116,size.x-600)/(2.0*extent)
 	for i in range(-5,6):
-		var a=i*20*scale_map
-		var b=100*scale_map
+		var a=i*.2*extent*scale_map
+		var b=extent*scale_map
 		draw_line(center+Vector2(a,-b),center+Vector2(a,b),Color("a9e6fb37"))
 		draw_line(center+Vector2(-b,a),center+Vector2(b,a),Color("a9e6fb37"))
 	atlas(center,scale_map)
@@ -480,6 +481,16 @@ func draw_map():
 	if chart:
 		Encounters.map(self,center,scale_map)
 		return
+	var span=112*scale_map
+	draw_rect(Rect2(center-Vector2.ONE*span,Vector2.ONE*span*2),Color("ebae387a"),false,3)
+	for title in Oakwood.Trail.SITES:
+		var q=Oakwood.Trail.SITES[title]
+		var dot=center+q*scale_map
+		draw_dashed_line(dot,center+q.normalized()*72*scale_map,Color("eaae3666"),2,5)
+		draw_circle(dot,6,GOLD)
+		text_at(dot+Vector2(0,21 if q.y>0 else -11),title,GOLD,16,true)
+	text_at(Vector2(59,559),"◆  Outer Trail",GOLD,17)
+	text_at(Vector2(59,585),"Jump on a gold pad to return",CREAM,15)
 	for entry in raid.forest.trees:
 		draw_circle(center+entry[0]*scale_map,entry[1]*scale_map,Color("78ce7c6b"))
 	draw_dashed_line(center+Vector2(10,64)*scale_map,center+Vector2(10,40)*scale_map,Color("ff96c6"),4,6)
@@ -598,7 +609,7 @@ func minimap(player,clock):
 		if raid.events.nest!=null and not raid.events.swarmed and clock.beacon<0 and raid.events.woods.falling.is_empty():
 			var danger=projection*(Oakwood.flat(raid.events.nest)-origin)
 			text_at(center+danger.limit_length(68)+Vector2(0,7),"!",RED,22,true)
-		for site in Oakwood.PLACES.values()+[Vector2(72,0)]:
+		for site in Oakwood.PLACES.values()+Oakwood.Trail.SITES.values()+[Vector2(72,0)]:
 			var delta=projection*(site-origin)
 			if delta.length()<74: draw_circle(center+delta,5,GOLD)
 		for room in raid.vaults.rooms:

@@ -11,7 +11,7 @@ func build(w):
 	var m=Carve.new()
 	for layer in 2:
 		var count=49 if layer else 33
-		var radius=133 if layer else 180
+		var radius=207 if layer else 245
 		for i in count:
 			var a=TAU*i/count
 			var d=Vector3(sin(a),0,cos(a))
@@ -30,7 +30,7 @@ func build(w):
 				m.tri(peak-d*.12,middle,peak.lerp(right,.18)-d*.12,"fff0cc")
 			else:
 				for j in 10:
-					var trunk=d*rng.randf_range(114,125)+across*rng.randf_range(-10,10)
+					var trunk=d*rng.randf_range(190,201)+across*rng.randf_range(-10,10)
 					var h=rng.randf_range(10,28)
 					for k in 3:
 						var b=trunk+Vector3.UP*(h*(k*.23)-1)

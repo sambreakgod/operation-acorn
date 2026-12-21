@@ -11,7 +11,7 @@ try{
 function saveCabinet(){
   try{localStorage.setItem("oak-lanterns",JSON.stringify(cabinet))}catch{}
 }
-const prefix="oakwood-h4-";
+const prefix="oakwood-h5-";
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n%32]).join("");
 const panel=document.createElement("dialog");
 panel.id="oak-squad";
@@ -372,7 +372,7 @@ function connect(host,pickup=false){
   if(junior)el("exit").hidden=false;
   const mode=bots?-Number(el("patrolTime").value):junior?0:pickup?-600:Number(el("duration").value);
   const kit=!bots&&!junior&&!pickup&&el("risk").checked?packed:[];
-  const target=bots?"oak-standing-3-"+room:junior?"oak-lantern-1-"+room:pickup?prefix+"public":prefix+room;
+  const target=bots?"oak-standing-4-"+room:junior?"oak-lantern-1-"+room:pickup?prefix+"public":prefix+room;
   const peer=host?new Peer(target):new Peer();
   const s=session={host,bots,junior,public:pickup,kit,roster:{0:{team:0,kit}},rivals:mode<0,duration:Math.abs(mode),code:room,id:host?0:-1,peer,links:new Map(),inputs:{},at:{},state:null,beat:0};
   s.timeout=setTimeout(()=>fail(s,"Could not connect. Check the code or try another network."),22000);
