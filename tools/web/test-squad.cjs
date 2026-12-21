@@ -135,8 +135,9 @@ for(const humans of [[0],[0,1]]){
   assert.equal(patrol.phase,"lost");
   const raid=OakBots.create(humans,600);
   for(const p of raid.players.filter(p=>p.bot))R.eliminate(raid,p);
-  raid.players[0].x=17;raid.players[0].z=59;
-  for(let i=0;i<603;i++)H.tick(raid,{});
+  H.tick(raid,{});
+  assert.equal(raid.step,1);
+  assert.equal(raid.exit,-1);
   assert.equal(raid.phase,"won");
   assert(H.valid(JSON.parse(H.frame(raid))));
 }
@@ -145,7 +146,7 @@ const [human,fallen,helper]=rescue.players;
 R.hurt(fallen,999);
 for(let i=0;i<55;i++)H.tick(rescue,{});
 assert(fallen.hp>0&&helper.hp>0);
-console.log("Solo/duo vs 12 bots, movement, targeting, revive, wipe and pickup passed");
+console.log("Solo/duo vs 12 bots, movement, targeting, revive, wipe and last team victory passed");
 // The solo damage reduction applies only to incoming AI fire.
 for(const ids of [[0],[0,1]]){
   const match=OakBots.create(ids,600);
@@ -154,3 +155,31 @@ for(const ids of [[0],[0,1]]){
   R.shoot(match,attacker,true);
   assert.equal(target.hp,ids.length===1?90:80);
 }
+const standing=OakBots.create([0,1],600);
+standing.teams[0]=2;
+Object.assign(standing.players[0],{x:17,z:59});
+H.tick(standing,{});
+assert.equal(standing.exit,-1);
+assert.equal(standing.phase,"standing");
+assert(!H.valid({...standing,phase:"won"}));
+assert(!H.valid({...standing,zone:null}));
+for(const p of standing.players.slice(4))R.eliminate(standing,p);
+R.hurt(standing.players[2],1000);
+H.tick(standing,{});
+assert.equal(standing.left,2);
+assert(!standing.players[2].out);
+R.hurt(standing.players[3],1000);
+H.tick(standing,{});
+assert.equal(standing.phase,"won");
+assert(standing.players[2].out&&standing.players[3].out);
+assert(H.valid(JSON.parse(H.frame(standing))));
+const storm=OakBots.create([0],600);
+storm.step=7199;
+H.tick(storm,{});
+assert(storm.zone.r<50&&storm.players[0].hp===93);
+storm.step=11999;
+for(const p of storm.players){p.armour=0;p.hp=20;p.kit=[]}
+H.tick(storm,{});
+assert.equal(storm.phase,"lost");
+assert(storm.draw&&storm.left===0&&H.valid(JSON.parse(H.frame(storm))));
+console.log("Last Team Standing passed • no extraction, final pair, storm, tie and snapshot checks");

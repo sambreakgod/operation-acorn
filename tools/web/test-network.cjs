@@ -99,7 +99,7 @@ async function run(){
     await host.click("#botSolo");
     await host.waitForFunction(()=>{
       const s=JSON.parse(OakSquad.read());
-      return s.bots&&s.step>4&&s.players.length===13&&s.players.filter(p=>p.bot).length===12;
+      return s.bots&&s.phase==="standing"&&s.left===7&&s.zone.r===110&&s.step>4&&s.players.length===13&&s.players.filter(p=>p.bot).length===12;
     });
     await host.evaluate(()=>{OakSquad.leave();OakSquad.patrol()});
     await host.selectOption("#patrolTime","1800");
@@ -118,7 +118,7 @@ async function run(){
       await p.evaluate(()=>window.bot=setInterval(()=>OakSquad.drive(0,-1,true),80));
       await p.waitForFunction(()=>{
         const s=JSON.parse(OakSquad.read());
-        return s.bots&&s.duration===1800&&s.players.length===14&&s.players.filter(p=>p.bot&&p.run).length>=10&&
+        return s.bots&&s.phase==="standing"&&s.left===7&&s.exit===-1&&s.duration===1800&&s.players.length===14&&s.players.filter(p=>p.bot&&p.run).length>=10&&
           s.players.filter(p=>p.team===0&&p.z<66).length===2&&s.teams[0]===1;
       });
     }));

@@ -14,6 +14,44 @@ var pal
 var sparks=[]
 var rivals=false
 var bots=false
+const ZONE_BLUE=Color("67ebff")
+
+func watching():
+	if bots and my_unit.out:
+		for p in state.players:
+			if not p.bot and p.hp>0: return p
+	return my_unit
+
+func draw_boundary(unit):
+	var center=Vector2(state.zone.x,state.zone.z)
+	var here=Vector2(unit.x,unit.z)
+	var gap=center.distance_to(here)-state.zone.r
+	if gap>0:
+		draw_rect(Rect2(Vector2.ZERO,size),Color("1a75fa29"))
+		var direction=here.direction_to(center)
+		var tip=size*.5+direction*111
+		var base=tip-direction*28
+		var side=direction.orthogonal()*14
+		draw_colored_polygon(PackedVector2Array([tip,base+side,base-side]),ZONE_BLUE)
+		label_at(Vector2(size.x*.5,154),"Return to safety   •   %d m"%ceili(gap),ZONE_BLUE,22)
+	if absf(gap)>26: return
+	var previous=null
+	var steps=maxi(48,ceili(state.zone.r*TAU/1.4))
+	for i in range(steps+1):
+		var edge=center+Vector2.from_angle(TAU*i/steps)*state.zone.r
+		if edge.distance_squared_to(here)>625:
+			previous=null
+			continue
+		var world=Oakwood.at(edge)+Vector3.UP*.24
+		if lens.is_position_behind(world):
+			previous=null
+			continue
+		var screen=lens.unproject_position(world)
+		if previous!=null:
+			draw_line(previous,screen,Color("154b90"),9,true)
+			draw_line(previous,screen,ZONE_BLUE,5,true)
+		previous=screen
+
 
 func adventure():
 	if not bridge: return
@@ -158,19 +196,20 @@ func collision_map():
 	return walls
 
 func onboard():
+	if bots: return state.phase=="won" and not my_unit.out
 	return state.phase=="won" and my_unit.boarded and my_unit.hp>0 and Vector2(my_unit.x,my_unit.z).distance_to(Oakwood.EXITS[int(state.exit)])<=4.01
 
 func settle():
 	if banked: return
 	if not onboard():
-		receipt="Left behind   •   No loot saved"
+		receipt=("No loot saved" if state.draw else "Team eliminated" if state.phase=="lost" else "Your partner won the match!") if bots else "Left behind   •   No loot saved"
 		return
 	var profile=main.profile
 	var old=profile.data.stash.duplicate()
 	for item in cargo: Catalog.add(profile.data.stash,item,cargo[item])
 	if profile.save():
 		banked=true
-		receipt="Saved to storage   •   %d caches"%site_count
+		receipt="Carried loot saved to storage" if bots else "Saved to storage   •   %d caches"%site_count
 	else:
 		profile.data.stash=old
 		receipt="Save failed   •   Tap Retry"
@@ -395,7 +434,8 @@ func receive(snapshot):
 			shots.erase(key)
 	if forest:
 		clock.elapsed=state.elapsed
-		forest.cycle(clock.sky_time(),pos(my_unit))
+		forest.cycle(clock.sky_time(),pos(watching()))
+		for beacon in forest.beacons: beacon.visible=not bots
 		cargo_update()
 	for i in crates.size():
 		crates[i].position=pos(state.boxes[i])
@@ -416,11 +456,11 @@ func animate(dt):
 		if scout:
 			model.pose(dt,6 if u.run else 0,"dead" if u.hp<=0 else ("aim" if u.delay>0 else "idle"))
 		else: model.pose(dt,3,"idle")
-	var focus=bodies[me].position
+	var focus=bodies[int(watching().id)].position
 	if junior: glow_tick(focus,dt)
 	lens.position=focus+Vector3(0,10,9)
 	lens.look_at(focus+Vector3(0,0,-1))
-	bird.visible=state.phase=="hold" and state.timer<12 or state.phase=="won"
+	bird.visible=not bots and ((state.phase=="hold" and state.timer<12) or state.phase=="won")
 	if forest: forest.camera_clearance(13.8,focus.y)
 	if bird.visible:
 		var pad=Oakwood.at(Oakwood.EXITS[int(state.exit)]) if forest else Vector3.ZERO
@@ -495,7 +535,7 @@ func _draw():
 	var phase=state.phase
 	var ended=phase in ["won","lost"]
 	var left=state.boxes.filter(func(b): return not b.taken).size()
-	var goal={"recover":"Recover supplies   %d / 3"%(3-left),"queen":"Defeat the Ant Queen","call":"Enter the centre ring","hold":"Defend the ring","won":"Squad extracted","lost":"Squad lost"}[phase]
+	var goal={"standing":"Last team standing","recover":"Recover supplies   %d / 3"%(3-left),"queen":"Defeat the Ant Queen","call":"Enter the centre ring","hold":"Defend the ring","won":"Squad extracted","lost":"Squad lost"}[phase]
 	if forest:
 		if phase=="recover": goal="Collect two caches   %d / 2"%site_count
 		if phase=="call": goal="Enter a green ring to call"
@@ -505,6 +545,12 @@ func _draw():
 			if state.contested: goal="Contested • clear the ring"
 			if my_unit.out: goal="Eliminated"
 		if ended: goal="Extracted" if onboard() else "Left behind"
+	if bots:
+		if not ended:
+			draw_boundary(watching())
+			goal="Final showdown" if state.left==2 else "Last team standing"
+			if state.timer<=0: goal="Sudden death"
+		else: goal="Victory!" if phase=="won" else "Draw" if state.draw else "Team eliminated"
 	if junior:
 		goal={"recover":"Find the lanterns   %d / 9"%(9-left),"queen":"Pop King Bumble’s bubbles!","call":"Meet in the green circle","hold":"Here comes the eagle!","won":"The meadow is glowing!","lost":"Time for a rest!"}[phase]
 		if not ended:
@@ -558,7 +604,7 @@ func _draw():
 	var region="LANTERN HUNT" if junior else clock.phase() if forest else "OAKWOOD"
 	if bots:
 		var remaining=state.players.filter(func(p): return p.bot and not p.out).size()
-		label_at(Vector2(x,82),"VS AI    /    "+RaidClock.stamp(ceili(state.timer))+"    •    %d / 12 left"%remaining)
+		label_at(Vector2(x,82),"%d teams   •   %d AI   •   "%[state.left,remaining]+RaidClock.stamp(ceili(state.timer)))
 	else: label_at(Vector2(x,82),region+"    /    "+RaidClock.stamp(ceili(state.timer))+("    •    %d pops" if junior else "    •    %d defeated")%state.kills)
 	if forest:
 		var status="%d / 12 caches"%site_count
@@ -572,16 +618,20 @@ func _draw():
 	draw_circle(map_pos,78,INK)
 	if forest:
 		draw_rect(Rect2(map_pos-Vector2(73,73),Vector2(146,146)),INK)
+		if bots:
+			var center=map_pos+Vector2(state.zone.x,state.zone.z)*zoom
+			draw_circle(center,3,ZONE_BLUE)
+			draw_arc(center,maxf(1,state.zone.r*zoom),0,TAU,96,ZONE_BLUE,2.5,true)
 		for i in 3:
-			if state.exit==-1 or state.exit==i:
+			if not bots and (state.exit==-1 or state.exit==i):
 				draw_arc(map_pos+Oakwood.EXITS[i]*zoom,8 if state.exit==i else 6,0,TAU,32,COLORS[0],3)
-		draw_arc(map_pos+Vector2(my_unit.x,my_unit.z)*zoom,7,0,TAU,24,Color.WHITE,1.6)
+		draw_arc(map_pos+Vector2(watching().x,watching().z)*zoom,7,0,TAU,24,Color.WHITE,1.6)
 	else: draw_arc(map_pos,16,0,TAU,32,COLORS[0],2)
 	for box in state.boxes:
 		if not box.taken: draw_circle(map_pos+Vector2(box.x,box.z)*zoom,3.5 if forest else 6,GOLD)
 	for b in state.bugs: draw_circle(map_pos+Vector2(b.x,b.z)*zoom,6 if b.kind==3 else 3,Color("ff6457"))
 	for member in state.players:
-		if rivals and (member.out or (member.team!=my_unit.team and pos(member).distance_to(pos(my_unit))>17)): continue
+		if rivals and (member.out or (member.team!=my_unit.team and pos(member).distance_to(pos(watching()))>17)): continue
 		draw_circle(map_pos+Vector2(member.x,member.z)*zoom,5,RED if rivals and member.team!=my_unit.team else COLORS[int(member.id)%3])
 	if rivals:
 		for d in state.drops: draw_circle(map_pos+Vector2(d.x,d.z)*zoom,4,PAPER)
@@ -608,6 +658,10 @@ func _draw():
 	if my_unit.hp<=0: hint="Downed   •   A teammate can revive you in 2s"
 	if rivals and not my_unit.hp:
 		hint="Eliminated • Host must stay until pickup" if my_unit.out else "Revive within %ds"%ceili(my_unit.bleed/20.0)
+	if bots:
+		if my_unit.out: hint="Watching your partner   •   Keep the game open"
+		elif my_unit.hp>0 and state.step>150: hint="Stay inside the blue circle   •   Gold dots are optional supplies"
+		if state.timer<=0: hint="No safe ground   •   Everyone takes damage"
 	if ended: hint="Use Exit to return to the title"
 	if asking: hint="Confirm to leave   •   Unsaved loot will be lost"
 	if junior:

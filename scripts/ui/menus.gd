@@ -246,7 +246,7 @@ func start_page():
 		big_button("Online squad",340,642,233,58,main.squad.lobby)
 	else: big_button("Story Mode",93,642,480,58,story_menu)
 	if OS.has_feature("web") or "--test-profile" in OS.get_cmdline_user_args():
-		var patrol=big_button("Vs AI   •   Solo / Duo",887+frame.position.x,530,348,67,main.squad.patrol)
+		var patrol=big_button("Last Team Standing",887+frame.position.x,530,348,67,main.squad.patrol)
 		patrol.add_theme_font_size_override("font_size",24)
 		var family=big_button("Acorn Adventures",887+frame.position.x,617,348,70,main.squad.adventure,true)
 		family.add_theme_font_size_override("font_size",25)

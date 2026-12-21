@@ -48,6 +48,12 @@ function create(humans,duration){
   }
   const s=Holdout.create(ids,duration);
   s.bots=true;
+  s.phase="standing";
+  const centres=[[-16,7],[-6,14],[8,-9],[16,7]];
+  const [x,z]=centres[Math.floor(Math.random()*centres.length)];
+  s.zone={x,z,r:110};
+  s.left=7;
+  s.draw=false;
   Rivals.create(s,roster);
   for(const p of s.players)p.bot=p.id>=2;
   return s;
@@ -55,32 +61,55 @@ function create(humans,duration){
 function nearest(p,items){
   return items.reduce((a,b)=>!a||dist(p,b)<dist(p,a)?b:a,null);
 }
-function decide(s,p,ai,exits,route){
+// Only teams with a standing member can revive. Resolve the whole tick
+// together so a simultaneous storm wipe cannot award two victories.
+function resolve(s){
+  s.elapsed=s.step/20;
+  s.timer=Math.max(0,s.duration-s.elapsed);
+  s.zone.r=110*Math.min(1,s.timer/(s.duration-30));
+  if(s.step%20===0){
+    for(const p of s.players){
+      if(!p.hp)continue;
+      if(!s.timer||dist(p,s.zone)>s.zone.r){
+        Rivals.hurt(p,!s.timer?25:s.zone.r<18?12:s.zone.r<50?7:4);
+      }
+    }
+  }
+  const alive=new Set(s.players.filter(p=>p.hp>0).map(p=>p.team));
+  for(const p of s.players)if(!p.out&&!alive.has(p.team))Rivals.eliminate(s,p);
+  s.left=alive.size;
+  s.draw=!s.left;
+  if(!alive.has(0))s.phase="lost";
+  else if(s.left===1)s.phase="won";
+}
+function decide(s,p,ai,route){
   const partner=s.players.find(q=>q!==p&&q.team===p.team);
   const enemies=s.players.filter(q=>q.hp&&q.team!==p.team&&dist(p,q)<20&&Rivals.clear(s,p,q));
   const foe=nearest(p,enemies);
-  const pad=s.exit>=0?exits[s.exit]:nearest(p,exits);
-  const rushing=(s.phase==="hold"&&(dist(p,pad)<45||s.timer<12))||(s.elapsed>=s.duration*.5&&s.teams[p.team]>=2);
+  const safe=q=>dist(q,s.zone)<=Math.max(2,s.zone.r-3);
+  const rushing=!safe(p);
   let goal,stop=1;
   if(foe){
     if(ai.target!==foe.id)ai.react=s.step+7+p.id%6;
     ai.target=foe.id;
   }else ai.target=-1;
-  if(partner&&!partner.hp&&!partner.out&&dist(p,partner)<25&&!foe){
+  if(rushing){
+    goal=s.zone;stop=.5;
+  }else if(partner&&!partner.hp&&!partner.out&&safe(partner)&&dist(p,partner)<25&&!foe){
     goal=partner;stop=1.6;
-  }else if(rushing){
-    goal=pad;stop=2.2;
-  }else if(foe){
+
+  }else if(foe&&safe(foe)){
     goal=foe;stop=p.gun==="Scatter"?5:9;
-  }else if(partner?.hp&&p.id%2&&dist(p,partner)>4){
+  }else if(partner?.hp&&safe(partner)&&p.id%2&&dist(p,partner)>4){
     goal=partner;stop=2;
   }else{
-    const pack=nearest(p,s.drops.filter(d=>d.items.length&&dist(p,d)<10));
-    const box=nearest(p,s.boxes.filter(b=>!b.taken));
+    const pack=nearest(p,s.drops.filter(d=>safe(d)&&d.items.length&&dist(p,d)<10));
+    const box=nearest(p,s.boxes.filter(b=>!b.taken&&safe(b)));
     if(p.bag.length<10&&(pack||box))goal=pack||box;
     else{
-      if(!ai.patrol||dist(p,ai.patrol)<3||s.step>=ai.until){
-        ai.patrol=s.boxes[Math.floor(Math.random()*s.boxes.length)];
+      if(!ai.patrol||!safe(ai.patrol)||dist(p,ai.patrol)<3||s.step>=ai.until){
+        const sites=s.boxes.filter(safe);
+        ai.patrol=sites.length?sites[Math.floor(Math.random()*sites.length)]:s.zone;
         ai.until=s.step+400;
       }
       goal=ai.patrol;
@@ -96,14 +125,14 @@ function decide(s,p,ai,exits,route){
     ai.plan=s.step+40;
   }
 }
-function command(s,p,pads){
+function command(s,p){
   let brain=brains.get(s);
   if(!brain||brain.walls!==s.walls){
-    brain={walls:s.walls,route:navigation(s.walls),units:{},pads:pads.map(([x,z])=>({x,z}))};
+    brain={walls:s.walls,route:navigation(s.walls),units:{}};
     brains.set(s,brain);
   }
   const ai=brain.units[p.id]??={};
-  if(!ai.goal||(s.step+p.id)%7===0)decide(s,p,ai,brain.pads,brain.route);
+  if(!ai.goal||(s.step+p.id)%7===0)decide(s,p,ai,brain.route);
   const fire=ai.engaged&&s.step>=ai.react&&(s.step+p.id*7)%10===0;
   if(dist(p,ai.goal)<=ai.stop&&Rivals.clear(s,p,ai.goal))return [0,0,fire];
   while(ai.path.length&&dist(p,ai.path.at(-1))<.38)ai.path.pop();
@@ -112,9 +141,14 @@ function command(s,p,pads){
   return [(next.x-p.x)*ai.speed/d,(next.z-p.z)*ai.speed/d,fire];
 }
 function valid(s){
+  if(!s.zone||![s.zone.x,s.zone.z].every(v=>Number.isFinite(v)&&Math.abs(v)<=16)||
+    !Number.isFinite(s.zone.r)||s.zone.r<0||s.zone.r>110||s.exit!==-1||s.contested||
+    !["standing","won","lost"].includes(s.phase)||typeof s.draw!=="boolean")return false;
+  const live=new Set(s.players.filter(p=>p.hp>0).map(p=>p.team));
+  if(s.left!==live.size||s.draw!==(s.left===0)||s.phase!==(!live.has(0)?"lost":live.size===1?"won":"standing"))return false;
   if(s.bots!==true||!s.rivals||s.bugs?.length||s.queen)return false;
   return s.players.filter(p=>p.bot).length===12&&s.players.some(p=>p.id===0)&&
     s.players.every(p=>p.bot===(p.id>=2)&&p.team===Math.floor(p.id/2));
 }
-root.OakBots={create,command,valid};
+root.OakBots={create,command,resolve,valid};
 })(globalThis);

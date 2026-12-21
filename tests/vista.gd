@@ -103,6 +103,7 @@ func run():
 	await capture("rivals")
 	var patrol=sample.duplicate(true)
 	patrol.bots=true
+	patrol.merge({"phase":"standing","contested":false,"exit":-1,"zone":{"x":8,"z":7,"r":55},"left":7,"draw":false,"timer":300},true)
 	patrol.teams=[2,0,0,0,0,0,0]
 	for i in [12,13]:
 		var bot=patrol.players[0].duplicate()
@@ -117,6 +118,27 @@ func run():
 	sq.animate(.05)
 	await capture("patrol")
 	assert(sq.bodies.size()==14 and sq.bots)
+	assert(not sq.bird.visible)
+	patrol.players[0].out=true
+	patrol.players[0].hp=0
+	sq.receive(patrol)
+	assert(sq.watching().id==1)
+	patrol.players[0].out=false
+	patrol.players[0].hp=100
+	patrol.players[0].x=40
+	patrol.phase="won"
+	patrol.left=1
+	for scout in patrol.players:
+		if scout.bot:
+			scout.hp=0
+			scout.out=true
+	var saved=game.profile.data.stash.duplicate()
+	sq.receive(patrol)
+	sq.animate(.05)
+	sq.receive(patrol)
+	assert(not sq.bird.visible and sq.banked and game.profile.data.stash.Amber==saved.get("Amber",0)+1)
+	sq.banked=false
+	game.profile.data.stash=saved
 	sample.phase="won"
 	sample.contested=false
 	var before=game.profile.data.stash.duplicate()

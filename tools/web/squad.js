@@ -43,10 +43,10 @@ panel.innerHTML=`<style>
 <h2>OAKWOOD SQUAD</h2>
 <div id="setup"><div id="patrol" hidden>
 <p><b>12 AI squirrels • 6 rival pairs</b></p>
-<p>Recover two caches or take them from fallen patrols. Call the eagle at a green ring and stay inside at pickup.</p>
+<p>Stay inside the shrinking blue circle. Defeat every rival pair to win. Stand close to a downed friend for two seconds to revive them.</p>
 <select id="patrolTime" aria-label="Raid length"><option value="600">10 minutes</option><option value="1800">30 minutes</option></select>
 <button id="botSolo" class="gold">Play solo</button>
-<small>Free rifle • Keep extracted loot • Your packed gear stays safe</small>
+<small>Free rifle • Winners keep carried loot • Packed gear stays safe</small>
 <hr><p>Play with one friend</p>
 <button id="botHost">Host duo</button>
 <input id="duoCode" aria-label="Duo code" maxlength="8" placeholder="Duo code" autocomplete="off" spellcheck="false">
@@ -112,10 +112,10 @@ function mode(family,patrol=false){
   panel.classList.toggle("bots",bots);
   el("patrol").hidden=!bots;
   junior=family;panel.classList.toggle("junior",family);
-  panel.querySelector("h2").textContent=family?"Acorn Adventures":bots?"OAKWOOD • VS AI":"OAKWOOD SQUAD";
+  panel.querySelector("h2").textContent=family?"Acorn Adventures":bots?"LAST TEAM STANDING":"OAKWOOD SQUAD";
   el("family").hidden=!family;el("friends").hidden=true;
   el("exit").hidden=family&&familyLink;
-  el("launch").textContent=family?"Start adventure":bots?"Start duo raid":"Start mission";
+  el("launch").textContent=family?"Start adventure":bots?"Start duo match":"Start mission";
   if(family)decorate();
 }
 el("private").onclick=()=>{el("friends").hidden=!el("friends").hidden;if(!el("friends").hidden)el("friends").scrollIntoView({block:"nearest"})};
@@ -166,7 +166,7 @@ function showRoom(s){
   const size=s.host?s.links.size+1:s.size;
   el("count").textContent=(s.junior?"Lantern hunt":s.rivals?"Rivals":s.duration?"Co-op":"Holdout")+" • "+(s.junior?5:s.duration/60||4)+" min • "+size+" / "+(s.rivals?12:3);
   if(s.bots){
-    el("count").textContent="Vs 12 AI • "+s.duration/60+" min • "+size+" / 2 connected";
+    el("count").textContent="Last team standing • 12 AI • "+s.duration/60+" min • "+size+" / 2 connected";
     el("launch").disabled=size!==2;
     say(size===1?"Share your duo code with one friend.":s.host?"Your partner is ready.":"Waiting for your partner to start.");
     return;
@@ -293,7 +293,7 @@ function connect(host,pickup=false){
   if(junior)el("exit").hidden=false;
   const mode=bots?-Number(el("patrolTime").value):junior?0:pickup?-600:Number(el("duration").value);
   const kit=!bots&&!junior&&!pickup&&el("risk").checked?packed:[];
-  const target=bots?"oak-duo-1-"+room:junior?"oak-lantern-1-"+room:pickup?prefix+"public":prefix+room;
+  const target=bots?"oak-standing-1-"+room:junior?"oak-lantern-1-"+room:pickup?prefix+"public":prefix+room;
   const peer=host?new Peer(target):new Peer();
   const s=session={host,bots,junior,public:pickup,kit,roster:{0:{team:0,kit}},rivals:mode<0,duration:Math.abs(mode),code:room,id:host?0:-1,peer,links:new Map(),inputs:{},at:{},state:null,beat:0};
   s.timeout=setTimeout(()=>fail(s,"Could not connect. Check the code or try another network."),22000);
