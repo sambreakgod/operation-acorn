@@ -154,6 +154,19 @@ function signal(s,p,kind){
  s.pings=s.pings.filter(v=>v.id!==p.id);
  s.pings.push({id:p.id,team:p.team,kind,x:p.x-Math.sin(p.yaw)*d,z:p.z-Math.cos(p.yaw)*d,y:p.y||0,until:s.step+120});
 }
+const hazards=[[8,40],[-21,48],[39,-22],[-42,19],[1,-52],
+ [-28,-56],[-28,57],[28,-56],[28,57],[-56,44],[0,44],[56,44],[-28,-56],[28,-56]];
+// Match the nine rooms and crossings built by levels.gd, including the two
+// missing links. Route on a separate raster per layer.
+function deck(layer,x,z,broken=[]){
+ const dx=Math.min(Math.abs(x+56),Math.abs(x),Math.abs(x-56));
+ const dz=Math.min(Math.abs(z+56),Math.abs(z-18),Math.abs(z-57));
+ if(dx<=7&&dz<=7)return true;
+ if(layer===1&&Math.abs(z+56)<3&&Math.abs(Math.abs(x)-28)<2&&broken.includes(x<0?12:13))return false;
+ if(dx<2.5&&z>=-56&&z<=57)return !(layer===2&&Math.abs(x)<3&&z<18);
+ if(dz<2.5&&Math.abs(x)<=56)return !(layer===1&&Math.abs(z-18)<3&&x<0);
+ return false;
+}
 function accept(s,id,m){
  const p=s.players.find(t=>t.id===id&&!t.bot);
  if(!p||off(p)||s.phase!=="standing"||!Array.isArray(m))return;
@@ -178,11 +191,18 @@ function accept(s,id,m){
  if(op==="drop"&&p.airborne){p.airborne=false;p.glide=1;return}
  if(p.airborne)return;
  if(op==="armour"&&Number.isInteger(n)&&n>=0&&n<=140){p.armour=n;return}
- if(op==="break"&&Number.isInteger(n)&&n>=0&&n<5&&!s.broken.includes(n)){
-  const [x,z]=[[8,40],[-21,48],[39,-22],[-42,19],[1,-52]][n];
-  const at={x,z,y:ground(s,{x,z})};
+ if(op==="break"&&Number.isInteger(n)&&n>=0&&n<hazards.length&&!s.broken.includes(n)){
+  const [x,z]=hazards[n];
+  const at={x,z,y:n>=5?54:ground(s,{x,z})};
   if(R.dist(p,at)>110)return;
   s.broken.push(n);
+  if(n>=5){
+   feed(s,n<12?"Vine cut!":"Bridge breached!");
+   if(n>=12)for(const q of s.players)if(q.bot&&live(q)&&R.layer(q)===1&&!deck(1,q.x,q.z,s.broken)){
+    q.y=ground(s,q);q.cause="Bridge fall";R.hurt(q,32);
+   }
+   return;
+  }
   for(const q of s.players)if(live(q)&&R.dist(q,at)<(n%2?4:7)){
    q.cause=n%2?"Falling acorn":"Bees";R.hurt(q,n%2?65:30);q.snared=s.step+35;
   }
@@ -221,7 +241,7 @@ function accept(s,id,m){
 // by the host, including the offset entrances around trunks.
 function tactic(s,p,mate,foe,safe){
  const aim=(goal,stop=1)=>({goal,stop});
- if(!safe(p))return aim(s.zone);
+ if(!safe(p)&&!R.layer(p))return aim(s.zone);
  const layer=R.layer(p),gates=(s.pads||[]).filter(g=>R.layer(g)===layer);
  const near=items=>items.sort((a,b)=>flat(p,a)-flat(p,b))[0];
  if(mate&&!mate.hp&&!off(mate)&&safe(mate)&&R.dist(p,mate)<25&&(!foe||p.style===7))return aim(mate,1.4);
@@ -244,7 +264,7 @@ function tactic(s,p,mate,foe,safe){
   const gate=near(gates.filter(g=>layer||g.target===R.layer(quarry)));
   if(gate){
    if(flat(p,gate)<1.8&&s.step>(p.lift||0)){
-    Object.assign(p,gate.dest);p.lift=s.step+260;
+    Object.assign(p,gate.dest);p.lift=s.step+260;return aim(gate.dest);
    }
    return aim(gate);
   }
@@ -262,7 +282,7 @@ function tactic(s,p,mate,foe,safe){
 function travel(s,p){
  if(R.layer(p))return;
  const h=ground(s,p);
- if(p.style===2&&p.delay)p.perch=s.step+80;
+ if(p.style===2&&p.delay&&(s.walls||[]).some(([x,z,r,d])=>!d&&Math.hypot(x-p.x,z-p.z)<r+1.1))p.perch=s.step+80;
  const high=p.perch>s.step;
  p.y=clamp((p.y??h)+(high?.19:-.22),h,h+4);
 }
@@ -360,7 +380,7 @@ function resolve(s){
 function valid(s,unit){
  const list=(a,n)=>Array.isArray(a)&&a.length<=n;
  const point=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Math.max(Math.abs(v.x),Math.abs(v.z))<=150;
- if(!s||!list(s.broken,5)||!s.broken.every(n=>Number.isInteger(n)&&n>=0&&n<5)||s.field!==true||!s.bots||!["solo","hard","duo","versus","raid","coop"].includes(s.mode)||
+ if(!s||!list(s.broken,hazards.length)||!s.broken.every(n=>Number.isInteger(n)&&n>=0&&n<hazards.length)||s.field!==true||!s.bots||!["solo","hard","duo","versus","raid","coop"].includes(s.mode)||
   !["won","lost","standing"].includes(s.phase)||![300,600,1800].includes(s.duration)||
   !Number.isInteger(s.step)||s.step<0||!Number.isFinite(s.elapsed)||!Number.isFinite(s.timer)||
   !point(s.zone)||!point(s.flight)||!Number.isInteger(s.stage)||s.stage<0||s.stage>5||
@@ -381,5 +401,5 @@ function valid(s,unit){
   new Set(s.players.map(p=>p.id)).size!==s.players.length)return false;
  return R.valid(s);
 }
-root.Field={wound,create,ground,terrain,flight,zone,hit,death,feed,accept,live,off,rescue,call,loot,events,before,resolve,valid,tactic,travel};
+root.Field={deck,wound,create,ground,terrain,flight,zone,hit,death,feed,accept,live,off,rescue,call,loot,events,before,resolve,valid,tactic,travel};
 })(globalThis);

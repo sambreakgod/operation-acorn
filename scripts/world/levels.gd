@@ -11,6 +11,8 @@ const ROOMS=[
 const LIFTS=[0,2,3,6,7,8]
 const PATHS=[[0,1],[1,2],[3,4],[4,5],[6,7],[7,8],[0,3],[3,6],[1,4],[4,7],[2,5],[5,8]]
 var pads=[]
+var weak_decks=[]
+var breakable=false
 var awakened={}
 var animations=[]
 
@@ -235,7 +237,19 @@ func crossing(w,p,level,d,length):
 	var side=along.cross(Vector3.UP)
 	var span=along.abs()*length+side.abs()*6
 	var deep=level==2
-	w.solid(p+Vector3.DOWN*.26,span+Vector3.UP*.52)
+	var weak=breakable and not deep and p.z==-56
+	if weak:
+		# Preserve both approaches and leave a jumpable gap if the red boards fall.
+		var half=length*.5-2
+		for side_sign in [-1,1]:
+			w.solid(p+Vector3.DOWN*.26+along*side_sign*(half*.5+2),along.abs()*half+side.abs()*6+Vector3.UP*.52)
+		var plank=w.solid(p+Vector3.DOWN*.26,along.abs()*4+side.abs()*6+Vector3.UP*.52)
+		var boards=Carve.new()
+		for i in 4:
+			boards.block(along*(i-1.5)+Vector3.UP*.04,side.abs()*6+along.abs()*.98+Vector3.UP*.44,"d43625" if i%2 else "ff7420")
+		boards.attach(plank)
+		weak_decks.append(plank)
+	else: w.solid(p+Vector3.DOWN*.26,span+Vector3.UP*.52)
 	if deep:
 		w.solid(p+Vector3.UP*5.75,span+Vector3.UP,false)
 		m.block(Vector3.UP*5.75,span+Vector3(1,1,2),"312644")
@@ -247,6 +261,7 @@ func crossing(w,p,level,d,length):
 			m.beam(rail-along*length*.5,rail+along*length*.5,.054,.054,"c39985",5)
 	for j in int(length):
 		var q=along*(j-length*.5+.5)
+		if weak and q.length()<2: continue
 		m.block(q+Vector3.DOWN*.22,side.abs()*6+along.abs()*1.02+Vector3.UP*.44,["635478","504564"][j%2] if deep else ["df9551","bf632e","dc8245"][j%3])
 		if deep and j%2==0:
 			m.beam(q-side*1.17,q+side*1.17,.054,.054,"94634b",5)

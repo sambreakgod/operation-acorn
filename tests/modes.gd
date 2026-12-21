@@ -36,6 +36,8 @@ func run():
 		for n in 4: await physics_frame
 		var r=game.raid
 		assert(r.field and r.evacuation==s.raid)
+		assert(r.world.targets.size()==14)
+		s.broken=[5,12]
 		s.players[0].airborne=false
 		s.players[0].bag=[7,4]
 		s.players[0].y=2
@@ -44,6 +46,7 @@ func run():
 		s.players[0].z=63
 		s.step+=1
 		for n in 6: await physics_frame
+		assert(r.vines.loops[0].cut and not r.vines.loops[0].rope.visible and not is_instance_valid(r.world.targets[12]))
 		assert(r.profile.bag.has("Rifle") and r.profile.bag.has("Vest"))
 		game.menus.change("Map")
 		await process_frame

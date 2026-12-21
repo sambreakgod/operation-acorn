@@ -64,6 +64,17 @@ func build(r,s):
 		var mesh=item.attach(body,Vector3.DOWN*.45)
 		label(mesh,"Hive" if hive else "Heavy acorn",Color("ffe49c"),1.6)
 		targets.append(body)
+	for loop in r.vines.loops:
+		var knot=w.solid(loop.base+Vector3.UP*5.9,Vector2(.33,.76),false)
+		knot.set_meta("hazard",targets.size())
+		var grip=Carve.new()
+		grip.oval(Vector3.ZERO,Vector3(.34,.44,.34),"ff6631")
+		grip.attach(knot)
+		targets.append(knot)
+	for deck in r.levels.weak_decks:
+		deck.set_meta("hazard",targets.size())
+		label(deck,"Shoot the red planks",Color("ff975a"),1.75)
+		targets.append(deck)
 	var m=Carve.new()
 	for i in 80:
 		var a=TAU*i/80
@@ -134,7 +145,13 @@ func event_mesh(kind):
 
 func frame(r,s,mine):
 	for i in s.get("broken",[]):
-		if is_instance_valid(targets[int(i)]): targets[int(i)].queue_free()
+		if i>=targets.size() or not is_instance_valid(targets[int(i)]): continue
+		if i>=5 and i<12:
+			var loop=r.vines.loops[int(i)-5]
+			if is_same(r.vines.active,loop): r.vines.release(r.player,false)
+			loop.cut=true
+			loop.rope.hide()
+		targets[int(i)].queue_free()
 	for i in s.events.size():
 		var e=s.events[i]
 		if not e.get("active",false): continue

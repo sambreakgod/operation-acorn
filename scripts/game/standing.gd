@@ -52,6 +52,7 @@ func setup(owner_squad,source,snapshot):
 		for id in me.kit: Catalog.add(kit.bag,id)
 		kit.bag[me.gun]=1
 		kit.bag[Catalog.GUNS[me.gun].ammo]=60 if evacuation else 24
+	levels.breakable=field
 	start(kit,squad.main.sfx)
 	player.position=Oakwood.at(Vector2(-2*squad.me,69))+Vector3.UP*.35
 	if field:

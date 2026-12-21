@@ -6,7 +6,7 @@ const brains=new WeakMap();
 const W=179,offset=89,dirs=[-1,1,-W,W];
 const index=(x,z)=>Math.round(x)+offset+(Math.round(z)+offset)*W;
 const point=i=>({x:i%W-offset,z:Math.floor(i/W)-offset});
-function navigation(walls){
+function navigation(walls,layer=0,broken=[]){
   // Rasterise once, with a small margin for turns around trunks and corners.
   const solid=new Uint8Array(W*W);
   for(const [x,z,w,h] of walls||[]){
@@ -15,6 +15,10 @@ function navigation(walls){
         if(h?Math.abs(a-x)<=w+.34&&Math.abs(b-z)<=h+.34:(a-x)**2+(b-z)**2<(w+.34)**2)solid[index(a,b)]=1;
       }
     }
+  }
+  if(layer)for(let i=0;i<solid.length;i++){
+    const {x,z}=point(i);
+    if(!Field.deck(layer,x,z,broken))solid[i]=1;
   }
   for(let i=0;i<W;i++)solid[i]=solid[W*W-i-1]=solid[i*W]=solid[i*W+W-1]=1;
   const queue=new Int32Array(W*W),previous=new Int32Array(W*W);
@@ -109,7 +113,7 @@ function decide(s,p,ai,route){
     goal=partner;stop=2;
   }else{
     const pack=nearest(p,s.drops.filter(d=>safe(d)&&d.items.length&&dist(p,d)<10));
-    const box=nearest(p,s.boxes.filter(b=>!b.taken&&safe(b)));
+    const box=nearest(p,s.boxes.filter(b=>!b.taken&&safe(b)&&(!s.field||Rivals.layer(b)===Rivals.layer(p))));
     if(p.bag.length<10&&(pack||box))goal=pack||box;
     else{
       if(!ai.patrol||!safe(ai.patrol)||dist(p,ai.patrol)<3||s.step>=ai.until){
@@ -133,12 +137,15 @@ function decide(s,p,ai,route){
 function command(s,p){
   if(p.snared>s.step)return [0,0,false];
   let brain=brains.get(s);
-  if(!brain||brain.walls!==s.walls){
-    brain={walls:s.walls,route:navigation(s.walls),units:{}};
+  if(!brain||brain.walls!==s.walls||brain.changes!==s.broken?.length){
+    brain={walls:s.walls,changes:s.broken?.length,routes:[navigation(s.walls)],units:{}};
     brains.set(s,brain);
   }
-  const ai=brain.units[p.id]??={};
-  if(!ai.goal||(s.step+p.id)%7===0)decide(s,p,ai,brain.route);
+  const level=s.field?Rivals.layer(p):0;
+  const route=brain.routes[level]??=navigation([],level,s.broken);
+  if(brain.units[p.id]?.level!==level)brain.units[p.id]={level};
+  const ai=brain.units[p.id];
+  if(!ai.goal||(s.step+p.id)%7===0)decide(s,p,ai,route);
   const fire=ai.engaged&&s.step>=ai.react&&(s.step+p.id*7)%10===0;
   if(dist(p,ai.goal)<=ai.stop&&Rivals.clear(s,p,ai.goal))return [0,0,fire];
   while(ai.path.length&&dist(p,ai.path.at(-1))<.38)ai.path.pop();

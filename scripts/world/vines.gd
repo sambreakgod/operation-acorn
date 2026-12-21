@@ -72,6 +72,7 @@ func update(p,dt,c,dir):
 		return true
 	if rest>0 or p.position.y<53 or p.position.y>55 or p.climbing or p.busy>0 or p.aiming or p.low or p.tired or p.stamina<12 or "Web" in p.effects or p.vault>0 or p.dodge>0: return false
 	for loop in loops:
+		if loop.get("cut",false): continue
 		if p.position.distance_squared_to(loop.base)>2.56: continue
 		if abs(dir.dot(loop.axis))<.42 or not p.is_on_floor(): continue
 		nearby=loop
