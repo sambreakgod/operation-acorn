@@ -93,7 +93,7 @@ func scavenge(u):
 		var d=u.position.distance_to(obj.position)
 		var score=d
 		if not leaving:
-			if entry.has("treasure"): continue
+			if entry.has("treasure") or entry.get("vault",false): continue
 			if ignored.get(obj.get_instance_id(),0)>raid.clock.elapsed or absf(obj.position.y-u.position.y)>4: continue
 			if d<1.8 and raid.can_loot(u.center(),obj):
 				raid.take_all(entry,u.gear)

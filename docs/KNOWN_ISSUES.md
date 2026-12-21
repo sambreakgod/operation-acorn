@@ -10,3 +10,5 @@
 - Quitting during a raid loses the deployed kit, including anything moved to the pouch since deployment. Normal death, abandonment, timeout and extraction settle the pouch. Local backups protect against unreadable saves but cannot prevent deliberate editing, device-clock manipulation or a total disk failure.
 - The standard Godot editor build on Linux was the test runtime. Native export templates, target hardware, signing credentials, physical touch and controller input, actual speaker output, accessibility and long-term performance are unverified. The export presets are starting points. Check bundle IDs and configure signing locally before packaging.
 - All models, animation, sound and effects are generated first-pass assets. Weapon grip, tail and leg contact, occasional mesh overlaps, distant detail transitions and camera clearance need further art and QA work.
+
+The loot inspector uses a shared strapped parcel for supplies without individual models. Deck couriers are decorative and do not block movement. A village pickup can be quiet if the AI population is full and there is no available nearby predator.

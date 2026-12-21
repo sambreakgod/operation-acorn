@@ -22,6 +22,9 @@ var gun
 var flare
 var axe
 var axe_ready=false
+var progress=0.0
+var sneaking=false
+var sneak=0.0
 var swing=0.0
 var clock=0.0
 var stride=0.0
@@ -227,7 +230,8 @@ func equip(id,gear={}):
 func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	clock+=dt
 	bound=lerpf(bound,float(mode=="sprint"),1-exp(-12*dt))
-	stride+=speed*dt*(2.4-.48*bound)
+	sneak=lerpf(sneak,float(sneaking),1-exp(-11*dt))
+	stride+=speed*dt*(2.4-.48*bound+.52*sneak)
 	var run=min(speed/5.0,1.0)
 	var step=sin(stride)*run
 	var wave=sin(clock*3)
@@ -237,8 +241,8 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	kick=move_toward(kick,0,dt*6)
 	sting=move_toward(sting,0,dt*5)
 	var climbing=mode in ["climb","pull","swing"]
-	var low=mode in ["crouch","land","dodge","vault","slide","roll"]
-	body.position.y=lerp(body.position.y,abs(step)*(.072+.06*bound)+wave*.015-(.26 if low else 0.0),min(1,dt*18))
+	var low=sneaking or mode in ["crouch","land","dodge","vault","slide","roll"]
+	body.position.y=lerp(body.position.y,abs(step)*(.072+.06*bound-.052*sneak)+wave*.015-(.26 if low else 0.0),min(1,dt*18))
 	body.rotation.x=lerp(body.rotation.x,-.21*run-.16*bound+sting*.29+(-.38 if low else 0.0),min(1,dt*14))
 	head.rotation.x=pitch*.5-body.rotation.x*.7+.034*wave
 	head.rotation.y=sin(clock*1.32)*.11*(1-run)
@@ -254,10 +258,10 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 		body.rotation.x=lerp(body.rotation.x,-.94,min(1,dt*16))
 	if mode=="slide": body.rotation.x=lerpf(body.rotation.x,.45,minf(dt*19,1))
 	if mode=="kick": body.rotation.x=lerp(body.rotation.x,.6,min(1,dt*20))
-	tail.rotation.y=lerp(tail.rotation.y,wave*.092+sin(stride-.7)*run*.16+lean*.7,min(1,dt*11))
+	tail.rotation.y=lerp(tail.rotation.y,wave*.092+sneak*.43+sin(stride-.7)*run*.16+lean*.7,min(1,dt*11))
 	tail.rotation.z=.058*sin(clock*2.3)+step*.084+lean*.18
 	body.rotation.z=lerp(body.rotation.z,step*.053+lean*.14,min(1,dt*12))
-	tail.rotation.x=lerp(tail.rotation.x,.07*wave+run*.42+bound*(.19+.1*cos(stride*2))+(.47 if mode=="air" else 0.0),min(1,dt*9))
+	tail.rotation.x=lerp(tail.rotation.x,.07*wave+run*.42+bound*(.19+.1*cos(stride*2))+(.47 if mode=="air" else .0)+sneak*.61,min(1,dt*9))
 	for i in 2:
 		ears[i].rotation.x=.11*sin(clock*5+i)+step*.18
 		feet[i].rotation.x=lerp(feet[i].rotation.x,step*(1 if i else -1)*(.95+.23*bound) if mode!="air" else .6-i,min(1,dt*24))
@@ -273,16 +277,20 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	if climbing: angle=1.37 if mode=="pull" else 1.14+step*.33
 	if mode=="swing":
 		angle=1.74
-		body.rotation.x=.21
+		body.rotation.x=lerpf(body.rotation.x,.53,1-exp(-18*dt))
 	if mode=="wallrun": angle=.38
-	if mode in ["heal","reload","plating"]: angle=.65+.3*sin(clock*11)
+	if mode in ["heal","plating"]: angle=.65+.3*sin(clock*11)
+	var reload_arc=sin(progress*PI) if mode=="reload" else 0.0
+	if mode=="reload":
+		angle=.04+.81*reload_arc-.28*sin(progress*TAU)
+		head.rotation.x-=reload_arc*.24
 	if mode=="dive": angle=1.4
 	if mode=="throw": angle=1.62
 	if axe.visible and mode not in ["heal","lift"]: angle=.85
 	arms.rotation.x=lerp(arms.rotation.x,angle+kick*.39,min(1,dt*18))
 	arms.rotation.y=lerp(arms.rotation.y,.65 if mode in ["heal","plating"] else step*.068,min(1,dt*14))
-	arms.rotation.z=lerp(arms.rotation.z,-.65 if mode=="reload" else (-.53 if climbing else -.035)*step,min(1,dt*15))
-	arms.position.z=-.35+kick*.104
+	arms.rotation.z=lerp(arms.rotation.z,-.92*reload_arc if mode=="reload" else (-.53 if climbing else -.035)*step,min(1,dt*15))
+	arms.position.z=-.35+kick*.104+.18*reload_arc
 	if axe.visible:
 		arms.rotation.y=lerpf(arms.rotation.y,-.81,minf(1,dt*28))
 		arms.rotation.z=lerpf(arms.rotation.z,.65,minf(1,dt*18))

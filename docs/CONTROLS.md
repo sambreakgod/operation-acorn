@@ -133,3 +133,20 @@ In Simple touch mode, face a low barrier and tap **Cover** when it appears. Aim 
 Sprint before jumping for a longer leap outside the training course. Keep pushing towards a clear climbable lip on descent to catch it automatically. Pull back to brake a slide.
 
 Select **Bag → Search nearby** within 3.2 metres of accessible loot. Tap a row to take as much of that item as fits, or choose **Take all that fits**. Rows show total stack weight and the quantity you can carry. After searching, automatic pickup stays off for that bag until you move away. Easy collects ordinary enemy salvage within 1.6 metres. Backpack upgrades still get priority at full range.
+
+## Wild Frontier
+
+| Action | Keyboard and mouse | Phone | Controller |
+| --- | --- | --- | --- |
+| Grapple | Aim high with right mouse, press Space | Aim high, tap Hook | Left trigger + A |
+| Steer and release | WASD, Space | Left stick, Let go | Left stick, A |
+| Hide in red berries | Hold Ctrl | Stop and tap Duck | Hold right stick down |
+| Silent strike | F from behind | Tap Silent | Left shoulder |
+
+Aim with a ranged weapon at a clear climbable surface within 24 metres. A gold ring means the hook is ready. Normal jumping still works without the ring. Grappling costs 18 stamina and is disabled during the timed Canopy Run. The seven fixed swing loops still work with Jump alone.
+
+## Village raids
+
+Open the forest floor map with M or tap the minimap. **K** marks a raid-only key. **V** marks the matching door once you hold that key. Use E, the controller's X button or the touch Use button at both. A gold ring highlights the village with bonus loot. Even after the countdown you can still unlock the room.
+
+In **Bag → Search nearby**, quick pickup takes a stack on tap. Choose **Inspect items** to browse without picking anything up. The yellow Take button collects the displayed quantity. Close the bag to leave the rest where it is.

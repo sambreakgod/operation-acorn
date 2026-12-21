@@ -6,6 +6,8 @@ var strength=0.0
 var phase="Sunny"
 var sheltered=false
 var next_probe=0.0
+var mist=0.0
+var breeze=0.0
 var offset=randf_range(-18,18)
 
 func setup(w):
@@ -35,13 +37,26 @@ func setup(w):
 	drops.emitting=false
 	w.add_child(drops)
 
+func hearing():
+	return 1.0 if sheltered else 1.0-.22*strength-.2*storm.peak
+
+func visibility_at(point):
+	if point.y < -10: return 1.0
+	return 1.0-.37*mist-.14*strength-.1*storm.peak
+
 func tick(raid):
 	var w=raid.forest
 	var p=raid.player.position
 	var t=raid.clock.sky_time()
-	var cycle=fposmod(raid.clock.elapsed+offset,276)
-	strength=smoothstep(54,82,cycle)*(1-smoothstep(132,159,cycle))
-	var mist=smoothstep(136,160,cycle)*(1-smoothstep(180,219,cycle))
+	var elapsed=raid.clock.elapsed+offset
+	var cycle=fposmod(elapsed,276)
+	# Subsequent fronts vary in duration, intensity and direction.
+	var front=maxi(0,floori(elapsed/276))
+	var weight=[1.0,.52,.84,.68][front%4]
+	cycle+=sin(cycle*TAU/276)*[0,23,-12,14][front%4]
+	breeze=sin(elapsed*.095)+.54*sin(elapsed*.31)
+	strength=weight*smoothstep(54,82,cycle)*(1-smoothstep(132,159,cycle))
+	mist=smoothstep(136,160,cycle)*(1-smoothstep(180,219,cycle))
 	phase="Showers" if strength>.28 else ("Mist" if mist>.3 else ("Clear" if t>1440 else "Sunny"))
 	w.env.fog_density=.0075+.006*strength+.02*mist
 	w.env.background_color=w.env.background_color.lerp(Color("759bbf").darkened(.66*smoothstep(1440,1620,t)),strength*.81)
@@ -54,9 +69,10 @@ func tick(raid):
 		next_probe=raid.clock.elapsed+.17
 		sheltered=not raid.ray(p+Vector3.UP*1.55,p+Vector3.UP*10).is_empty()
 	storm.tick(raid,cycle,strength,mist,sheltered)
+	storm.gusts.gravity.z=breeze*(.43+strength)
 	if storm.peak>.25: phase="Thunderstorm"
-	drops.gravity=Vector3(2+10*storm.peak,-17-13*storm.peak,0)
-	drops.position=p+Vector3(-1-2*storm.peak,9,0)
+	drops.gravity=Vector3(2+10*storm.peak,-17-13*storm.peak,breeze*7)
+	drops.position=p+Vector3(-1-2*storm.peak,9,-breeze*1.13)
 	drops.emitting=strength>.02 and not sheltered
 	drops.visible=drops.emitting
 	drops.color=Color(1,1,1,strength*(.54+.42*storm.peak))

@@ -41,7 +41,7 @@ func _draw():
 		draw_rect(Rect2(0,0,size.x,h),Color("071e33"))
 		draw_rect(Rect2(0,size.y-h,size.x,h),Color("071e33"))
 		if h>50:
-			text_at(Vector2(size.x*.5,size.y-22),"◆   PICKUP COMPLETE     /     "+Oakwood.CALLSIGNS[raid.clock.beacon].to_upper(),GOLD,22,true)
+			text_at(Vector2(size.x*.5,size.y-22),"◆   PICKUP COMPLETE     /     "+raid.vaults.calls[raid.clock.beacon].to_upper(),GOLD,22,true)
 		return
 	if raid.outcome!="": return
 	if layout.editing:
@@ -95,18 +95,18 @@ func _draw():
 		offset=lift.p-player.position
 		text_at(Vector2(x,top+31),"Floor lift  •  %d m"%ceil(offset.length()),MINT,20,true)
 	elif raid.easy and clock.beacon==-1:
-		var goal="Bird beacon"
+		var goal=raid.vaults.calls[index] if index>=Oakwood.EXITS.size() else "Bird beacon"
 		var tint=MINT
 		if is_instance_valid(raid.supply) and player.position.distance_to(raid.supply.position)<14 and raid.exit_index<0:
 			offset=raid.supply.position-player.position
 			goal="Walk to crate"
 			tint=GOLD
-		if raid.exit_index>=0: goal="Call the bird"
+		if raid.exit_index>=0: goal="Call the bird" if index<Oakwood.EXITS.size() else "Call   •   Predator risk"
 		if not clock.can_call(): goal="Airspace closed"
 		if player.ads<.5 and clock.can_call() and raid.exit_index<0: guide_arrow(offset,tint)
 		text_at(Vector2(x,top+31),goal+("   %d m"%ceil(offset.length()) if raid.exit_index<0 and clock.can_call() else ""),tint,20,true)
 	elif clock.beacon==-1:
-		text_at(Vector2(x,top+31),"◆ "+Oakwood.CALLSIGNS[index]+"  %dm"%offset.length(),MINT,20,true)
+		text_at(Vector2(x,top+31),"◆ "+raid.vaults.calls[index]+"  %dm"%offset.length(),MINT,20,true)
 	if clock.beacon!=-1:
 		if player.ads<.5 and raid.easy and offset.length()>4: guide_arrow(offset,MINT)
 		var secs=clock.arrival-clock.elapsed
@@ -155,6 +155,14 @@ func _draw():
 		for i in 4:
 			var a=PI*.5*i
 			draw_arc(mid,19+(.16-player.hit)*116,a+.48,a+1.09,10,ring_color,3,true)
+	if raid.hook.ready or raid.hook.active:
+		var grab="JUMP  •  HOOK" if raid.hook.ready else "JUMP  •  RELEASE"
+		var prompt_pos=mid if raid.hook.ready else mid+Vector2(0,122)
+		plate(prompt_pos+Vector2(-94,43),Vector2(188,33))
+		text_at(prompt_pos+Vector2(0,66),grab,GOLD,17,true)
+		if raid.hook.ready: draw_arc(mid,16,0,TAU,32,GOLD,3,true)
+	elif player.ads>.98 and (player.weapon=="Precision" or raid.profile.bag.has("Sight")):
+		if player.sight_range>0: text_at(mid+Vector2(61,-29),"%d m"%roundi(player.sight_range),MINT,17,true)
 	var scoped=player.ads>.98 and player.weapon=="Precision"
 	if scoped:
 		var radius=size.y*.272
@@ -200,6 +208,10 @@ func _draw():
 		text_at(slot+Vector2(50,32),"BARK ×%d"%raid.profile.bag["Bark plate"],GOLD,17,true)
 		text_at(slot+Vector2(50,65),"FIT" if controls.mobile else "Z   FIT",CREAM,20,true)
 	var status=player.effects.keys()
+	if player.finisher: status.append("Silent strike" if controls.mobile else "F • Silent strike")
+	elif raid.stealth.hidden: status.append("Hidden")
+	elif raid.stealth.close: status.append("Stay low" if raid.stealth.exposed<=0 else "Exposed")
+	elif raid.stealth.quiet: status.append("Sneaking")
 	if player.recovering(): status.append("Recovering")
 	if player.gliding: status.append("Gliding")
 	if player.peeking: status.append("Peek")
@@ -282,7 +294,7 @@ func prepare_touch():
 				for key in ["shoulder","camera","reload","strike","dodge","grenade","trap","gadget"]:
 					pad.buttons.erase(key)
 				if player.axe_near: pad.buttons.strike=layout.positions.strike
-				if not pad.crouching and not player.cover_ready and not player.climbing and not (player.sprinting and player.is_on_floor() and player.stamina>=14): pad.buttons.erase("crouch")
+				if not raid.stealth.close and not pad.crouching and not player.cover_ready and not player.climbing and not (player.sprinting and player.is_on_floor() and player.stamina>=14): pad.buttons.erase("crouch")
 				if player.hp>=player.traits[4] and player.effects.is_empty():
 					pad.buttons.erase("heal")
 				elif not Catalog.MEDS.keys().any(func(item): return item in raid.profile.bag):
@@ -296,7 +308,10 @@ func touch_layout():
 	var labels={"more":"LESS" if pad.expanded else "MORE","grenade":"NUT ×%d"%raid.gear.stock(raid.player),"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SIDE",
 		"aim":"EXIT" if pad.aiming else "AIM","strike":"AXE","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
-	if raid.vines.active: labels.jump="LET GO"
+	if raid.player.finisher: labels.strike="SILENT"
+	if raid.hook.ready: labels.jump="HOOK"
+	elif raid.hook.active: labels.jump="LET GO"
+	elif raid.vines.active: labels.jump="LET GO"
 	elif raid.vines.nearby: labels.jump="SWING"
 	if raid.player.sprinting: labels.crouch="SLIDE"
 	elif raid.player.cover_ready and not pad.crouching: labels.crouch="COVER"
@@ -429,8 +444,8 @@ func draw_map():
 		var p=center+Oakwood.PLACES[name_]*scale_map
 		draw_circle(p,8,GOLD)
 		text_at(p+Vector2(0,24 if name_=="Mushroom Grove" else -15),name_,CREAM,17,true)
-	for i in Oakwood.EXITS.size():
-		text_at(center+Oakwood.EXITS[i]*scale_map,"◆ "+Oakwood.CALLSIGNS[i],MINT,18,true)
+	for i in raid.forest.beacons.size():
+		text_at(center+Oakwood.flat(raid.forest.beacons[i].position)*scale_map,"◆ "+raid.vaults.calls[i],MINT,18,true)
 	var point=center+Oakwood.flat(raid.player.position)*scale_map
 	if raid.levels.layer(raid.player.position)==0:
 		draw_circle(point,7,CREAM)
@@ -443,8 +458,7 @@ func draw_map():
 		var p=center+Oakwood.DENS[name_]*scale_map
 		draw_circle(p,10,RED)
 		text_at(p+Vector2(-3,5),"!",INK,14)
-		if name_ in raid.explored:
-			text_at(p+Vector2(0,64),name_,CREAM,16,true)
+		text_at(p+Vector2(0,91),name_,CREAM,16,true)
 	text_at(Vector2(59,253),"!   Alarm lockbox",RED,17)
 	for pos in raid.events.drop_points():
 		event_icon(center+Oakwood.flat(pos)*scale_map,false)
@@ -454,7 +468,18 @@ func draw_map():
 	event_icon(Vector2(66,316),true)
 	text_at(Vector2(84,322),raid.events.crown_name if raid.events.hunting() else "Crowned hunt",RED,17)
 	Encounters.map(self,center,scale_map)
-	text_at(Vector2(59,369),"Tap or press M to close",CREAM,15)
+	for room in raid.vaults.rooms:
+		if room.open: continue
+		var mark=center+Oakwood.flat(room.face if room.held else room.point)*scale_map
+		draw_circle(mark,13,INK)
+		if is_same(room,raid.vaults.rooms[raid.vaults.priority]) and raid.clock.elapsed<raid.vaults.deadline:
+			draw_arc(mark,16,0,TAU,32,GOLD,3,true)
+		text_at(mark+Vector2(0,6),"V" if room.held else "K",GOLD,18,true)
+	var rush=raid.vaults.rooms[raid.vaults.priority]
+	text_at(Vector2(59,365),"K   Market key    /    V   Vault",GOLD,16)
+	if not rush.open and raid.clock.elapsed<raid.vaults.deadline:
+		text_at(Vector2(59,393),rush.name+" rush   "+RaidClock.stamp(raid.vaults.deadline-raid.clock.elapsed),MINT,16)
+	text_at(Vector2(59,509),"Tap or press M to close",CREAM,15)
 
 func event_icon(pos,hunt):
 	draw_circle(pos,11,INK)
@@ -508,12 +533,18 @@ func minimap(player,clock):
 		for site in Oakwood.PLACES.values()+[Vector2(72,0)]:
 			var delta=projection*(site-origin)
 			if delta.length()<74: draw_circle(center+delta,5,GOLD)
-		for den in Oakwood.DENS.values():
-			var delta=projection*(den-origin)
+		for room in raid.vaults.rooms:
+			if room.open: continue
+			var mark=projection*(Oakwood.flat(room.face if room.held else room.point)-origin)
+			if mark.length()<74:
+				draw_circle(center+mark,9,INK)
+				text_at(center+mark+Vector2(0,5),"V" if room.held else "K",GOLD,15,true)
+			if room.held: continue
+			var delta=projection*(Oakwood.flat(room.base)-origin)
 			if delta.length()<72: text_at(center+delta+Vector2(0,7),"!",RED,21,true)
-		for i in Oakwood.EXITS.size():
+		for i in raid.forest.beacons.size():
 			if clock.beacon>=0 and i!=clock.beacon: continue
-			var delta=projection*(Oakwood.EXITS[i]-origin)
+			var delta=projection*(Oakwood.flat(raid.forest.beacons[i].position)-origin)
 			text_at(center+delta.limit_length(74)+Vector2(0,6),"◆",MINT,18,true)
 		for pos in raid.events.drop_points():
 			event_icon(center+(projection*(Oakwood.flat(pos)-origin)).limit_length(68),false)

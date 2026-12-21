@@ -157,3 +157,17 @@ Red braces identify destructible cover. A plank wall has 95 health. A crate has 
 Three predators share the existing encounter budget. A fox patrols west of the Pond and pounces, a viper guards the underground Spore Lab with a short venom strike, and a night reinforcement slot can spawn a diving owl that slows its target. Each gives a sound and on-screen warning before committing to a direction. Break sight or sidestep during the warning. Each carries amber, acorns and medical supplies.
 
 Enemy salvage uses a shared satchel mesh and a beam for higher rarity drops. Search lists rare items first. Taking one stack leaves the rest on the ground and updates the beam. Capacity and extraction rules still apply.
+
+## Wild Frontier
+
+The cord reels toward a visible climbable anchor while the player steers across the line. A body sweep stops at obstacles. Webs, a broken line of sight and moving out of range interrupt the pull. Jump releases early with momentum.
+
+Sixteen red-berry bushes offer concealment while crouched. A close search can uncover the player. Alerted enemies check a larger radius and the Queen ignores concealment. Shooting, throwing a grenade or landing an ordinary axe hit breaks concealment for 2.4 seconds. Only unaware, unarmoured ordinary ground targets are eligible for silent rear strikes. The axe checks reach, facing and cover at contact.
+
+Rain reduces the distance at which foes hear exposed player shots. Mist shortens visual detection above ground. Later fronts vary in strength, duration and wind. Automatic weapons have a repeatable horizontal sweep which resets between bursts. A fitted Sight adds range readout and zoom. The longrifle retains its dedicated magnification.
+
+## Into the Wild
+
+Honeybell and Clover End each have a separate vault behind the alarm chest. Keys use raid-local state and never enter trade or storage. Each lock spends its own key once and creates one vault cache and one village pickup site. Easy pickup leaves vault contents for manual collection. A randomly chosen village offers royal resin and 65 extra acorns if opened before 03:00, extended to 04:30 by the Courier loft. At dusk, a remaining locked village gets a second rush until night, with the Golden Nutcracker added. If both rooms are open, neither restocks.
+
+Foxes and owls patrol between landmarks. Sprinting can draw them to a sound even outside visual range. Village calls may redirect a nearby predator or spawn a responding fox within the population budget. A rotating flare accompanies a second alert. Death, missed birds and extraction follow the standard raid rules. The market route is optional.

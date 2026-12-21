@@ -203,3 +203,11 @@ godot --audio-driver Dummy --resolution 900x410 --fixed-fps 60 -s tests/mobile_s
 The first two scripts cover loot selection and capacity, pickup distances, sound loading, ledge catches, sprint jumps, predator placement, cover, warnings, hits and drops. The third needs a display. It samples the south approach at 70% resolution with shadows off.
 
 One Mesa llvmpipe virtual-display comparison before and after the audio and environment changes, before adding predators, measured main scene creation at 874 / 289 ms, deployment at 882 / 762 ms, draw calls at 435 / 423 and primitives at 335,521 / 305,877. Timings vary with host load. The compressed sound bank adds about 1.2 MB to the web download. Check stereo positioning, touch comfort, battery use and sustained frame rate on physical devices separately.
+
+## Wild Frontier
+
+Run `godot --headless --fixed-fps 60 -s tests/frontier.gd -- --test-profile` after import. The fixture uses a raised platform for deterministic hook, sight, awareness and weather checks. It also covers automatic burst reset and reload animation timing. For a manual check, aim up the Great Oak from its south side and steer sideways during the pull. Check that the rope stays visible and Jump becomes Let go. Test hiding near the south entrance with a red-berry bush. Physical phone touch ergonomics and sustained performance still need device testing.
+
+## Into the Wild
+
+After import, run `godot --headless --fixed-fps 60 -s tests/into.gd -- --test-profile`. The 33 checks cover fox patrol, both key and door pairs, movement through doors, inspection and single transfers, village calls, a missed pickup, saved loot, construction, a second deployment, dusk rewards and a failed raid. The fixture moves to each interaction point and advances the bird clock directly. Verify continuous routes and physical device controls separately.

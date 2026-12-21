@@ -56,7 +56,7 @@ const ITEMS = {
 	"Quick loader":[0.55,90,2,"Fitted automatically • 20% faster reload time"],
 	"Moss wrap":[0.2,29,1,"Fitted automatically • 35% smaller noise radius"],
 	"Royal resin":[0.45,370,4,"Fitted automatically • 12% more damage"],
-	"Sight":[0.4,55,2,"Fitted automatically • 30% less spread"],
+	"Sight":[0.4,55,2,"Rangefinder • closer aim • 30% less spread"],
 	"Bandage":[0.3,9,0,"Stops bleeding • restores 35 HP"],
 	"Medkit":[0.8,22,1,"Stops bleeding • restores 75 HP"],
 	"Antidote":[0.2,10,1,"Clears venom and webs • restores 15 HP"],

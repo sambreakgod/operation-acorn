@@ -3,18 +3,21 @@ extends RefCounted
 
 # Permanent construction uses stored resources. Each fixture fits one local mount.
 const PLANS={
+	"Courier loft":[90,"Amber",1,"Extend the village vault rush by 90 seconds each raid."],
 	"Medical room":[52,"Scrap",3,"Receive a second issued dressing on every raid."],
 	"Armoury":[75,"Battery",1,"Supply cases yield 25% more ammunition."],
 	"Bird perch":[85,"Cap",3,"Captain Beak pays 10 acorns per safe return."],
 	"Trophy room":[95,"Royal jelly",1,"Earn an extra 40 XP for each Queen kill."]
 }
-const MOUNTS={"Medical room":Vector3(-.73,0,-1.8),"Armoury":Vector3(2.95,0,-2.15),
+const MOUNTS={"Courier loft":Vector3(-2.3,0,-1.65),"Medical room":Vector3(-.73,0,-1.8),"Armoury":Vector3(2.95,0,-2.15),
 	"Bird perch":Vector3(2.66,0,.31),"Trophy room":Vector3(.59,0,-2.41)}
 
 static func build(home,rooms):
 	for room in rooms:
 		var fixture=Carve.new()
 		match room:
+			"Courier loft":
+				loft(fixture,Vector3.ZERO)
 			"Medical room":
 				fixture.block(Vector3.UP*.65,Vector3(1.24,1.29,.6),"702d26")
 				fixture.block(Vector3.UP*1.33,Vector3(1.33,.119,.66),"b08c5c")
@@ -49,3 +52,11 @@ static func build(home,rooms):
 				fixture.oval(Vector3.UP*1.91,Vector3(.306,.172,.306),"ba702e")
 				fixture.beam(Vector3.UP*1.95,Vector3(.102,2.21,0),.067,.039,Woodland.BRASS)
 		fixture.attach(home,MOUNTS[room])
+
+static func loft(m,p):
+	m.beam(p,p+Vector3.UP*1.28,.107,.09,"83402b")
+	m.block(p+Vector3.UP*1.55,Vector3(.92,.83,.72),"ffac35")
+	for side in [-1,1]:
+		m.block(p+Vector3(side*.275,2.11,0),Vector3(.74,.14,.98),"09aa90",Vector3(0,0,-side*.56))
+	m.oval(p+Vector3(0,1.64,.366),Vector3(.23,.23,.034),"462739")
+	m.beam(p+Vector3(0,1.35,.36),p+Vector3(0,1.35,.7),.055,.043,"702d26")

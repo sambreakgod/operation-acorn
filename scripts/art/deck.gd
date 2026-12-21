@@ -5,6 +5,7 @@ const PAGES=["Storage","Trading post","Contracts","Construction","Practice","Dep
 const COLORS=["24c7b9","fa6344","ffc22e","7487f6","ec5474","15c392"]
 const WOOD="824338"
 const RIM="ffc666"
+var runners=[]
 var vendor
 var owl
 var sign
@@ -16,6 +17,12 @@ static func station(i):
 
 func build(rooms,data):
 	var trim=Profile.Lockers.THEMES[data.trim]
+	for i in (2 if "Courier loft" in rooms else 1):
+		var runner=preload("res://scenes/squirrel.tscn").instantiate()
+		add_child(runner)
+		runner.build("Black" if i else "Red","Sling")
+		runner.scale=Vector3.ONE*.78
+		runners.append(runner)
 	var m=Carve.new()
 	var rng=RandomNumberGenerator.new()
 	rng.seed=407
@@ -121,6 +128,8 @@ func build(rooms,data):
 				owl.position=p+Vector3.UP*1.74
 				owl.rotation.y=PI
 				owl.scale=Vector3.ONE*.305
+	if "Courier loft" in rooms:
+		Facilities.loft(m,Vector3(8.82,0,-1.23))
 	for i in 38:
 		var p=Vector3((i-19)*.5,3.3+.32*cos(i*PI/6),-4.5)
 		var q=Vector3(p.x+.5,3.3+.32*cos((i+1)*PI/6),p.z)
@@ -169,3 +178,13 @@ func trophies(d,p,m,trim):
 		for s in [-1,1]:
 			m.beam(a+Vector3(s*.13,.47,0),a+Vector3(s*.36,.79,0),.052,.04,tone)
 		if counts[j]>0: m.oval(a+Vector3.UP*.96,Vector3(.15,.18,.15),tone)
+
+func deliver(dt,t):
+	for i in runners.size():
+		var runner=runners[i]
+		var phase=t*.44+i*PI
+		var speed=cos(phase)*3.13
+		runner.position=Vector3(sin(phase)*7.1,.04,1.16+i*2.37)
+		runner.rotation.y=lerp_angle(runner.rotation.y,-signf(speed)*PI*.5 if absf(speed)>.54 else 0.0,1-exp(-9*dt))
+		runner.pose(dt,absf(speed))
+		runner.gun.hide()

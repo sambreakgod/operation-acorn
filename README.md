@@ -104,6 +104,18 @@ Find **Lantern Row** on the east side of the map. Cross the treetop bridges or f
 
 ![The extraction bird carrying a scout](docs/images/rescue.png)
 
+## Into the Wild
+
+Visit Honeybell or Clover End. The gold ring on the floor map marks the active vault rush. Find the market key **K**, descend the ramp to **V** and open the door behind the alarm chest. Opening a vault activates a village extraction that can draw a fox or owl. The original three beacons stay open.
+
+![Inspecting a vault find before taking it](docs/images/inspector.png)
+
+## Wild Frontier
+
+Aim high at the Great Oak and press Jump when the gold hook appears. Steer during the pull and jump again to let go. Crouch in red-berry bushes to hide, then approach an unaware enemy from behind for a silent axe strike.
+
+![Grappling toward the Great Oak in a landscape raid](docs/images/grapple.png)
+
 ## Woodland Survival
 
 Sprint into a jump and hold forward to catch a ledge. Listen for a fox near the Pond, a viper in the Spore Lab and an owl after dark. Stop by a salvage bag and choose **Bag → Search nearby** to select individual stacks.

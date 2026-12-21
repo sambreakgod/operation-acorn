@@ -30,6 +30,10 @@ var wall_used=false
 var brace=0.0
 var spring=0.0
 var pivot_height=1.36
+var sight_range=0.0
+var hook_view=0.0
+var finisher=false
+var sequence=0
 var recoil_speed=0.0
 var muzzle_time=0.0
 var swap_weapon=""
@@ -231,13 +235,13 @@ func tick(dt,c):
 	for timer in ["pain","hit","lock","cooldown","land","dodge","footstep","vault","kick_time","brace","slide_time"]:
 		set(timer,max(0,get(timer)-dt))
 	var sensitivity=profile.data.options.Sensitivity*.000049
-	aiming=c.aim_held and not raid.vines.active and busy<=0 and not hatchet and not climbing and dodge<=0 and vault<=0 and parkour.roll<=0
+	aiming=c.aim_held and not raid.vines.active and not raid.hook.active and busy<=0 and not hatchet and not climbing and dodge<=0 and vault<=0 and parkour.roll<=0
 	zoom=move_toward(zoom,float(aiming),dt*5.7)
 	# Slow deliberate thumb corrections over a visible target. A fast swipe
 	# still turns at full speed and lifting the thumb stops rotation.
 	if c.get("simple_touch",false) and aiming and is_instance_valid(under_sight) and not under_sight.dead:
 		sensitivity*=1.0-.5*profile.data.options.Assist*.01*(1.0-smoothstep(150,730,c.look.length()/maxf(dt,.001)))
-	var delta_look=c.look*sensitivity*(1-(.68 if weapon=="Precision" and not hatchet else .44)*zoom)
+	var delta_look=c.look*sensitivity*(1-(.68 if weapon=="Precision" and not hatchet else (.54 if profile.bag.has("Sight") else .44))*zoom)
 	yaw-=delta_look.x
 	pitch=clamp(pitch-delta_look.y,-1.17,1.14)
 	if c.has("camera"):
@@ -261,16 +265,18 @@ func tick(dt,c):
 	if profile.data.auto_sprint and c.move.y<-.8 and not aiming and not c.fire_held: c.sprint_held=true
 	follow_heading(dt,c)
 	move_scout(dt,c)
+	raid.stealth.update(self,dt)
 	var steady=aiming and is_on_floor() and velocity.slide(Vector3.UP).length()<.65 and pain<=0 and busy<=0
 	focus=move_toward(focus,1.0 if steady else 0.0,dt*(2.7 if steady else 6.0))
 	view(dt)
+	raid.hook.search(self)
 	update_trigger(dt)
 	if busy>0:
 		if activity=="strike" and busy>SWING-CONTACT and busy-dt<=SWING-CONTACT:
 			raid.melee()
 		busy-=dt
 		if busy<=0: complete_action()
-	elif not raid.vines.active and not climbing and dodge<=0 and vault<=0 and parkour.roll<=0:
+	elif not raid.vines.active and not raid.hook.active and not climbing and dodge<=0 and vault<=0 and parkour.roll<=0:
 		if c.has("plate"): fit_plate()
 		elif c.has("heal"):
 			for id in ["Antidote","Dressing","Bandage","Medkit","Energy nut"]:
@@ -287,7 +293,7 @@ func tick(dt,c):
 				busy=SWING
 				action_duration=busy
 				activity="strike"
-				raid.sound.play("swing")
+				if not finisher: raid.sound.play("swing")
 			elif c.fire_held or c.has("fire"): shoot(c.assist)
 			elif c.has("gadget") and profile.bag.has("Decoy"):
 				Catalog.add(profile.bag,"Decoy",-1)
@@ -315,7 +321,11 @@ func tick(dt,c):
 	if raid.gear.throwing>0: mode="throw"
 	if vault>0: mode="vault"
 	if kick_time>0: mode="kick"
-	if raid.vines.active: mode="swing"
+	if raid.vines.active or raid.hook.active: mode="swing"
+	var victim=raid.axe_target() if raid.stealth.quiet else null
+	finisher=raid.stealth.can_finish(self,victim)
+	model.progress=clampf(1-busy/maxf(.01,action_duration),0,1)
+	model.sneaking=raid.stealth.quiet
 	axe_near=c.get("simple_touch",false) and not hatchet and not climbing and raid.axe_target()!=null
 	sail.visible=gliding
 	if gliding: sail.rotation.z=clampf(-local_speed.x*.05,-.35,.35)
@@ -354,6 +364,7 @@ func move_scout(dt,c):
 		grip.advance(self,dt,c)
 		return
 	var dir=transform.basis*Vector3(c.move.x,0,c.move.y)
+	if raid.hook.update(self,dt,c,dir): return
 	if raid.vines.update(self,dt,c,dir): return
 	var effort=1.0+Catalog.mass(profile.bag)*.007
 	var boost=1+profile.data.skills.Mobility*.04
@@ -599,7 +610,7 @@ func follow_heading(dt,c):
 	if c.get("looking",false) or c.look.length_squared()>0 or c.aim_held or c.fire_held or c.has("fire"):
 		pitch_delay=1.25
 		manual_view=true
-	if id<0 or climbing or dodge>0 or slide_time>0: return
+	if id<0 or raid.hook.active or climbing or dodge>0 or slide_time>0: return
 	if manual_view:
 		# Ease out of auto-follow without abruptly rotating the travel vector.
 		travel_bias=lerp_angle(travel_bias,0,1-exp(-11*dt))
@@ -627,13 +638,14 @@ func view(dt):
 	lateral_kick*=exp(-16*dt)
 	# Look up the trunk and keep the boom beneath the next branch.
 	grip_view=lerpf(grip_view,1.0 if climbing and not aiming else 0.0,1-exp(-12*dt))
-	camera.rotation=Vector3(pitch+recoil+.23*grip_view,lateral_kick,shake*.14)
+	hook_view=lerpf(hook_view,float(raid.hook.active),1-exp(-9*dt))
+	camera.rotation=Vector3(pitch+recoil+.23*grip_view-.21*hook_view,lateral_kick,shake*.14)
 	ads=smoothstep(0,1,zoom) if not hatchet else 0.0
 	var height=lerpf(.84 if low else 1.36,1.0 if low else 1.53,ads)
 	if raid.course.progress>=0 and not aiming: height+=.52
 	pivot_height=lerpf(pivot_height,height,1-exp(-22*dt))
 	var pivot=Vector3.UP*(pivot_height-.24*grip_view-landing_dip*profile.data.options.Shake*(1-zoom))
-	offset=lerpf(offset,shoulder*.32,1-exp(-12*dt))
+	offset=lerpf(offset,shoulder*(.32+.96*hook_view),1-exp(-12*dt))
 	var target_distance=DISTANCES[profile.data.camera]
 	view_distance=target_distance if dt==0 else lerpf(view_distance,target_distance,1-exp(-10*dt))
 	var length=view_distance+.75*grip_view
@@ -659,7 +671,7 @@ func view(dt):
 	camera.position=pivot+arm*camera_arm
 	update_clearance(pivot)
 	model.visible=camera.position.distance_to(pivot)>1.55 and ads<.62
-	camera.fov=66+5.0*pace_view*(1-zoom)*profile.data.options.Shake-(41 if weapon=="Precision" and not hatchet else 23)*ads
+	camera.fov=66+5.0*pace_view*(1-zoom)*profile.data.options.Shake-(41 if weapon=="Precision" and not hatchet else (31 if profile.bag.has("Sight") else 23))*ads
 	sights.present(camera,weapon,profile.bag,smoothstep(.55,1,ads),model.kick)
 
 func update_clearance(pivot):
@@ -687,10 +699,12 @@ func muzzle_position():
 func update_trigger(dt):
 	var target=null
 	under_sight=null
-	if aiming and zoom>.65 and not hatchet and not climbing and dodge<=0 and vault<=0:
+	sight_range=0.0
+	if aiming and not raid.hook.ready and zoom>.65 and not hatchet and not climbing and dodge<=0 and vault<=0:
 		var eye=camera.global_position
-		var sight=raid.ray(eye,eye-camera.global_basis.z*48,3,[get_rid()])
-		if sight and sight.collider is Enemy and not sight.collider.dead:
+		var sight=raid.ray(eye,eye-camera.global_basis.z*108,3,[get_rid()])
+		if sight: sight_range=eye.distance_to(sight.position)
+		if sight_range<=48 and sight and sight.collider is Enemy and not sight.collider.dead:
 			under_sight=sight.collider
 			if profile.data.auto_fire and zoom>.8 and rounds(weapon)>0 and wear[weapon]>0 and not Catalog.GUNS[weapon].has("blast"):
 				var path=raid.ray(muzzle_position(),under_sight.center(),3,[get_rid()])
@@ -709,6 +723,7 @@ func shoot(assist,automatic=false):
 	if loaded[weapon]<=0:
 		reload()
 		return
+	raid.stealth.reveal()
 	loaded[weapon]-=1
 	Catalog.add(profile.bag,w.ammo,-1)
 	wear[weapon]=max(0,wear[weapon]-(0 if weapon=="Sling" else .36))
@@ -724,18 +739,22 @@ func shoot(assist,automatic=false):
 	spread*=(1-.16*focus)*brace_factor*(1+.48*motion+bloom*.68)
 	if aiming: spread*=.76 if weapon=="Scatter" else .26
 	if aiming and motion<.08 and bloom<.05 and w.pellets==1: spread*=.25
-	bloom=minf(1,bloom+.32)
+	if bloom<.02: sequence=0
+	sequence+=1
+	bloom=minf(1,bloom+(.24 if w.delay<.15 else .32))
 	raid.volley(self,origin,point,w,spread)
 	var impulse=deg_to_rad(w.kick)*brace_factor*(1+.37*bloom)*(.75 if aiming else 1.0)
 	if raid.easy: impulse*=.55
 	impulse*=1-.24*focus
 	recoil_speed+=impulse*52
 	if weapon not in ["Sling","Bow"]: muzzle_time=.068
-	lateral_kick=impulse*randf_range(-.18,.18)*(1-.55*focus)
+	# Sustained automatic fire follows a repeatable sweep, resetting after a pause.
+	var drift=sin((sequence-1)*.84)*.46 if w.delay<.15 else randf_range(-.15,.15)
+	lateral_kick=impulse*drift*(1-.55*focus)
 	model.kick=1
 	cooldown=w.delay
 	raid.sound.play(weapon)
-	raid.noise(position,w.noise)
+	raid.noise(position,w.noise*raid.sky.hearing())
 
 func reload():
 	if loaded[weapon]>=min(rounds(weapon),Catalog.GUNS[weapon].mag): return

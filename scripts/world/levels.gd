@@ -84,7 +84,7 @@ func nearest(p):
 
 func ride(raid,gate):
 	var scout=raid.player
-	if scout.busy>0 or scout.dodge>0 or scout.vault>0 or scout.climbing or scout.parkour.roll>0: return
+	if raid.hook.active or scout.busy>0 or scout.dodge>0 or scout.vault>0 or scout.climbing or scout.parkour.roll>0: return
 	scout.position=gate.dest+Vector3.UP*.36
 	scout.velocity=Vector3.ZERO
 	scout.parkour.reset()
