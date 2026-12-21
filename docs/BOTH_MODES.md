@@ -1,4 +1,4 @@
-# Squirrels Gone Nuts playtest
+# Acorn Outlaws playtest
 
 Use the web build for Last Team Standing and Online squad. Both use the Oakwood player, camera, saved touch layout, weapons and movement controls. The Easy solo tutorial and Story Mode keep their original encounters.
 

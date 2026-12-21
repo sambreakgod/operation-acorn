@@ -17,9 +17,9 @@ async function run(){
     </script>`) + "</body></html>";
   const server=http.createServer((req,res)=>{
     if(req.url==="/"||req.url==="/?bots"||req.url==="/?adventures")res.end(pageHTML);
-    else if(req.url==="/squirrels-gone-nuts.webp"){
+    else if(req.url==="/acorn-outlaws.webp"){
       res.setHeader("Content-Type","image/webp");
-      res.end(fs.readFileSync("build/web/squirrels-gone-nuts.webp"));
+      res.end(fs.readFileSync("build/web/acorn-outlaws.webp"));
     }
     else if(req.url==="/peerjs-1.5.5.min.js"){
       res.setHeader("Content-Type","application/javascript");
@@ -39,9 +39,9 @@ async function run(){
       if(!i){
         await page.evaluate(async()=>{
           const banner=getComputedStyle(document.querySelector("#status"));
-          if(!document.title.includes("Squirrels Gone Nuts")||!banner.backgroundImage.includes("squirrels-gone-nuts.webp")||banner.backgroundSize!=="contain")throw Error("Loading artwork missing");
+          if(!document.title.includes("Acorn Outlaws")||!banner.backgroundImage.includes("acorn-outlaws.webp")||banner.backgroundSize!=="contain")throw Error("Loading artwork missing");
           const image=new Image();
-          image.src="squirrels-gone-nuts.webp";
+          image.src="acorn-outlaws.webp";
           await image.decode();
           if(image.naturalWidth!==1672)throw Error("Unexpected splash artwork");
         });

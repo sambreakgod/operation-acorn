@@ -22,18 +22,30 @@ var loading=false
 var pacing=preload("res://scripts/game/frame_pacing.gd").new()
 var adaptive=false
 
+func restore_progress():
+	var restored=profile.restore()
+	if profile.path!="user://oakwood.json" or OS.has_feature("web") or OS.has_feature("mobile"): return restored
+	# Desktop data lives under the game title. Import each missing file
+	# independently, newest title first, before the HUD reads its layout.
+	var root=OS.get_user_data_dir().get_base_dir()
+	for title in ["Squirrels Gone Nuts","Operation Acorn"]:
+		var folder=root.path_join(title)
+		if not restored and not FileAccess.file_exists(profile.path):
+			var previous=Profile.new()
+			previous.path=folder.path_join("oakwood.json")
+			if previous.restore():
+				profile.data=previous.data
+				restored=true
+				profile.save()
+		if not FileAccess.file_exists(hud.layout.path):
+			var layout=ConfigFile.new()
+			if layout.load(folder.path_join("controls.cfg"))==OK and (layout.has_section("layout") or layout.has_section("buttons")):
+				layout.save(hud.layout.path)
+	return restored
+
 func _ready():
 	if "--test-profile" in OS.get_cmdline_user_args(): profile.path="user://automation.json"
-	var restored=profile.restore()
-	# Desktop saves live in a folder named after the game. Copy a valid
-	# old profile once, leaving the original untouched.
-	if not restored and profile.path=="user://oakwood.json" and not OS.has_feature("web") and not OS.has_feature("mobile"):
-		var previous_save=Profile.new()
-		previous_save.path=OS.get_user_data_dir().get_base_dir().path_join("Operation Acorn/oakwood.json")
-		if not FileAccess.file_exists(profile.path) and previous_save.restore():
-			profile.data=previous_save.data
-			restored=true
-			profile.save()
+	var restored=restore_progress()
 	adaptive=controls.mobile or OS.has_feature("web")
 	if adaptive: pacing.defaults(profile.data,restored)
 	add_child(sfx)
