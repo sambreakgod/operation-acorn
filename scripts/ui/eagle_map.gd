@@ -106,6 +106,7 @@ func draw(ui):
 			ui.draw_circle(p,7,INK)
 			ui.draw_circle(p,5,GOLD)
 			var label=p+Vector2(0,23 if sites[title].y<=0 else -11)
+			if title in ["Abandoned Outpost","Mushroom Grove","The Fallen Log"]: label.y=p.y+23
 			label.x=clampf(label.x,box.position.x+62,box.end.x-62)
 			ui.label_at(label,title,MILK,17)
 	ui.draw_line(here,pin,GOLD,3,true)

@@ -125,6 +125,8 @@ func run():
 	planner.target=245
 	var preview=planner.draw.bind(sq)
 	var previous=sq.state
+	var previous_unit=sq.my_unit
+	sq.my_unit=null # Suppress the legacy squad HUD while drawing the flight preview.
 	sq.state=previous.duplicate(true)
 	sq.state.merge({"map":0,"flight":{"x":.8,"z":-.6},"step":72,"elapsed":3.6},true)
 	sq.draw.connect(preview)
@@ -132,6 +134,7 @@ func run():
 	await capture("eagle")
 	sq.draw.disconnect(preview)
 	sq.state=previous
+	sq.my_unit=previous_unit
 	sq.queue_redraw()
 	assert(sq.bodies.size()==14 and sq.bots)
 	assert(not sq.bird.visible)
