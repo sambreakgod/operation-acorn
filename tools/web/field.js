@@ -11,6 +11,9 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const random=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const limit=root.OakBots.limit;
+const blastTicks=8;
+const blastPoint=b=>b&&[b.x,b.y,b.z].every(Number.isFinite)&&
+ Math.max(Math.abs(b.x),Math.abs(b.z))<=limit&&Math.abs(b.y)<=120;
 const cell=n=>Math.round(clamp(n,-limit,limit))+limit;
 const ground=(s,p)=>s.height?.[cell(p.z)]?.[cell(p.x)]??0;
 const trail=[[0,-112],[112,-112],[112,0],[112,112],[0,112],[-112,112],[-112,0],[-112,-112]];
@@ -282,6 +285,16 @@ function accept(s,id,m){
   p.airborne=false;p.glide=1;return;
  }
  if(p.airborne)return;
+ // Cosmetic only. Damage still goes through the existing hit checks.
+ if(op==="detonate"){
+  if(typeof n!=="string"||n.length>80||(p.blast&&s.step-p.blast.at<blastTicks))return;
+  let coords;
+  try{coords=JSON.parse(n)}catch{return}
+  if(!Array.isArray(coords)||coords.length!==3)return;
+  const [x,y,z]=coords,blast={x,y,z,at:s.step};
+  if(blastPoint(blast)&&R.dist(p,blast)<=48)p.blast=blast;
+  return;
+ }
  // Relay the sound and tracer even when a human misses. Origin belongs
  // to the host's player record. Impacts and damage still arrive separately.
  if(op==="shot"||op==="sling"){
@@ -438,7 +451,10 @@ function before(s){
  for(const p of s.players)if(p.bot&&!p.hp&&!off(p)&&p.perch&&!R.layer(p)){
   delete p.perch;p.y=ground(s,p);
  }
- for(const p of s.players)if(p.confirms&&s.step-p[receiptStep]>12)delete p.confirms;
+ for(const p of s.players){
+  if(p.confirms&&s.step-p[receiptStep]>12)delete p.confirms;
+  if(p.blast&&s.step-p.blast.at>=blastTicks)delete p.blast;
+ }
  s.elapsed=s.step/20;s.timer=Math.max(0,s.duration-s.elapsed);
  s.feed=s.feed.filter(f=>f.until>s.step);s.pings=s.pings.filter(f=>f.until>s.step);
  if(!s.raid)zone(s);else insects(s);
@@ -532,6 +548,8 @@ function valid(s,unit){
    [b.wait,b.close,b.open,b.due,b.y].every(Number.isFinite))||
   !list(s.players,16)||!s.players.every(p=>unit(p)&&receipts(p)&&typeof p.name==="string"&&p.name.length<25&&
    typeof p.bot==="boolean"&&typeof p.run==="boolean"&&typeof p.airborne==="boolean"&&
+   (p.blast===undefined||(!p.bot&&blastPoint(p.blast)&&Number.isSafeInteger(p.blast.at)&&
+    p.blast.at>=0&&p.blast.at<=s.step&&s.step-p.blast.at<blastTicks))&&
    (p.shotGun===undefined||p.shotGun==="Sling"||typeof p.shotGun==="string"&&Object.hasOwn(R.guns,p.shotGun))&&
    (p.reloadingAt===undefined||(Number.isInteger(p.reloadingAt)&&p.reloadingAt>=0&&p.reloadingAt<=s.step))&&
    (p.ty===undefined||Number.isFinite(p.ty))&&Number.isFinite(p.reload)&&

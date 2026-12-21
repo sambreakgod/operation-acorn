@@ -156,12 +156,16 @@ func landscape():
 	terra=m.attach(self)
 	terra.material_override=weather
 	terra.create_trimesh_collision()
+	for child in terra.get_children():
+		if child is StaticBody3D: child.set_meta("surface","soil")
 	for i in [-1,1]:
 		solid(Vector3(i*(LIMIT+1),6,0),Vector3(1,120,2*EDGE),false)
 		solid(Vector3(0,6,i*(LIMIT+1)),Vector3(2*EDGE,120,1),false)
 
-func solid(pos,size,climbable=true):
+# Rays return the body, including for secondary shapes such as oak branches.
+func solid(pos,size,climbable=true,surface="wood"):
 	var body=StaticBody3D.new()
+	body.set_meta("surface",surface)
 	var node=CollisionShape3D.new()
 	if size is Vector3:
 		var box=BoxShape3D.new()
@@ -231,7 +235,7 @@ func scatter():
 			plant(p,radius)
 		else:
 			put(rocks[i%rocks.size()],at(p),Vector3.ONE*radius,77)
-			solid(at(p),Vector2(radius,1.55*radius))
+			solid(at(p),Vector2(radius,1.55*radius),true,"stone")
 			obstacles.append([p,radius])
 	for i in 160:
 		var p=Vector2(rng.randf_range(-96,96),rng.randf_range(79,96)*(-1 if i%2 else 1))
@@ -240,7 +244,7 @@ func scatter():
 		if i%3: plant(p,rng.randf_range(1.1,2.4))
 		else:
 			put(rocks[i%3],at(p),Vector3.ONE*2,61)
-			solid(at(p),Vector2(2,3))
+			solid(at(p),Vector2(2,3),true,"stone")
 			obstacles.append([p,2])
 	var tree_state=rng.state
 	for i in range(-136,137,8):
@@ -293,8 +297,8 @@ func scatter():
 			var h=cap[1]*grove.scale.x
 			if h<.53: continue
 			var tip=grove.global_transform*cap[0]
-			solid(tip-Vector3.UP*h*.31,Vector2(.14*h,1.42*h))
-			solid(tip+Vector3.UP*h*.06,Vector2(.48*h,.48*h))
+			solid(tip-Vector3.UP*h*.31,Vector2(.14*h,1.42*h),true,"leaf")
+			solid(tip+Vector3.UP*h*.06,Vector2(.48*h,.48*h),true,"leaf")
 
 func detail(high):
 	if skyline:
@@ -328,7 +332,7 @@ func field_sites():
 				var b=a+Vector3(side*3.33,-1.39,0)
 				m.quad(a,b,b+Vector3.BACK*.7,a+Vector3.BACK*.7,Color(canvas).darkened(.055*(i%2)))
 				m.tri(b,b+Vector3(.0,-.35,.36),b+Vector3.BACK*.7,"952e1a" if not ridge else "d1a443")
-			var canopy=solid(base+Vector3(side*1.665,3.22,0),Vector3(3.61,.11,5.6))
+			var canopy=solid(base+Vector3(side*1.665,3.22,0),Vector3(3.61,.11,5.6),true,"leaf")
 			canopy.rotation.z=-side*atan2(1.39,3.33)
 			var box=Vector3(side*2.2,.25,0)
 			m.block(box,Vector3(1,1.45,2.6),"604233")
@@ -339,7 +343,7 @@ func field_sites():
 				for size in [Vector3(.16,.035,.64),Vector3(.64,.035,.16)]:
 					m.block(box+Vector3.UP*.76,size,"f34a31")
 		if ridge:
-			solid(base+Vector3(2,6,0),Vector2(.125,6))
+			solid(base+Vector3(2,6,0),Vector2(.125,6),true,"metal")
 			m.beam(Vector3(2,-1,0),Vector3(2,9,0),.14,.06,"403533")
 			for y in [7,8,9]:
 				m.beam(Vector3(.82,y,0),Vector3(3.18,y,0),.062,.061,"d4aa67")
@@ -556,7 +560,7 @@ func landmarks():
 		m.beam(end-Vector3.UP*.81,end,1.08,1.01,"d79a46",18)
 		m.beam(end,end+Vector3.UP*.24,.45,.43,"b3b3a3")
 		var bottom=p-Vector3.UP
-		var battery=solid((bottom+end)*.5,Vector2(1.015,bottom.distance_to(end)))
+		var battery=solid((bottom+end)*.5,Vector2(1.015,bottom.distance_to(end)),true,"metal")
 		battery.rotation.z=-atan2(.64,end.y-bottom.y)
 	for i in 14:
 		var p=at(PLACES["Queen's Hollow"]+Vector2.RIGHT.rotated(i*.449)*10)
@@ -575,8 +579,8 @@ func landmarks():
 			var point=hip+face*.56
 			m.tri(point-edge*.21,cap+face*.04,point+edge*.21,"df97f2" if j else "96dbfa")
 			m.tri(point-edge*.21,point+edge*.21,p+face*.94,"78439b")
-		solid(p+Vector3.UP*.74,Vector2(.88,3.43))
-		if peak>2.59: solid(p+Vector3.UP*(peak+2.36)*.5,Vector2(.34,peak-2.36))
+		solid(p+Vector3.UP*.74,Vector2(.88,3.43),true,"stone")
+		if peak>2.59: solid(p+Vector3.UP*(peak+2.36)*.5,Vector2(.34,peak-2.36),true,"stone")
 		m.oval(p+Vector3.UP*.58,Vector3(.87,1.09,.91),"68345f",6,4)
 	m.attach(self)
 	var signs={Vector2(-2.7,61):"↑   GREAT OAK",Vector2(17,46):"↓   KESTREL",

@@ -237,6 +237,8 @@ console.log("PASS 24 extra cases, manual gun pickup, range, capacity, cover, con
  const world=Field.create(ids,1800,"raid",ids.map(id=>({team:id%4,kit:["Rifle","Vest","Helmet","Pack"]})));
  for(const id of ids){
   const player=world.players[id],victim=world.players[(id+1)%12];
+  Field.accept(world,id,["detonate",JSON.stringify([player.x,player.y??0,player.z])]);
+  assert.equal(player.blast.at,world.step);
   for(let i=0;i<12;i++)Field.hit(world,player,victim,1);
   assert.equal(player.confirms.length,10);
  }
@@ -276,3 +278,34 @@ console.log("PASS host-confirmed hits, plate breaks, pellets, finish credit, bug
  frame.boxes[0].by=-2;assert(!Holdout.valid(frame));
 }
 console.log("PASS remote shot and reload cadence, crate ownership, silent drop and safe frame fields");
+
+{
+ const s=create("versus"),[p,enemy]=s.players;
+ const send=value=>Field.accept(s,p.id,["detonate",value]);
+ Object.assign(p,{x:120,y:100,z:-120});
+ send("[120,100,-120]");assert.equal(p.blast,undefined);
+ p.airborne=false;
+ for(const value of [null,[120,100,-120],"[","{}","null","[120,100]","[120,100,-120,0]",
+  '[120,"100",-120]',"[120,null,-120]","[120,1e309,-120]","[129,100,-120]",
+  "[120,121,-120]","[120,100,-129]","[120,51,-120]"," ".repeat(80)+"[120,100,-120]"]){
+  send(value);assert.equal(p.blast,undefined);
+ }
+ Object.assign(enemy,{x:119.5,y:52,z:-120,airborne:false});
+ const hp=enemy.hp;
+ send("[120,52,-120]");
+ const blast={x:120,y:52,z:-120,at:0};
+ assert.deepEqual(p.blast,blast);
+ assert.equal(enemy.hp,hp);assert.equal(p.damage,0);
+ send("[120,99,-120]");s.step=7;Field.before(s);send("[120,99,-120]");
+ assert.deepEqual(p.blast,blast);
+ const frame=JSON.parse(Holdout.frame(s));
+ assert(Holdout.valid(frame));assert.deepEqual(frame.players[0].blast,blast);
+ for(const bad of [null,{}, {...blast,x:129},{...blast,y:"52"},{...blast,z:Infinity},
+  {...blast,at:-1},{...blast,at:1.5},{...blast,at:8}]){
+  frame.players[0].blast=bad;assert(!Holdout.valid(frame));
+ }
+ frame.players[0].blast=blast;frame.step=8;assert(!Holdout.valid(frame));
+ s.step=8;Field.before(s);assert.equal(p.blast,undefined);
+ send("[120,99,-120]");assert.equal(p.blast.at,8);
+}
+console.log("PASS cosmetic grenade relay, range, cooldown, frame validation and expiry");

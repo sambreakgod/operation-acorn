@@ -61,7 +61,7 @@ func build(r,s):
 			m.block(Vector3.UP*dims.y*.48,Vector3(dims.x+.1,.24,dims.z+.1),"ffc637" if index==1 else "c3faff")
 			at.y+=dims.y*.5-.2
 			m.attach(w,at)
-			w.solid(at,dims)
+			w.solid(at,dims,true,"stone")
 	var supports=Carve.new()
 	for p in [Vector2(8,40),Vector2(-21,48),Vector2(39,-22),Vector2(-42,19),Vector2(1,-52)]:
 		var base=Oakwood.at(p)
@@ -70,14 +70,14 @@ func build(r,s):
 		Props.hazard(item,hive)
 		var anchor=base+Vector3.UP*(2.9 if hive else 5.1)
 		Props.support(supports,anchor,base)
-		var body=w.solid(anchor,Vector2(.68,1.4),false)
+		var body=w.solid(anchor,Vector2(.68,1.4),false,"leaf" if hive else "wood")
 		body.set_meta("hazard",targets.size())
 		var mesh=item.attach(body,Vector3.DOWN*.45)
 		label(mesh,"Hive" if hive else "Heavy acorn",Color("ffe49c"),1.6)
 		targets.append(body)
 	supports.attach(w)
 	for loop in r.vines.loops:
-		var knot=w.solid(loop.base+Vector3.UP*5.9,Vector2(.33,.76),false)
+		var knot=w.solid(loop.base+Vector3.UP*5.9,Vector2(.33,.76),false,"leaf")
 		knot.set_meta("hazard",targets.size())
 		var grip=Carve.new()
 		grip.oval(Vector3.ZERO,Vector3(.34,.44,.34),"ff6631")

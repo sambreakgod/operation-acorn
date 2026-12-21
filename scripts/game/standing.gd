@@ -32,7 +32,7 @@ var partner_id=-1
 var touched={}
 var secured={}
 var awarded=false
-var rival_motion={}
+var remote_motion={}
 var team_pickups=[]
 var opened_boxes={}
 
@@ -206,7 +206,7 @@ func sync_frame(snapshot):
 				partner_id=id
 				partner=preload("res://scenes/squirrel.tscn").instantiate()
 				add_child(partner)
-				partner.build("Grey","Rifle")
+				partner.build("Grey",u.gun)
 				partner.position=squad.pos(u)
 				units[id]=partner
 			units[id].rotation.y=u.yaw
@@ -222,19 +222,46 @@ func sync_frame(snapshot):
 			body.collision_layer=2 if body.visible and (u.hp>0 or (evacuation and u.bleed>0)) else 0
 			if u.hp<=0: enemies.erase(body)
 			elif not enemies.has(body): enemies.append(body)
-			rival_cues(u,body,snapshot.step)
+		elif body.current!=u.gun:
+			body.equip(u.gun)
+		remote_cues(u,body,snapshot.step,hostile)
 	for id in units:
 		if not present.has(id):
-			rival_motion.erase(id)
+			remote_motion.erase(id)
 			units[id].hide()
 			if units[id] is Enemy:
 				units[id].collision_layer=0
 				enemies.erase(units[id])
 
-func audible_rival(u):
-	return u.team!=squad.my_unit.team and u.hp>0 and not u.out and not u.get("boarded",false) and not u.get("airborne",false) and not u.get("hidden",false)
+func active_scout(u):
+	return u.hp>0 and not u.out and not u.get("boarded",false) and not u.get("airborne",false) and not u.get("hidden",false)
 
-func rival_cues(u,body,step):
+func remote_shot(u,visual,here,hostile):
+	var chest=here+Vector3.UP
+	var weapon=u.get("shotGun",u.gun)
+	var end=Vector3(u.tx,u.get("ty",0.0),u.tz)+Vector3.UP
+	var aim=chest.direction_to(end)
+	if aim.is_zero_approx(): aim=-visual.global_basis.z.normalized()
+	# A sling shot can arrive while the last equipped gun is still on display.
+	var equipped=visual.current==weapon and visual.is_visible_in_tree()
+	visual.kick=1 if equipped else 0
+	var muzzle=visual.flare.global_position if equipped and visual.flare else chest+aim*.65
+	fx.muzzle(muzzle,aim,weapon)
+	# Clip the host's aim line against scenery once for effects and traces.
+	# Only confirm_hits reports damage.
+	var surface=ray(chest,end)
+	if surface:
+		end=surface.position
+		fx.impact(end,surface.normal,surface.collider)
+		var radius=Catalog.GUNS[weapon].get("blast",0.0)
+		if radius>0: fx.explode(end+surface.normal*.08,radius,weapon in ["Cannon","Blaster"])
+	if hostile:
+		audio_cues.emit_at("shot",chest,weapon,.89)
+		audio_cues.pass_by(chest,end)
+		if here.distance_squared_to(player.position)<33*33:
+			squad.traces.append([chest,end,.1])
+
+func remote_cues(u,body,step,hostile):
 	# Compare consecutive host samples, never the interpolated/render position.
 	# The first packet (including a late join) just establishes the counters.
 	var id=int(u.id)
@@ -242,25 +269,26 @@ func rival_cues(u,body,step):
 	var reloads=u.get("reloadingAt",-1)
 	var loading=u.get("reload",0)>0
 	var bot=u.get("bot",true)
-	var active=not riding and audible_rival(u) and not (bot and u.get("glide",0)>0)
-	var last=rival_motion.get(id)
+	var blast_at=u.blast.at if u.has("blast") else -1
+	var last=remote_motion.get(id)
 	if last==null:
-		rival_motion[id]={"point":here,"shots":u.shots,"reloads":reloads,"loading":loading,"step":step,"stride":0.0}
+		remote_motion[id]={"point":here,"shots":u.shots,"blast":blast_at,"reloads":reloads,"loading":loading,"step":step,"stride":0.0}
 		return
 	if step<=last.step: return
 	var gap=step-last.step
-	if active and gap<=8:
-		var chest=here+Vector3.UP
-		if u.shots>last.shots:
-			var hit=Vector3(u.tx,u.get("ty",0.0),u.tz)+Vector3.UP
-			hit=ray(chest,hit).get("position",hit)
-			audio_cues.emit_at("shot",chest,u.get("shotGun",u.gun),.89)
-			audio_cues.pass_by(chest,hit)
-			if here.distance_squared_to(player.position)<33*33:
-				squad.traces.append([chest,hit,.1])
-			body.visual.kick=1
+	var fresh=not riding and gap<=8
+	# Commands accepted after a snapshot carry that tick's number. A thrown
+	# grenade can still go off after the thrower is down or hidden.
+	if fresh and blast_at>last.blast and blast_at>=last.step and blast_at<=step:
+		var point=squad.pos(u.blast)
+		fx.explode(point,5.2,false)
+		sound.at("boom",point,.9)
+	var active=fresh and active_scout(u) and not (bot and u.get("glide",0)>0)
+	if active and u.shots>last.shots:
+		remote_shot(u,body.visual if hostile else body,here,hostile)
+	if active and hostile:
 		if (loading and not last.loading) or reloads>last.reloads:
-			audio_cues.emit_at("reload",chest,"reload",.6)
+			audio_cues.emit_at("reload",here+Vector3.UP,"reload",.6)
 		var delta=here-last.point
 		var travelled=Vector2(delta.x,delta.z).length()
 		# Ignore network corrections, lifts, vertical motion and blocked bots.
@@ -276,6 +304,7 @@ func rival_cues(u,body,step):
 	else: last.stride=0.0
 	last.point=here
 	last.shots=u.shots
+	last.blast=maxf(last.blast,blast_at)
 	last.reloads=reloads
 	last.loading=loading
 	last.step=step
@@ -293,7 +322,7 @@ func crate_cues(s):
 		if initial or riding or not b.has("by"): continue
 		for u in s.players:
 			if u.id!=b.by: continue
-			if audible_rival(u):
+			if u.team!=squad.my_unit.team and active_scout(u):
 				audio_cues.emit_at("crate",squad.pos(b)+Vector3.UP*.45,"crate",.8)
 			break
 
@@ -324,6 +353,8 @@ func sync_insects(s):
 func interpolate(dt):
 	var weight=squad.blend_step(dt)
 	var mine=squad.my_unit
+	# Downed and spectating clients skip the normal raid tick.
+	if mine.hp<=0: fx.tick(dt)
 	if field and not mine.hp and not mine.out and not mine.get("boarded",false):
 		squad.move_remote(player,squad.pos(mine),player.rotation.y,weight)
 		player.view(dt)
@@ -446,7 +477,9 @@ func field_frame(s,mine):
 	world.frame(self,s,mine)
 
 func tick(dt,c):
-	if field and world.ride(self,dt,c): return
+	if field and world.ride(self,dt,c):
+		fx.tick(dt)
+		return
 	if field and riding:
 		drop_bird.flap(dt)
 		if c.has("use") or c.has("jump"): drop_map.jump(squad)

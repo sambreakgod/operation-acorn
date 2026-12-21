@@ -127,10 +127,10 @@ func chamber(w,p,level,i):
 	var m=Carve.new()
 	var deep=level==2
 	var tone=["ff7354","ffbd36","56ded9","ff83b8","a5ec49"][i%5]
-	w.solid(p+Vector3.DOWN*.3,Vector3(16,.6,16))
+	w.solid(p+Vector3.DOWN*.3,Vector3(16,.6,16),true,"stone" if deep else "wood")
 	if deep:
 		m.block(Vector3.DOWN*.32,Vector3(16.7,.64,16.7),"524569")
-		w.solid(p+Vector3.UP*7,Vector3(17,1,17),false)
+		w.solid(p+Vector3.UP*7,Vector3(17,1,17),false,"stone")
 		m.block(Vector3.UP*7,Vector3(18,1,18),"352444")
 		w.glow(p+Vector3.UP*4,"57caff" if i%2 else "f589cb",10)
 	else:
@@ -183,7 +183,7 @@ func chamber(w,p,level,i):
 			m.beam(q+Vector3.UP*3,q+Vector3.UP*4.8,2.4,.14,tone,8)
 			m.beam(q,q+Vector3.UP,1.48,1.48,"773925",8)
 			m.beam(q+Vector3.UP,q+Vector3.UP*1.18,1.58,1.59,"ffc958",8)
-		w.solid(p+q+Vector3.UP*.56,Vector2(1.55,1.12))
+		w.solid(p+q+Vector3.UP*.56,Vector2(1.55,1.12),true,"stone" if deep else "wood")
 	if deep:
 		for j in 14:
 			var base=Vector3(sin(j*5.7+i)*6,6.7,cos(j*5.7+i)*6)
@@ -218,7 +218,7 @@ func chamber(w,p,level,i):
 func barrier(w,m,p,q,along,length,deep):
 	var size=along.abs()*length+along.cross(Vector3.UP).abs()*.46
 	if deep:
-		w.solid(p+q+Vector3.UP*3.25,size+Vector3.UP*6.5,false)
+		w.solid(p+q+Vector3.UP*3.25,size+Vector3.UP*6.5,false,"stone")
 		m.block(q+Vector3.UP*3.25,size+Vector3(.44,6.8,.44),"42304f")
 		for j in ceili(length/3):
 			var at=q+along*(j*3-length*.5+1.4)
@@ -249,9 +249,9 @@ func crossing(w,p,level,d,length):
 			boards.block(along*(i-1.5)+Vector3.UP*.04,side.abs()*6+along.abs()*.98+Vector3.UP*.44,"d43625" if i%2 else "ff7420")
 		boards.attach(plank)
 		weak_decks.append(plank)
-	else: w.solid(p+Vector3.DOWN*.26,span+Vector3.UP*.52)
+	else: w.solid(p+Vector3.DOWN*.26,span+Vector3.UP*.52,true,"stone" if deep else "wood")
 	if deep:
-		w.solid(p+Vector3.UP*5.75,span+Vector3.UP,false)
+		w.solid(p+Vector3.UP*5.75,span+Vector3.UP,false,"stone")
 		m.block(Vector3.UP*5.75,span+Vector3(1,1,2),"312644")
 	var route="72ffea" if d.x else "ffc349"
 	for s in [-1,1]:

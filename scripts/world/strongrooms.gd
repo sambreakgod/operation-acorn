@@ -43,10 +43,10 @@ func build(w):
 				m.beam(pile,pile+Vector3.UP*(.4+j*.24),.46,.39,GOLD,10)
 		var rear=base+Vector3(0,1.64,-8.65)
 		m.block(rear,Vector3(6,3.65,.4),TEAL)
-		w.solid(rear,Vector3(6,3.65,.4))
+		w.solid(rear,Vector3(6,3.65,.4),true,"metal")
 		preload("res://scripts/art/landmark_houses.gd").vault(m,face)
 		m.attach(w,Vector3.ZERO,0).material_override=w.weather
-		var door=w.solid(face+Vector3.UP*1.65,Vector3(2.44,3.7,.37),false)
+		var door=w.solid(face+Vector3.UP*1.65,Vector3(2.44,3.7,.37),false,"metal")
 		var panel=Carve.new()
 		for j in 6:
 			panel.block(Vector3((j-2.5)*.4,0,0),Vector3(.398,3.7,.4),TEAL if j%2 else "14888b")
