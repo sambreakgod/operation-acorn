@@ -7,7 +7,7 @@ const PETS=["Rabbit","Hedgehog","Robin","Frog"]
 const Wardrobe=preload("res://data/wardrobe.gd")
 var path = "user://oakwood.json"
 var data = {
-	"lockers":[{}],"trim":"Clover",
+	"mastery":{}, "lockers":[{}],"trim":"Clover",
 	"version":1, "easy":true, "quick":false, "auto_fire":false, "auto_sprint":false, "style":Wardrobe.DEFAULT.duplicate(), "camera":0, "pet":"Rabbit", "coins":110, "xp":0, "species":"Red", "pouch":2,
 	"unlocked":["Red","Grey"], "stash":{"Pistol":1,"Seeds":30,"Medkit":1},
 	"kit":{}, "stats":{"harvest":0,"kills":0,"escapes":0,"night":0,"explored":0,"queens":0},
@@ -245,6 +245,27 @@ func progress(stat,xp):
 	data.xp+=xp
 	report.xp+=xp
 
+func weapon_kill(id):
+	if not active or report.has("chapter") or id not in Catalog.GUNS: return
+	if not report.has("tallies"): report.tallies={}
+	Catalog.add(report.tallies,id)
+
+func bank_mastery():
+	var earned=report.get("tallies",{}).duplicate()
+	for id in Catalog.ARMOUR:
+		if bag.has(id): earned[id]=1
+	report.gains=[]
+	for id in earned:
+		var old=data.mastery.get(id,0)
+		var before=Catalog.rank(id,data.mastery)
+		var total=mini(Catalog.goals(id).back(),old+earned[id])
+		if total==old: continue
+		data.mastery[id]=total
+		var level=Catalog.rank(id,data.mastery)
+		var line=Catalog.title(id)+"   +%d"%[total-old]
+		line+="   •   Rank %d unlocked"%level if level>before else "   •   %d / %d to rank %d"%[total,Catalog.goals(id)[level],level+1]
+		report.gains.append(line)
+
 func finish(reason,elapsed):
 	if not active: return false
 	active=false
@@ -260,6 +281,7 @@ func finish(reason,elapsed):
 			if data.stats.harvest==7: Catalog.add(data.stash,"Royal",1)
 		return save()
 	if reason=="Extracted":
+		bank_mastery()
 		progress_award(elapsed)
 		if Treasures.count(self)==3:
 			report.bonus=Treasures.BONUS
@@ -284,6 +306,12 @@ func progress_award(elapsed):
 
 func validated(raw):
 	if typeof(raw)!=TYPE_DICTIONARY or raw.get("version")!=1: return false
+	if not raw.has("mastery"): raw.mastery={}
+	if not raw.mastery is Dictionary: return false
+	for id in raw.mastery:
+		if id not in Catalog.GUNS and id not in Catalog.ARMOUR: return false
+		if not integer(raw.mastery[id]) or raw.mastery[id]>Catalog.goals(id).back(): return false
+		raw.mastery[id]=int(raw.mastery[id])
 	if not raw.get("stats") is Dictionary: return false
 	if not raw.stats.has("harvest"): raw.stats.harvest=0
 	if not integer(raw.stats.harvest) or raw.stats.harvest>7: return false

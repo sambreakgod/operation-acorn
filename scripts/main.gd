@@ -195,7 +195,7 @@ func back():
 	if menus.state=="Salvage":
 		menus.change("Pack")
 		return
-	if menus.state=="Lockers":
+	if menus.state in ["Lockers","Mastery"]:
 		menus.change("Storage")
 		return
 	if menus.state=="Crafting":

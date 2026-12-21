@@ -56,7 +56,17 @@ const SOURCES={
 	"Battery":"Rusty Red or the Scrap Heap",
 	"Cap":"General Nibbles or the Pond"
 }
+const TIERS=["Common","Uncommon","Rare","Epic","Legendary"]
+const CHARMS={
+	"Breeze feather":"First supply bird",
+	"Hunter fang":"Crowned hunt",
+	"Queen heart":"Ant Queen"
+}
+const ARMOUR=["Helmet","Vest"]
 const ITEMS = {
+	"Breeze feather":[.2,70,2,"Stamina recovers 25% faster"],
+	"Hunter fang":[.3,145,3,"Eliminations restore 6 HP"],
+	"Queen heart":[.4,320,4,"Survive one lethal hit per raid at 1 HP"],
 	"Fibre":[.08,4,0,"Weave bandages, arrows and packs"],
 	"Wild honey":[.2,9,1,"Mix medkits and antidotes"],
 	"Spider silk":[.12,12,1,"Bind vests, packs and antidotes"],
@@ -117,8 +127,24 @@ const PARTS={
 	"Royal resin":{"cost":{"Royal jelly":1,"Amber":1},"stat":"damage","factor":1.12,"label":"Damage","unit":""}
 }
 
-static func weapon_stats(id,gear,combat):
+static func tier(id):
+	return TIERS[ITEMS[id][2]]
+
+static func goals(id):
+	return [2,5,10] if id in ARMOUR else [3,8,18]
+
+static func rank(id,records):
+	var n=0
+	for goal in goals(id):
+		if records.get(id,0)>=goal: n+=1
+	return n
+
+static func weapon_stats(id,gear,combat,records={}):
 	var w=GUNS[id].duplicate()
+	var level=rank(id,records)
+	if level>=1: w.kick*=.90
+	if level>=2: w.reload*=.90
+	if level>=3: w.damage*=1.10
 	w.noise={"Sling":11.0,"Bow":6.0}.get(id,26.0)
 	w.spread*=1.0-combat*.06
 	w.kick*=1.0-combat*.06

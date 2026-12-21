@@ -16,6 +16,7 @@ var entry_level=0
 const Salvage=preload("res://scripts/ui/salvage.gd")
 var room=preload("res://scripts/ui/gear_room.gd").new()
 var bench=preload("res://scripts/ui/crafting.gd").new()
+var mastery_page=0
 var workshop_origin="Treehouse"
 var preview_gun="Sling"
 var frame
@@ -171,6 +172,7 @@ func refresh():
 			"Deploy": deployment()
 			"Blueprints": preload("res://scripts/ui/workshop.gd").plans(self)
 			"Crafting": bench.draw_page(self)
+			"Mastery": preload("res://scripts/ui/mastery.gd").draw_page(self)
 			"Workshop": preload("res://scripts/ui/workshop.gd").draw_page(self)
 			"Storage": room.draw_page(self)
 			"Lockers": Profile.Lockers.page(self)
@@ -434,12 +436,13 @@ func description(id):
 	var info=Catalog.ITEMS[id]
 	var line=Catalog.title(id)+"   /   %.2f kg   •   "%info[0]+info[3]
 	if id in Catalog.GUNS:
-		var w=Catalog.GUNS[id]
+		var gear=profile.bag if profile.active else profile.data.kit
+		var w=Catalog.weapon_stats(id,gear,profile.data.skills.Combat,profile.data.mastery)
 		line="%s    /    %d×%d damage    •    %.1f shots/s    •    %d %s"%[w.name,w.damage,w.pellets,1.0/w.delay,w.mag,Catalog.title(w.ammo)]
 		if state=="Pack":
-			var held=Catalog.GUNS[main.raid.player.weapon]
+			var held=Catalog.weapon_stats(main.raid.player.weapon,gear,profile.data.skills.Combat,profile.data.mastery)
 			line+="    /    %+d damage vs held"%(w.damage*w.pellets-held.damage*held.pellets)
-	return line
+	return Catalog.tier(id)+"   •   "+line
 
 func inventory():
 	var trading=state=="Trading post"
@@ -736,7 +739,8 @@ func results():
 	label("RETURNED TO STORAGE" if report.reason=="Extracted" else "POUCH RECOVERED   /   UNSECURED GEAR LOST",86,318,1000,18,FAINT,heavy)
 	if report.has("bonus"): label("All three treasures   +%d acorns"%report.bonus,86,288,925,18,GOLD,heavy)
 	var stacks=[]
-	for id in Salvage.ordered(report.found): stacks.append(Catalog.title(id)+" ×"+str(report.found[id]))
+	for line in report.get("gains",[]): stacks.append("Mastery   /   "+line)
+	for id in Salvage.ordered(report.found): stacks.append(Catalog.tier(id)+"   •   "+Catalog.title(id)+" ×"+str(report.found[id]))
 	label("Acorns returned   %d       /       Gear resale   %d       /       Vaults opened   %d"%[report.found.get("Acorns",0)+report.get("bonus",0),Salvage.value(report.found)-report.found.get("Acorns",0),report.get("vaults",0)],86,357,1060,20,GOLD,heavy)
 	var list=list_box("haul",86,405,1094,169)
 	if not stacks: stacks.append("No items recovered")

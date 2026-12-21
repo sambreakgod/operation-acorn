@@ -64,7 +64,7 @@ static func page(ui):
 	ui.label(("Tap to inspect" if ui.inspecting else "Tap to take")+"    /    Rarest first    /    Total value   %d acorns"%value(entry.items),84,194,740,18,ui.FAINT)
 	ui.panel(824,224,372,302,Color("102f4a"))
 	preload("res://scripts/ui/turntable.gd").show_item(ui,selected)
-	ui.label(Catalog.title(selected),838,390,344,20,Catalog.color(selected),ui.heavy,1).clip_text=true
+	ui.label(Catalog.tier(selected)+"   •   "+Catalog.title(selected),838,390,344,16,Catalog.color(selected),ui.heavy,1).clip_text=true
 	ui.label("×%d    /    %d acorns"%[entry.items[selected],value({selected:entry.items[selected]})],833,425,350,17,ui.PAPER,null,1)
 	var take=ui.button("Take %d"%fits_now if fits_now else "No room",853,462,314,collect.bind(ui,entry,selected),true)
 	take.disabled=fits_now==0

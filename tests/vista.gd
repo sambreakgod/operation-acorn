@@ -15,6 +15,9 @@ func run():
 	game.menus.change("Treehouse")
 	game.menus.change("Crafting")
 	await capture("crafting")
+	game.menus.change("Storage")
+	game.menus.change("Mastery")
+	await capture("mastery")
 	game.deploy()
 	await physics_frame
 	game.set_physics_process(false)

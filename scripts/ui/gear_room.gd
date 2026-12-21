@@ -30,7 +30,8 @@ func receive(_pos,data):
 	data.action.call()
 
 func draw_page(ui):
-	ui.button("Kit lockers",522,59,224,ui.change.bind("Lockers"))
+	ui.button("Mastery",391,59,170,ui.change.bind("Mastery"),true)
+	ui.button("Kit lockers",574,59,177,ui.change.bind("Lockers"))
 	var d=ui.profile.data
 	var load=Catalog.mass(d.kit)
 	var limit=ui.profile.capacity(d.kit)
@@ -52,13 +53,14 @@ func draw_page(ui):
 		var stack=stash if side==0 else kit
 		for id in ui.Salvage.ordered(items):
 			if side==0 and tab!=0 and category(id)!=tab: continue
-			var line=Catalog.title(id)+"   ×"+str(items[id])
+			var line=Catalog.title(id)+"   ×"+str(items[id])+"   •   "+Catalog.tier(id)
+			if id in Catalog.GUNS or id in Catalog.ARMOUR: line+="   R%d"%Catalog.rank(id,d.mastery)
 			if side==1: line="‹   "+line
 			else: line+="     ›"
 			ui.row(stack,items,id,line,action.bind(ui,"pack" if side==0 else "store",id))
 			var b=stack.get_child(-1)
 			b.custom_minimum_size.y=58
-			b.add_theme_font_size_override("font_size",19)
+			b.add_theme_font_size_override("font_size",16 if line.length()>39 else 18)
 			b.clip_text=true
 	if not stash.get_child_count():
 		ui.label("No items here yet.",97,346,510,20,ui.FAINT,null,1)

@@ -51,7 +51,7 @@ func refresh(entry):
 	beacon(entry)
 	var id=""
 	for key in entry.items:
-		if key in PRIZES:
+		if key in PRIZES or key in Catalog.CHARMS:
 			id=key
 			break
 		if key not in Catalog.GUNS and key not in ["Helmet","Pack","Vest","Sight","Medkit","Acorn grenade","Bark plate"]: continue
@@ -122,6 +122,27 @@ func build(id):
 	var gold="ffca39"
 	var green="128682"
 	match id:
+		"Breeze feather","Hunter fang","Queen heart":
+			var tint=Catalog.COLORS[Catalog.ITEMS[id][2]]
+			for i in 12:
+				var a=Vector3.RIGHT.rotated(Vector3.BACK,TAU*i/12)
+				m.beam(Vector3.UP*.33+a*.09,Vector3.UP*.33+a.rotated(Vector3.BACK,TAU/12)*.09,.022,.022,gold,5)
+			if id=="Breeze feather":
+				m.beam(Vector3.UP*.29,Vector3(.13,-.34,0),.035,.01,"fff5ed")
+				for i in 7:
+					var base=Vector3(.016*i,.23-i*.068,0)
+					for side in [-1,1]:
+						var tip=base+Vector3(side*(.16-.013*i),-.14,0)
+						m.beam(base,tip,.059,.008,tint if side==1 else "48ffe4",6)
+			elif id=="Hunter fang":
+				m.beam(Vector3.UP*.22,Vector3(.08,-.12,0),.17,.09,"fff5da")
+				m.beam(Vector3(.08,-.12,0),Vector3(-.1,-.36,0),.09,.004,"ffe4af")
+				m.beam(Vector3.UP*.18,Vector3.UP*.27,.18,.16,tint)
+			else:
+				for side in [-1,1]:
+					m.oval(Vector3(.13*side,.09,0),Vector3(.18,.19,.16),"ec3856",9,4)
+				m.beam(Vector3.UP*.08,Vector3.DOWN*.34,.294,.015,"b81246",8)
+				m.oval(Vector3(0,0,.2),Vector3(.09,.12,.07),tint,6,4)
 		"Pack","Medkit":
 			var medic=id=="Medkit"
 			m.block(Vector3.ZERO,Vector3(.63,.48,.34),"dd4854" if medic else green)
@@ -165,7 +186,7 @@ func open_chest(entry):
 	entry.lid.create_tween().tween_property(entry.lid,"rotation:x",-1.84,.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func inspect_mesh(id):
-	if id in PRIZES or id in Catalog.GUNS or id in ["Helmet","Pack","Vest","Sight","Medkit","Acorn grenade","Bark plate"]: return build(id)
+	if id in Catalog.CHARMS or id in PRIZES or id in Catalog.GUNS or id in ["Helmet","Pack","Vest","Sight","Medkit","Acorn grenade","Bark plate"]: return build(id)
 	var m=Carve.new()
 	if id=="Acorns":
 		preload("res://scripts/art/forest_gear.gd").nut(m,Vector3.ZERO,.4)

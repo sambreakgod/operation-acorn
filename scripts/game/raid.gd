@@ -269,7 +269,7 @@ func volley(unit,origin,point,w,spread):
 			step=(dir+jitter).normalized()
 		var shaft=tracer(origin,step,.52 if w.pellets>1 else .7)
 		shaft.material_override=paint
-		bullets.append({"node":shaft,"v":step*w.speed,"distance":0.0,"effect":w.get("effect",""),"gravity":w.get("gravity",0),"blast":w.get("blast",0),
+		bullets.append({"node":shaft,"weapon":player.weapon if unit==player else "","v":step*w.speed,"distance":0.0,"effect":w.get("effect",""),"gravity":w.get("gravity",0),"blast":w.get("blast",0),
 			"power":w.damage if unit==player else w.damage*.49,"start":origin,"rid":unit.get_rid(),"friendly":unit==player})
 
 func projectiles(dt):
@@ -291,7 +291,7 @@ func projectiles(dt):
 				var headshot=impact.position.y-target.position.y>target.mid*1.42
 				tint="88efff" if target.armour.hp>0 and not headshot else ("fff7ac" if headshot else "ff9355")
 				var amount=bullet.power*(1.72 if headshot else 1.0)*clamp(1.15-bullet.distance*.008,.51,1)
-				damage(target,amount,bullet.start,bullet.friendly,headshot)
+				damage(target,amount,bullet.start,bullet.friendly,headshot,bullet.get("weapon",""))
 			Relics.strike(self,bullet,impact.position+impact.normal*.06,target)
 			burst(impact.position+impact.normal*.05,tint)
 			if bullet.blast>0:
@@ -309,9 +309,9 @@ func splash(bullet,point,direct):
 		if not is_instance_valid(unit) or unit.dead or unit==direct: continue
 		var dist=point.distance_to(unit.center())
 		if dist<=bullet.blast and not blocked(point,unit.center()):
-			damage(unit,bullet.power*(1.0-.7*dist/bullet.blast),bullet.start,bullet.friendly)
+			damage(unit,bullet.power*(1.0-.7*dist/bullet.blast),bullet.start,bullet.friendly,false,bullet.get("weapon",""))
 
-func damage(target,amount,from,friendly,headshot=false):
+func damage(target,amount,from,friendly,headshot=false,weapon_id=""):
 	if target.dead: return
 	var before=target.hp
 	var shielded=target.armour.hp>0 and not headshot
@@ -339,6 +339,9 @@ func damage(target,amount,from,friendly,headshot=false):
 			burst(target.center()+Vector3.UP*target.mid)
 		if target.dead:
 			profile.progress("kills",20)
+			profile.weapon_kill(weapon_id)
+			if player.hp>0 and profile.bag.has("Hunter fang"):
+				player.hp=minf(player.traits[4],player.hp+6)
 			if target.boss: profile.progress("queens",180)
 			else:
 				streak=streak+1 if streak_time>0 else 1
@@ -420,6 +423,9 @@ func interact():
 		var label=near.place
 		var treasure=near.get("treasure",-1)
 		var equip=easy and label=="Forward supply" and player.slots.size()==1 and not player.hatchet
+		var held_charms=[]
+		for id in Catalog.CHARMS:
+			if near.items.has(id) and not profile.bag.has(id): held_charms.append(id)
 		var had_pack=profile.bag.has("Pack")
 		if not take_all(near,profile.bag):
 			message("Bag full  •  Drop gear to make room")
@@ -443,6 +449,8 @@ func interact():
 		if equip and player.weapon=="Scatter": message("Green lift to floor   •   Call a bird there" if levels.layer(player.position) else "Shotgun ready   •   Gold lift up, blue down")
 		if treasure>=0 and not near.has("treasure"):
 			message(treasures.NAMES[treasure]+"   •   "+str(treasures.count(profile))+"/3 treasures")
+		for charm in held_charms:
+			if profile.bag.has(charm): message(Catalog.tier(charm)+"   •   "+charm+"   /   "+Catalog.ITEMS[charm][3])
 		if label=="Alarm lockbox": message("Lockbox alarm   •   Hostiles at the entrance")
 		near=null
 		prompt=""
@@ -504,7 +512,11 @@ func contextual():
 	if near and loot_fits and near.place!="Dropped kit":
 		if near.get("vault",false): forest.displays.open_chest(near)
 		var item=treasures.NAMES[near.treasure] if near.has("treasure") else near.get("featured","")
-		var title=Catalog.title(item) if item!="" else Catalog.title(near.items.keys()[0])
+		var best_id=item if item!="" else near.items.keys()[0]
+		for id in near.items:
+			if Catalog.ITEMS[id][2]>Catalog.ITEMS[best_id][2]: best_id=id
+		var title=Catalog.title(best_id)
+		if Catalog.ITEMS[best_id][2]>=2: title=Catalog.tier(best_id)+" "+title
 		if near.place=="Alarm lockbox" or near.get("vault",false): title=near.place
 		elif near.items.size()>1: title+="  +%d"%(near.items.size()-1)
 		prompt="Loot  /  "+title

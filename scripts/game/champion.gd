@@ -16,7 +16,7 @@ func equip(bug):
 	bug.max_hp=bug.cfg[0]+(135 if bug.raid.easy else 195)
 	bug.hp=bug.max_hp
 	bug.aggression=1.25
-	bug.gear={"Thorn":1,"Arrows":16,"Acorns":55,"Amber":1,"Battery":2,"Quick loader":1}
+	bug.gear={"Thorn":1,"Arrows":16,"Acorns":55,"Amber":1,"Battery":2,"Quick loader":1,"Hunter fang":1}
 	var factor=1.38
 	bug.mid*=factor
 	bug.visual.scale*=factor

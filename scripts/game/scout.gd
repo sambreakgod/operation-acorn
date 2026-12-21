@@ -11,6 +11,7 @@ var species
 var traits
 var hp=100.0
 var stamina=100.0
+var heart_used=false
 var armor=0.0
 var effects={}
 var yaw=0.0
@@ -163,6 +164,8 @@ func sync():
 
 func refresh_armor():
 	var base=(45 if profile.bag.has("Vest") else 0)+(20 if profile.bag.has("Helmet") else 0)
+	for id in Catalog.ARMOUR:
+		if profile.bag.has(id): base+=Catalog.rank(id,profile.data.mastery)*(2 if id=="Helmet" else 4)
 	armor=bark+maxf(0,base-armor_spent)
 	if model.arms: model.field_kit(bark,raid.gear.stock(self))
 
@@ -212,11 +215,22 @@ func hurt(amount,from,status=""):
 		raid.sound.play("snap")
 		raid.message("Armour broken   •   Find cover")
 	hp=max(0,hp-(amount-soak)*(1-profile.data.skills.Survival*.04))
-	if status!="": effects[status]=3.0 if status=="Web" else 7.0
+	var saved=last_chance()
+	if not saved and status!="": effects[status]=3.0 if status=="Web" else 7.0
 	pain=.51
 	direction=Vector2(from.x-position.x,from.z-position.z).angle()+PI*.5+yaw
 	model.sting=1
 	raid.sound.play("hurt")
+
+func last_chance():
+	if hp>0 or heart_used or not profile.bag.has("Queen heart"): return false
+	hp=1
+	heart_used=true
+	effects.erase("Venom")
+	effects.erase("Bleed")
+	raid.sound.play("ping")
+	raid.message("Queen heart   •   Last chance! Heal now")
+	return true
 
 func recovering():
 	return raid.easy and recovery_delay<=0 and hp>0 and hp<traits[4] and not effects.has("Venom") and not effects.has("Bleed")
@@ -230,7 +244,9 @@ func tick(dt,c):
 	for effect in effects.keys():
 		effects[effect]-=dt
 		if effects[effect]<=0: effects.erase(effect)
-		elif effect in ["Venom","Bleed"]: hp=max(0,hp-dt*1.15)
+		elif effect in ["Venom","Bleed"]:
+			hp=max(0,hp-dt*1.15)
+			if last_chance(): break
 	if hp<=0: return
 	muzzle_time=maxf(0,muzzle_time-dt)
 	bloom=move_toward(bloom,0,dt*1.65)
@@ -564,7 +580,7 @@ func move_scout(dt,c):
 		if spring>0: velocity.z=-spring
 		drain=maxf(drain,parkour.move(self,dt,c,dir,sprint))
 	if raid.easy: drain*=.55
-	stamina=clamp(stamina+dt*(-drain*effort/boost if drain else 14*boost),0,traits[3])
+	stamina=clamp(stamina+dt*(-drain*effort/boost if drain else (17.5 if profile.bag.has("Breeze feather") else 14.)*boost),0,traits[3])
 	if stamina<=0: tired=true
 	elif stamina>20: tired=false
 	was_grounded=is_on_floor()
@@ -719,7 +735,7 @@ func update_trigger(dt):
 	lock_time=minf(.14,lock_time+dt) if on_target else 0.0
 
 func shoot(assist,automatic=false):
-	var w=Catalog.weapon_stats(weapon,profile.bag,profile.data.skills.Combat)
+	var w=Catalog.weapon_stats(weapon,profile.bag,profile.data.skills.Combat,profile.data.mastery)
 	if rounds(weapon)<=0 or wear[weapon]<=0:
 		raid.message("Out of ammo or jammed  •  Switch weapons")
 		cooldown=.4
@@ -763,7 +779,7 @@ func shoot(assist,automatic=false):
 
 func reload():
 	if loaded[weapon]>=min(rounds(weapon),Catalog.GUNS[weapon].mag): return
-	busy=Catalog.weapon_stats(weapon,profile.bag,profile.data.skills.Combat).reload
+	busy=Catalog.weapon_stats(weapon,profile.bag,profile.data.skills.Combat,profile.data.mastery).reload
 	action_duration=busy
 	timing.reload_attempted=false
 	activity="reload"

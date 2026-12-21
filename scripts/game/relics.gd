@@ -27,7 +27,7 @@ static func strike(raid,bullet,point,direct):
 				var fade=raid.create_tween()
 				fade.tween_property(beam,"scale",Vector3(.01,.01,best),.19)
 				fade.tween_callback(raid.recycle.bind(beam))
-				raid.damage(next,bullet.power*.52,bullet.start,true)
+				raid.damage(next,bullet.power*.52,bullet.start,true,false,bullet.get("weapon","Royal"))
 				raid.burst(next.center())
 				raid.sound.play("Blaster",.34)
 		"pulse":

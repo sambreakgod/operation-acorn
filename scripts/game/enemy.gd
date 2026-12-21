@@ -111,7 +111,7 @@ func spawn(world,id,p):
 			segments.add_child(tail)
 			if elite: gear={"Amber":2,"Acorns":48,"Blaster":1,"Cells":18}
 		if boss:
-			gear={"Cannon plan":1,"Royal":1,"Royal jelly":1,"Seeds":30,"Acorns":100,"Cannon":1,"Cells":12}
+			gear={"Cannon plan":1,"Royal":1,"Royal jelly":1,"Queen heart":1,"Seeds":30,"Acorns":100,"Cannon":1,"Cells":12}
 			var m=Carve.new()
 			for i in 40:
 				var edge=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/40)

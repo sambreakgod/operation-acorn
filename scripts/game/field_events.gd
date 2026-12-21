@@ -92,7 +92,7 @@ func fly(raid,dt):
 	parcel.queue_free()
 	courier=null
 	parcel=null
-	var loot={"Acorns":24,"Medkit":1,"Rifle":1,"Seeds":24,"Pack":1}
+	var loot={"Breeze feather":1,"Acorns":24,"Medkit":1,"Rifle":1,"Seeds":24,"Pack":1}
 	if drop_count>=2:
 		loot={"Acorns":38,"Amber":1,"Blaster":1,"Cells":12}
 		var relic=["Royal","Cannon"].pick_random()

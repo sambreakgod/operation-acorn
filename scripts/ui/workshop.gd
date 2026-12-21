@@ -5,8 +5,8 @@ const MINT=Color("66ffd1")
 static func draw_page(ui):
 	var d=ui.profile.data
 	var id=ui.preview_gun
-	var base=Catalog.weapon_stats(id,{},d.skills.Combat)
-	var fitted=Catalog.weapon_stats(id,d.kit,d.skills.Combat)
+	var base=Catalog.weapon_stats(id,{},d.skills.Combat,d.mastery)
+	var fitted=Catalog.weapon_stats(id,d.kit,d.skills.Combat,d.mastery)
 	ui.panel(80,145,411,431,Color("0c2e50"))
 	ui.label("WEAPON PREVIEW",101,161,369,16,ui.FAINT,ui.heavy,1)
 	ui.button("‹",96,196,57,ui.cycle_preview.bind(-1))
@@ -14,7 +14,7 @@ static func draw_page(ui):
 	ui.label(Catalog.title(id),155,206,260,16 if Catalog.title(id).length()>19 else 19,ui.PAPER,ui.heavy,1)
 	preview(ui,id,d.kit)
 	var equipped=id==ui.main.primary()
-	ui.label("Starting weapon" if equipped else "Preview only",93,444,385,17,MINT if equipped else ui.GOLD,ui.heavy,1)
+	ui.label(("Starting weapon" if equipped else "Preview only")+"   •   "+Catalog.tier(id)+"   •   Rank %d"%Catalog.rank(id,d.mastery),93,440,385,16,MINT if equipped else ui.GOLD,ui.heavy,1)
 	ui.button("Craft supplies   ›",113,470,345,ui.change.bind("Crafting"),false,43)
 	ui.button("Weapon blueprints   ›",113,518,345,ui.change.bind("Blueprints"),true,46)
 	ui.label("PART   /   MATERIALS IN STORAGE",518,142,358,15,ui.FAINT,ui.heavy)
