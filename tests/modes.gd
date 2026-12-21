@@ -40,6 +40,14 @@ func run():
 		assert(r.world.targets.size()==16)
 		assert(r.riding==(not s.raid))
 		if r.riding:
+			# All riders share the same seat until their individual drop.
+			# Hold the host still for a few frames, as on a slow web client.
+			for p in s.players:
+				p.x=54
+				p.y=34
+				p.z=46
+			s.step+=1
+			for frame in 5: await physics_frame
 			room.orders.clear()
 			var touch=InputEventScreenTouch.new()
 			touch.pressed=true
@@ -52,6 +60,8 @@ func run():
 			click.position=r.drop_map.jump_button(sq.size).get_center()
 			game.raid_input(click)
 			assert(room.orders.back()[0]=="drop" and pad.fingers.is_empty())
+			# One rival jumps with us while the rest stay on the eagle.
+			s.players.back().airborne=false
 			s.players[0].airborne=false
 			s.players[0].y=34
 			s.step+=1
@@ -59,7 +69,14 @@ func run():
 			assert(not r.riding and r.release_time>0 and r.player.gliding)
 			assert(r.drop_bird.position.y>r.player.position.y+3)
 			for frame in 72: await physics_frame
-			assert(not is_instance_valid(r.drop_bird) and r.player.gliding)
+			assert(not is_instance_valid(r.drop_bird) and r.player.gliding and r.player.position.y<30)
+			assert(r.visible and r.player.collision_mask==1)
+			assert(r.units[int(s.players.back().id)].collision_layer==2)
+			if kind=="solo":
+				for frame in 600:
+					await physics_frame
+					if not r.landing: break
+				assert(not r.landing and r.player.collision_mask==3)
 		if not s.raid:
 			var index=s.boxes.size()-1
 			var box=sq.state.boxes[index]

@@ -69,6 +69,8 @@ func setup(owner_squad,source,snapshot):
 		player.select(me.gun)
 		riding=me.airborne
 		if riding:
+			# The opaque route map covers the whole viewport until release.
+			hide()
 			drop_bird=preload("res://scenes/bird.tscn").instantiate()
 			add_child(drop_bird)
 			drop_bird.position=player.position+Vector3.UP*3
@@ -171,13 +173,14 @@ func sync_frame(snapshot):
 			units[id].rotation.y=u.yaw
 			units[id].reset_physics_interpolation()
 		var body=units[id]
-		body.visible=not u.out and not u.get("boarded",false)
+		# Passengers still on the eagle share a position and have no hitbox.
+		body.visible=not u.out and not u.get("boarded",false) and not u.get("airborne",false)
 		if hostile:
 			if body.weapon!=u.gun:
 				body.weapon=u.gun
 				body.visual.equip(u.gun)
 			body.hp=u.hp
-			body.collision_layer=2 if u.hp>0 or (evacuation and body.visible and u.bleed>0) else 0
+			body.collision_layer=2 if body.visible and (u.hp>0 or (evacuation and u.bleed>0)) else 0
 			if u.hp<=0: enemies.erase(body)
 			elif not enemies.has(body): enemies.append(body)
 			if u.shots>squad.shots.get(id,0):
@@ -277,7 +280,11 @@ func field_frame(s,mine):
 		player.view(0)
 		if not mine.airborne:
 			riding=false
+			show()
 			landing=true
+			# Simultaneous jumpers must glide past each other without
+			# becoming moving platforms. World collisions stay enabled.
+			player.set_collision_mask_value(2,false)
 			release_time=1.15
 			drop_bird.reset_physics_interpolation()
 			squad.main.controls.reset()
@@ -342,7 +349,9 @@ func tick(dt,c):
 		if c.has("use") or c.has("jump"): drop_map.jump(squad)
 		return
 	if landing:
-		if player.is_on_floor() or player.climbing: landing=false
+		if player.is_on_floor() or player.climbing:
+			landing=false
+			player.set_collision_mask_value(2,true)
 		else:
 			c.jump_held=true
 			player.stamina=player.traits[3]

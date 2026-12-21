@@ -26,8 +26,8 @@ async function checkSteering(page){
     const me=JSON.parse(OakSquad.read()).players[0];
     return probe.scout&& !me.airborne&&me.y<33;
   });
-  const yaw=await page.evaluate(()=>{
-    const before=JSON.parse(OakSquad.read()).players[0].yaw;
+  const start=await page.evaluate(()=>{
+    const {x,z,yaw}=JSON.parse(OakSquad.read()).players[0];
     const canvas=document.querySelector('canvas'),rect=canvas.getBoundingClientRect();
     function thumb(event,id,x,y){
       canvas.dispatchEvent(new PointerEvent(event,{pointerType:'touch',pointerId:id,
@@ -38,12 +38,12 @@ async function checkSteering(page){
     thumb('pointerdown',9,.56,.40);
     thumb('pointermove',9,.64,.40);
     thumb('pointerup',9,.64,.40);
-    return before;
+    return {x,z,yaw};
   });
   await page.waitForFunction(start=>{
     const me=JSON.parse(OakSquad.read()).players[0];
-    return Math.abs(Math.sin((me.yaw-start)/2))>.05&&me.run;
-  },yaw);
+    return Math.abs(Math.sin((me.yaw-start.yaw)/2))>.05&&me.run&&Math.hypot(me.x-start.x,me.z-start.z)>1;
+  },start);
   console.log('Mobile web eagle drop and simultaneous run/turn passed');
 }
 module.exports=async function(){
