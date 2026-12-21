@@ -39,6 +39,7 @@ var recoil_speed=0.0
 var muzzle_time=0.0
 var swap_weapon=""
 var climb_speed=0.0
+var pull_distance=0.0
 var vault_speed=0.0
 var lateral_kick=0.0
 var pitch_delay=0.0
@@ -154,8 +155,7 @@ func init(owner_raid,save_data):
 	add_child(leaves)
 	sail=preload("res://scripts/art/glider.gd").build().attach(model,Vector3.UP*1.05)
 	sail.visible=false
-	sync()
-	weapon=slots[0]
+	sync(true)
 	model.build(species,weapon,profile.data.style)
 	model.equip(weapon,worn())
 	refresh_armor()
@@ -179,7 +179,7 @@ func init(owner_raid,save_data):
 	camera.far=500
 
 # Rounds in the magazine remain part of the owned stack until fired.
-func sync():
+func sync(initial=false):
 	for id in stowed_armour.keys():
 		if not profile.bag.has(id): stowed_armour.erase(id)
 	slots=[]
@@ -190,7 +190,9 @@ func sync():
 				loaded[item]=0
 				wear[item]=100.0
 				fill(item)
-	if weapon not in slots: weapon="Sling"
+	# Pick the first weapon before working out what Swap should draw.
+	if initial: weapon=slots[0]
+	elif weapon not in slots: weapon="Sling"
 	if swap_weapon not in slots or swap_weapon==weapon:
 		swap_weapon=""
 		for id in slots:
@@ -325,6 +327,7 @@ func tick(dt,c):
 	# A held thumb can drift a little without toggling sprint every other tick.
 	if profile.data.auto_sprint and c.move.y<(-.72 if sprinting else -.8) and not aiming and not c.fire_held: c.sprint_held=true
 	follow_heading(dt,c)
+	var start_step=position
 	move_scout(dt,c)
 	raid.stealth.update(self,dt)
 	var steady=aiming and is_on_floor() and velocity.slide(Vector3.UP).length()<.65 and pain<=0 and busy<=0
@@ -397,10 +400,28 @@ func tick(dt,c):
 	if activity=="strike":
 		mode="strike"
 		model.swing=1.0-busy/SWING
-	# Ignore vertical landings and pressure into a wall when advancing the feet.
-	var stride_speed=velocity.slide(Vector3.UP).length()
-	if climbing: stride_speed=velocity.length()
-	elif is_on_floor(): stride_speed=get_real_velocity().slide(get_floor_normal()).length()
+	# Animate the distance actually covered. Pressure into a wall and the
+	# inward grip force should never advance the running or climbing cycle.
+	var moved=(position-start_step)/maxf(dt,.001)
+	var visual_frame=Basis(Vector3.UP,-yaw-model.rotation.y)
+	model.travel=visual_frame*moved
+	model.ground_up=visual_frame*get_floor_normal() if is_on_floor() else Vector3.UP
+	var stride_speed=moved.slide(Vector3.UP).length()
+	if climbing: stride_speed=Vector2(model.travel.x,model.travel.y).length()
+	model.phase=0.
+	match mode:
+		"roll":
+			model.phase=clampf(1.-parkour.roll/.38,0.,1.)
+			model.travel=visual_frame*parkour.roll_dir*maxf(1.,stride_speed)
+		"pull":
+			var remaining=position.distance_to(grip.path[0])
+			for i in range(1,grip.path.size()): remaining+=grip.path[i-1].distance_to(grip.path[i])
+			if model.action!="pull": pull_distance=remaining+position.distance_to(start_step)
+			model.phase=clampf(1.-remaining/maxf(.001,pull_distance),0.,1.)
+		"land": model.phase=clampf(1.-land/.16,0.,1.)
+		"vault": model.phase=clampf(1.-vault/.41,0.,1.)
+		"dive": model.phase=clampf(1.-dodge/.42,0.,1.)
+		"kick": model.phase=clampf(1.-kick_time/.29,0.,1.)
 	model.pose(dt,stride_speed,mode,delta_look.x*9+velocity.dot(basis.x)*.042,pitch)
 	model.rotation.z=lerp_angle(model.rotation.z,sin(dodge/.42*PI)*.27*sign(dash.dot(transform.basis.x))-parkour.side*.59,1-exp(-26*dt))
 	if dodge>0:
@@ -409,10 +430,6 @@ func tick(dt,c):
 		model.rotation.y=heading
 		model.rotation.x=-1.32*lean
 		model.position=Vector3(0,.42*lean,.62*lean).rotated(Vector3.UP,heading)
-	elif parkour.roll>0:
-		var theta=parkour.roll/.38*TAU
-		model.rotation.x=theta
-		model.position=Vector3(0,.76*(1-cos(theta)),-.76*sin(theta))
 	else:
 		model.rotation.x=0
 		model.position=Vector3.ZERO

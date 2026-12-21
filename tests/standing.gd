@@ -7,7 +7,7 @@ class MockRoom:
 	func read(): return JSON.stringify(snapshot)
 	func seat(): return slot
 	func terrain(value): assert(JSON.parse_string(value).size()>20)
-	func scout(x,y,z,yaw,run,change,dodge): sent.append([x,y,z,yaw,run,change,dodge])
+	func scout(x,y,z,yaw,run,change,dodge,_motion=0): sent.append([x,y,z,yaw,run,change,dodge])
 	func impact(id,power,snare): hits.append([id,power,snare])
 	func pauseSolo(_value): pass
 	func leave(): pass

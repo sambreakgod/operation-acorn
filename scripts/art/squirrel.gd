@@ -21,6 +21,14 @@ var spare
 var spare_id=""
 var pattern="Plain"
 var body=Node3D.new()
+var pivot=Node3D.new()
+var legs=preload("res://scripts/art/footwork.gd").new()
+var paws=preload("res://scripts/art/paws.gd").new()
+var travel=Vector3.ZERO
+var ground_up=Vector3.UP
+var phase=0.
+var centre_offset=Vector3.ZERO
+var stance_angles=Vector3.ZERO
 var veteran=false
 var head
 var face=preload("res://scripts/art/expression.gd").new()
@@ -75,7 +83,8 @@ func build(species,weapon,style=Wardrobe.DEFAULT,custom=false):
 	fur=Color(COATS[species] if style.Coat=="Natural" else Wardrobe.COATS[style.Coat])
 	paw_fur=Color(fur,.23)
 	tip=Color(TIPS[species])
-	add_child(body)
+	add_child(pivot)
+	pivot.add_child(body)
 	Hero.piece(body,["vest",paw_fur,uniform,custom,species=="Flying"],Hero.waistcoat.bind(paw_fur,uniform,custom,species=="Flying"))
 	if not custom:
 		backpack=Hero.piece(body,["pack",species,uniform],Hero.pack.bind(species,uniform))
@@ -89,7 +98,7 @@ func build(species,weapon,style=Wardrobe.DEFAULT,custom=false):
 		set_costume(Hero.piece(head,["hat",hat,paw_fur,uniform],Hero.headpiece.bind(hat,paw_fur,uniform)))
 	for i in [-1,1]:
 		ears.append(Hero.piece(head,["ear",paw_fur,i],Hero.ear.bind(paw_fur,i),Vector3(.333*i,.393,.053)))
-		feet.append(Hero.piece(self,["foot",paw_fur,i],Hero.foot.bind(paw_fur,i),Vector3(i*.18,.46,0)))
+	legs.build(self)
 	tail=Hero.piece(body,["tail",fur,tip,pattern],brush,Vector3(0,.39,.13))
 	if not brush_mat:
 		brush_mat=ShaderMaterial.new()
@@ -99,7 +108,7 @@ func build(species,weapon,style=Wardrobe.DEFAULT,custom=false):
 	arms=Node3D.new()
 	body.add_child(arms)
 	arms.position=Vector3(.25,.926,-.35)
-	Hero.piece(arms,["arms",paw_fur],Hero.arms.bind(paw_fur,false))
+	paws.build(self)
 	if not axe_mesh: axe_mesh=preload("res://scripts/art/hatchet.gd").build().bake()
 	axe=MeshInstance3D.new()
 	axe.mesh=axe_mesh
@@ -127,7 +136,7 @@ func stow_weapon(value):
 	stowed=value
 	arms.visible=not value
 	if value and not relaxed:
-		relaxed=Hero.piece(body,["relaxed",paw_fur],Hero.arms.bind(paw_fur,true))
+		relaxed=Hero.piece(body,["relaxed",paw_fur],Hero.relaxed_arms.bind(paw_fur))
 	if relaxed: relaxed.visible=value
 	if is_instance_valid(spare): spare.visible=not value
 
@@ -238,6 +247,7 @@ func equip(id,gear={}):
 	current=id
 	# Remote scouts and the practice range only send a fire pulse. Give them
 	# the stock response, and never carry an old kick into a new weapon.
+	paws.cartridge.hide()
 	kick=0.
 	var stats=Catalog.GUNS[id]
 	recoil_duration=minf(stats.delay,.115+.049*stats.kick)
@@ -265,54 +275,107 @@ func fire_pulse(impulse,shake):
 func beret():
 	set_costume(Hero.piece(head,["hat","Fox",paw_fur,uniform],Hero.headpiece.bind("Fox",paw_fur,uniform)))
 
+# Keep the spin on a visual pivot below the scout. The collision capsule,
+# weapon trajectory, camera and actual direction of travel are independent.
+func roll_pose(mode):
+	if mode!="roll":
+		pivot.transform=Transform3D.IDENTITY
+		return
+	var dir=travel.slide(Vector3.UP).normalized()
+	if dir.is_zero_approx(): dir=Vector3.FORWARD
+	var theta=TAU*phase-.72*sin(TAU*phase)
+	var spin=Basis(Vector3.UP.cross(dir),theta)
+	var centre=Vector3(0,.72,-.08*legs.fold)
+	var offset=centre-spin*centre
+	# Keep the tucked head, ears and pack above the ground through the
+	# inversion. These landmarks are in pose space and need no scene queries.
+	var frame=Transform3D(spin,offset)*body.transform
+	var skull=frame*head.transform
+	var floor_y=minf(skull.origin.y-.58,(frame*Vector3(0,.94,.65)).y-.14)
+	for i in 2:
+		var ear=skull*ears[i].transform
+		floor_y=minf(floor_y,(ear*Vector3(.13*(i*2-1),.344,.02)).y-.051)
+	offset.y-=minf(0.,floor_y)
+	pivot.transform=Transform3D(spin,offset)
+
 func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	clock+=dt
+	action=mode
 	face.pose(dt,clock,mode,sting)
-	bound=lerpf(bound,float(mode=="sprint"),1-exp(-12*dt))
-	sneak=lerpf(sneak,float(sneaking),1-exp(-11*dt))
-	stride+=speed*dt*(2.4-.48*bound+.52*sneak)
-	var run=min(speed/5.0,1.0)
-	var step=sin(stride)*run
+	bound=lerpf(bound,float(mode=="sprint"),1.-exp(-12.*dt))
+	sneak=lerpf(sneak,float(sneaking),1.-exp(-11.*dt))
+	lean=lerpf(lean,clampf(turn,-.6,.6),1.-exp(-10.*dt))
+	legs.advance(self,dt,speed,mode)
+	var climbing=mode in ["climb","pull","swing"]
+	var step=sin(stride)*(1. if mode=="climb" else legs.weight)
 	var wave=sin(clock*3)
 	if flare:
 		var age=(1.-kick)*recoil_duration
 		flare.visible=kick>0. and age<.06
 		if flare.visible: flare.scale=Vector3.ONE*(1.-age*6.)
-	var travel=recoil_pose
+	var recoil=recoil_pose
 	kick=move_toward(kick,0,dt/recoil_duration)
 	sting=move_toward(sting,0,dt*5)
-	var climbing=mode in ["climb","pull","swing"]
-	var low=sneaking or mode in ["crouch","land","dodge","vault","slide","roll"]
-	body.position.y=lerp(body.position.y,abs(step)*(.072+.06*bound-.052*sneak)+wave*.015-(.26 if low else 0.0),min(1,dt*18))
-	body.rotation.x=lerp(body.rotation.x,-.21*run-.16*bound+sting*.29+(-.38 if low else 0.0),min(1,dt*14))
-	head.rotation.x=pitch*.5-body.rotation.x*.7+.034*wave
-	head.rotation.y=sin(clock*1.32)*.11*(1-run)
-	lean=lerp(lean,clamp(turn,-.6,.6),min(1,dt*7))
-	if climbing:
-		body.rotation.x=lerp(body.rotation.x,-.52 if mode=="pull" else -.19,minf(1,dt*21))
-		body.position.z=lerp(body.position.z,.16,minf(1,dt*14))
-		head.rotation.x=lerpf(head.rotation.x,.41,minf(dt*21,1))
-		body.rotation.z=lerpf(body.rotation.z,step*.18,minf(dt*14,1))
-	else: body.position.z=lerp(body.position.z,0.0,minf(1,dt*14))
-	if mode=="vault":
-		body.rotation.z=lerp(body.rotation.z,-.77,min(1,dt*21))
-		body.rotation.x=lerp(body.rotation.x,-.94,min(1,dt*16))
-	if mode=="slide": body.rotation.x=lerpf(body.rotation.x,.45,minf(dt*19,1))
-	if mode=="kick": body.rotation.x=lerp(body.rotation.x,.6,min(1,dt*20))
-	tail.rotation.y=lerp(tail.rotation.y,wave*.092+sneak*.43+sin(stride-.7)*run*.16+lean*.7,min(1,dt*11))
+
+	# Rise between foot strikes and settle as the supporting knee takes weight.
+	var blend=1.-exp(-21.*dt)
+	var landing=sin(PI*sqrt(phase)) if mode=="land" else 0.
+	var heave=sin(PI*phase) if mode=="pull" else 0.
+	var bounce=(.5-.5*cos(2.*stride))*(.064+.053*bound-.03*sneak)
+	var run=legs.weight
+	var offset=Vector3(-.035*cos(stride)*run,wave*.014*(1.-run)+bounce*run-.205*legs.crouch,0)
+	var tilt=-.18*run-.18*bound-.315*legs.crouch+.29*sting
+	var bank=step*.067+lean*.15
+	var twist=-step*.12
+	if mode=="air":
+		tilt=-.13-.16*legs.flight
+		bank+=clampf(travel.x*.035,-.19,.19)
+	elif mode=="climb":
+		offset=Vector3(.079*step,.036*cos(stride*2),.165)
+		tilt=-.18
+		bank=-.135*step
+		twist=.13*cos(stride)
+	elif mode=="pull":
+		offset=Vector3(.067*heave,-.15*heave,.165*(1.-phase))
+		tilt=-.21-.64*heave
+		bank=-.24*heave
+	elif mode=="vault":
+		tilt=-.92
+		bank=-.78
+	elif mode=="slide": tilt=.41
+	elif mode=="kick": tilt=.43
+	elif mode=="swing": tilt=.45
+	elif mode=="dive": tilt=-.08
+	elif mode=="roll": tilt=0.
+	# Turn around the hips instead of sweeping the legs through the floor.
+	var hip=Vector3(0,.46,0)
+	centre_offset=centre_offset.lerp(offset,blend)
+	stance_angles=stance_angles.lerp(Vector3(tilt,twist,bank),blend)
+	body.rotation=stance_angles+Vector3(-.87*legs.fold-.33*landing,0,.17*legs.fold)
+	body.position=hip-body.basis*hip+centre_offset+Vector3(0,-.177*legs.fold-.178*landing,.265*legs.fold)
+	legs.pose(self,mode,dt)
+
+	var reload_arc=sin(progress*PI) if mode=="reload" else 0.
+	var gaze=pitch*.5-body.rotation.x*.67+.031*wave-.225*reload_arc
+	if climbing: gaze=.41-.53*heave
+	if mode=="air": gaze+=legs.flight*.15
+	head.rotation.x=lerpf(head.rotation.x,gaze-1.1*legs.fold,1.-exp(-25.*dt))
+	head.rotation.y=lerpf(head.rotation.y,sin(clock*1.32)*.105*(1.-run)+lean*.29-twist*.65,blend)
+	head.rotation.z=-body.rotation.z*.59
+	# Let the brush follow the hips a beat later. It curls in for the roll.
+	var trail=.065*wave+run*.33+bound*(.17+.086*cos(stride*2))+.49*legs.air+sneak*.46
+	var swish=wave*.093+sneak*.42+sin(stride-.72)*run*.19+lean*.7
+	tail.rotation.y=lerpf(tail.rotation.y,swish,1.-exp(-11.*dt))
 	tail.rotation.z=.058*sin(clock*2.3)+step*.084+lean*.18
-	body.rotation.z=lerp(body.rotation.z,step*.053+lean*.14,min(1,dt*12))
-	tail.rotation.x=lerp(tail.rotation.x,.07*wave+run*.42+bound*(.19+.1*cos(stride*2))+(.47 if mode=="air" else .0)+sneak*.61,min(1,dt*9))
+	tail.rotation.x=lerpf(tail.rotation.x,trail,1.-exp(-10.*dt))
+	tail.scale=Vector3(1.03,.99,.96).lerp(Vector3(.51,.44,.4),legs.fold)
+	tail.position.z=.13-.17*legs.fold
 	for i in 2:
 		var flick=pow(maxf(0,cos(clock*3.7+i*2.6)),16)
-		ears[i].rotation.x=.095*sin(clock*5+i)+step*.18-.23*face.focus-.28*sting+.29*flick
+		ears[i].rotation.x=.095*sin(clock*5+i)+step*.18-.23*face.focus-.28*sting+.29*flick+1.12*legs.fold-.24*landing
 		ears[i].rotation.z=(i*2-1)*(.115*face.surprise-.12*flick)
-		feet[i].rotation.x=lerp(feet[i].rotation.x,step*(1 if i else -1)*(.95+.23*bound) if mode!="air" else .6-i,min(1,dt*24))
-		feet[i].position.y=lerp(feet[i].position.y,(.31 if low else .46)+max(0,sin(stride+i*PI))*run*.16,min(1,dt*24))
-		if mode in ["kick","vault"]:
-			feet[i].rotation.x=lerp(feet[i].rotation.x,-1.0 if i else 1.18,min(1,dt*38))
-		if mode in ["roll","slide"]:
-			feet[i].rotation.x=lerpf(feet[i].rotation.x,1.4,minf(dt*30,1))
+	roll_pose(mode)
+	if is_instance_valid(spare): spare.visible=not stowed and mode!="roll"
 	var show_weapon=not climbing and mode not in ["vault","roll","dive","throw"]
 	axe.visible=show_weapon and (axe_ready or mode=="strike")
 	gun.visible=show_weapon and not axe.visible
@@ -323,18 +386,14 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 		body.rotation.x=lerpf(body.rotation.x,.53,1-exp(-18*dt))
 	if mode=="wallrun": angle=.38
 	if mode in ["heal","plating"]: angle=.65+.3*sin(clock*11)
-	var reload_arc=sin(progress*PI) if mode=="reload" else 0.0
-	if mode=="reload":
-		angle=.04+.81*reload_arc-.28*sin(progress*TAU)
-		head.rotation.x-=reload_arc*.24
 	if mode=="dive": angle=1.4
 	if mode=="throw": angle=1.62
 	if axe.visible and mode not in ["heal","lift"]: angle=.85
-	if not gun.visible or mode=="reload": travel=0.
-	arms.rotation.x=lerp(arms.rotation.x,angle+travel*.46,min(1,dt*18))
+	if not gun.visible or mode=="reload": recoil=0.
+	arms.rotation.x=lerp(arms.rotation.x,angle+recoil*.46,min(1,dt*18))
 	arms.rotation.y=lerp(arms.rotation.y,.65 if mode in ["heal","plating"] else step*.068,min(1,dt*14))
-	arms.rotation.z=lerp(arms.rotation.z,-.92*reload_arc if mode=="reload" else (-.53 if climbing else -.035)*step,min(1,dt*15))
-	arms.position.z=-.35+travel*.128+.18*reload_arc
+	arms.rotation.z=lerp(arms.rotation.z,(-.53 if climbing else -.035)*step,min(1,dt*15))
+	arms.position.z=-.35+recoil*.128
 	if axe.visible:
 		arms.rotation.y=lerpf(arms.rotation.y,-.81,minf(1,dt*28))
 		arms.rotation.z=lerpf(arms.rotation.z,.65,minf(1,dt*18))
@@ -344,3 +403,4 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 			arms.position.z-=.16*sin(PI*swing)
 	if mode=="dead": rotation.z=move_toward(rotation.z,1.52,dt*4)
 	if mode=="lift": arms.rotation.x=1.36
+	paws.pose(self,dt,mode,step,angle,recoil)

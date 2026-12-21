@@ -33,6 +33,11 @@ var touched={}
 var secured={}
 var awarded=false
 var remote_motion={}
+var sample_age=0.0
+# Wire order is shared by the two field modes. Zero or a missing field
+# uses the position samples alone, as on older clients.
+const POSES=["idle","sprint","air","land","climb","pull","reload","roll",
+	"aim","dive","slide","crouch","vault","swing","kick","wallrun"]
 var team_pickups=[]
 var opened_boxes={}
 
@@ -147,6 +152,12 @@ func confirm_hits(mine,snapshot):
 			streak_time=4.0
 	feedback.flush(sound)
 
+func pose_code(model):
+	var index=POSES.find(model.action)
+	if index<=0: return 0
+	var amount=model.progress if model.action=="reload" else model.phase
+	return (index<<8) | roundi(clampf(amount,0.,1.)*255.)
+
 func send_pose():
 	if riding: return
 	var p=player.position
@@ -162,10 +173,11 @@ func send_pose():
 	player.position.x=clampf(p.x,-Oakwood.LIMIT,Oakwood.LIMIT)
 	player.position.z=clampf(p.z,-Oakwood.LIMIT,Oakwood.LIMIT)
 	if squad.bridge:
-		squad.bridge.scout(player.position.x,p.y,player.position.z,wrapf(player.yaw,-PI,PI),player.velocity.length()>.1,(player.hp-previous_hp)*100.0/player.traits[4],player.dodge>0)
+		squad.bridge.scout(player.position.x,p.y,player.position.z,wrapf(player.yaw,-PI,PI),player.velocity.length()>.1,(player.hp-previous_hp)*100.0/player.traits[4],player.dodge>0,pose_code(player.model))
 	previous_hp=player.hp
 
 func sync_frame(snapshot):
+	sample_age=0.0
 	clock.elapsed=snapshot.elapsed
 	var mine=squad.my_unit
 	if field:
@@ -350,7 +362,40 @@ func sync_insects(s):
 		actor.queue_free()
 		insects.erase(id)
 
+func animate_remote(u,visual,travel:Vector3,weight:float,dt:float):
+	var code=int(u.get("motion",0))
+	var mode=POSES[code>>8] if code>0 and code<4096 else "idle"
+	var stage=(code&255)/255.
+	var speed=Vector2(travel.x,travel.z).length()
+	if u.hp<=0 or sample_age>.30:
+		mode="dead" if u.hp<=0 else "idle"
+		stage=0.
+		speed=0.
+		travel=Vector3.ZERO
+	elif u.get("bot",false) and u.get("glide",0)>0:
+		mode="air"
+	elif u.get("bot",false) and u.get("reload",0)>0:
+		mode="reload"
+		stage=clampf(1.-u.reload*.05/Catalog.GUNS[u.gun].reload,0.,1.)
+	elif mode=="idle":
+		if u.delay>0: mode="aim"
+		elif speed>6.4: mode="sprint"
+	if mode=="sprint" and speed<.1: mode="idle"
+	if mode in ["climb","pull"]: speed=Vector2(travel.x,travel.y).length()
+	# Keep the spin axis while waiting for the next sample of a sideways roll.
+	if mode=="roll" and visual.action=="roll" and speed<.01: travel=visual.travel
+	if mode!="dead": visual.rotation.z=move_toward(visual.rotation.z,0.,dt*6.)
+	# Interpolate phase over the same host sample as position. A replacement
+	# action or a late join starts at its current phase without replaying it.
+	var previous=visual.progress if mode=="reload" else visual.phase
+	if mode==visual.action and stage>=previous: stage=lerpf(previous,stage,weight)
+	visual.travel=travel
+	visual.phase=stage
+	visual.progress=stage if mode=="reload" else 0.
+	visual.pose(dt,speed,mode)
+
 func interpolate(dt):
+	sample_age+=dt
 	var weight=squad.blend_step(dt)
 	var mine=squad.my_unit
 	# Downed and spectating clients skip the normal raid tick.
@@ -370,12 +415,14 @@ func interpolate(dt):
 		var body=units[id]
 		var old=body.position
 		var jumped=squad.move_remote(body,squad.pos(u),u.yaw,weight)
+		var displacement=Vector3.ZERO if jumped else (body.position-old)/maxf(dt,.001)
 		if body is Enemy:
-			body.velocity=Vector3.ZERO if jumped else (body.position-old)/maxf(dt,.001)
+			body.velocity=displacement
 			body.detail()
 			if not body.visual.visible: continue
 		var visual=body.visual if body is Enemy else body
-		visual.pose(dt,6 if u.run else 0,"dead" if not u.hp else "aim" if u.delay>0 else "idle")
+		var local=displacement.rotated(Vector3.UP,-body.rotation.y)
+		animate_remote(u,visual,local.limit_length(18.),weight,dt)
 	if squad.my_unit.out or squad.my_unit.get("boarded",false):
 		var live=squad.state.players.filter(func(u): return u.hp>0 and u.id!=squad.me)
 		if live.is_empty(): return
