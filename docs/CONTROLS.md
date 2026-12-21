@@ -24,9 +24,9 @@
 
 The flying squirrel glides while jump is held on descent. Hold Jump and move into solid scenery to grip. Push up to climb and pull onto a clear ledge, sideways to shimmy or back to descend. Centre the stick to hang. Orbit the camera while holding on. Tap Jump again to leap away or crouch to drop before stamina runs out. Look for mossy limbs with tiny orange mushrooms to cross between trees.
 
-**Simple controls** are the default on phones. Turn your phone sideways. Push the left stick to move and swipe the right side to look. Push past the arrows to sprint. Drag the gold trigger to shoot and steer. Empty weapons reload automatically if you have spare rounds. Hold Jump against a tree to climb and tap Drop to let go.
+**Simple controls** are the default on phones. Turn your phone sideways. Push the left stick to move and swipe the right side to look. Push past the arrows to sprint. Drag the gold trigger to shoot and steer. Empty weapons reload automatically if you have spare rounds. Push forward to vault low obstacles automatically. Tap Jump as you reach a tree and keep pushing forward to climb and tap Drop to let go.
 
-Tap the minimap for the full map. Tap your weapon to switch. Use appears near loot and beacons. Tap **More** for camera distance, crouch, dive, manual reload and equipment. Tap **Less** to tuck these away. In Pause, tap **Controls • Simple** to switch to Full. Both modes share saved button positions.
+Tap the minimap for the full map. Tap your weapon to switch. Use appears by beacons and loot that needs manual interaction. Aim slows over enemies for small thumb movements. Adjust Assist to change the strength. Tap **More** for camera distance, crouch, dive, manual reload and equipment. Tap **Less** to tuck these away. In Pause, tap **Controls • Simple** to switch to Full. Both modes share saved button positions.
 
 ![Simple mobile controls in Oakwood](images/simple.png)
 

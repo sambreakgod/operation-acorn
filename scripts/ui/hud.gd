@@ -1,6 +1,7 @@
 class_name Visor
 extends Control
 
+const Encounters=preload("res://scripts/ui/encounters.gd")
 const INK=Color("103354ed")
 const CREAM=Color("fffbe6")
 const GOLD=Color("ffd535")
@@ -134,6 +135,7 @@ func _draw():
 	if raid.prompt!="":
 		plate(Vector2(x-162,mid.y+86),Vector2(324,44))
 		text_at(Vector2(x,mid.y+114),("USE" if controls.mobile else "[ E ]")+"   "+raid.prompt,GOLD,17,true)
+	Encounters.combat(self,raid,mid)
 	if player.muzzle_time>0 and player.ads>.85:
 		var heat=player.muzzle_time/.068
 		var tint=Color("7dffff") if Catalog.GUNS[player.weapon].ammo=="Cells" else Color("ffbe34")
@@ -168,7 +170,7 @@ func _draw():
 		draw_arc(mid,19,-PI*.5,TAU*player.lock_time/.14-PI*.5,40,RED,3,true)
 	if raid.damage_time>0 and not player.camera.is_position_behind(raid.damage_point):
 		var hit_pos=player.camera.unproject_position(raid.damage_point)
-		hit_pos+=Vector2(27,-19-(.54-raid.damage_time)*65)
+		hit_pos+=Vector2(78,-6-(.54-raid.damage_time)*65)
 		var tint=GOLD if raid.critical else CREAM
 		text_at(hit_pos,("◆ " if raid.critical else "")+str(raid.damage_sum),tint,23,true)
 	if player.busy>0 and player.action_duration>0:
@@ -267,6 +269,8 @@ func prepare_touch():
 			pad.buttons.map=inset+Vector2(120,118)
 			pad.radii.map=104
 			if not pad.expanded:
+				if raid.near and raid.loot_fits and raid.easy and raid.near.place not in ["Dropped kit","Alarm lockbox"]:
+					pad.buttons.erase("use")
 				for key in ["shoulder","camera","reload","strike","dodge","grenade","trap","gadget"]:
 					pad.buttons.erase(key)
 				if player.axe_near: pad.buttons.strike=layout.positions.strike
@@ -398,7 +402,9 @@ func draw_map():
 		draw_line(center+Vector2(a,-b),center+Vector2(a,b),Color("a9e6fb37"))
 		draw_line(center+Vector2(-b,a),center+Vector2(b,a),Color("a9e6fb37"))
 	atlas(center,scale_map)
-	if chart: return
+	if chart:
+		Encounters.map(self,center,scale_map)
+		return
 	for entry in raid.forest.trees:
 		draw_circle(center+entry[0]*scale_map,entry[1]*scale_map,Color("78ce7c6b"))
 	draw_dashed_line(center+Vector2(10,64)*scale_map,center+Vector2(10,40)*scale_map,Color("ff96c6"),4,6)
@@ -435,6 +441,7 @@ func draw_map():
 	text_at(Vector2(84,287),"Supply drop",GOLD,17)
 	event_icon(Vector2(66,316),true)
 	text_at(Vector2(84,322),raid.events.crown_name if raid.events.hunting() else "Crowned hunt",RED,17)
+	Encounters.map(self,center,scale_map)
 	text_at(Vector2(59,369),"Tap or press M to close",CREAM,15)
 
 func event_icon(pos,hunt):
@@ -507,4 +514,7 @@ func minimap(player,clock):
 		var dot=center+delta.limit_length(74)
 		draw_circle(dot,7,INK)
 		draw_circle(dot,5,Color(world.COLOR[lift.target]))
+	if raid.treasures.NAMES[level] not in raid.profile.report.treasures and clock.beacon<0:
+		var goal=projection*(Oakwood.flat(raid.treasures.marker(level))-origin)
+		if goal.length()>10: Encounters.marker(self,center+goal.limit_length(68),level,9)
 	draw_colored_polygon(PackedVector2Array([center+Vector2(0,-13),center+Vector2(10,10),center+Vector2(0,6),center+Vector2(-10,10)]),CREAM)

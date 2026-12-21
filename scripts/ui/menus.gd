@@ -352,7 +352,7 @@ func deployment():
 	var levels=preload("res://scripts/world/levels.gd")
 	for i in 3:
 		button(levels.LABEL[i],85+i*222,285,211,choose_entry.bind(i),i==entry_level,61)
-	label(["Gold lifts go up. Blue lifts go underground.","Start at Sky Landing. Green lifts return to the floor.","Start at Burrow Gate. Green lifts return to the floor."][entry_level],85,356,675,18,PAPER)
+	label(["Gold lifts go up. Blue lifts go underground.","Hunt the Sun plume at Crown Market. Green lifts go down.","Hunt the Star crystal at Heartstone. Green lifts go up."][entry_level],85,356,675,18,PAPER)
 	label("Dusk at 7:00    •    Queen at 7:30    •    Dark at 8:30" if d.quick else "Dusk at 24 min    •    Ant Queen at 25 min    •    Dark at 27 min",85,394,700,18,FAINT)
 	label("Call a bird on the floor. Defend the ring for 30 seconds.",85,444,680,19,GOLD,heavy)
 	label("Leaf glider included. Hold Jump while falling to glide." if d.quick else "Slingshot, hatchet, 30 pebbles, a small pack and a dressing.",85,494,680,18)
@@ -687,6 +687,7 @@ func results():
 	label(report.reason.to_upper(),82,157,1000,46,GOLD,title_font)
 	label("Time   %s         Kills   %d         XP   +%d"%[RaidClock.stamp(report.time),report.kills,report.xp],86,244,895,23)
 	label("RETURNED TO STORAGE" if report.reason=="Extracted" else "POUCH RECOVERED   /   UNSECURED GEAR LOST",86,318,1000,18,FAINT,heavy)
+	if report.has("bonus"): label("All three treasures   +%d acorns"%report.bonus,86,288,925,18,GOLD,heavy)
 	var stacks=[]
 	for id in report.found: stacks.append(Catalog.title(id)+" ×"+str(report.found[id]))
 	var l=label("     •     ".join(stacks) if stacks else "No items recovered",86,366,1070,20,PAPER)

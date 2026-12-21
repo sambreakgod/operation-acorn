@@ -104,6 +104,7 @@ func hunt(raid,point):
 	crown_name="Crowned "+species.to_lower()
 	crown_hp=champion.cfg[0]+100
 	champion.hp=crown_hp
+	champion.max_hp=crown_hp
 	champion.aggression=1.25
 	champion.gear={"Acorns":55,"Amber":1,"Battery":2,"Quick loader":1}
 	var crest=Carve.new()
@@ -159,7 +160,7 @@ func tick(raid,dt):
 			launch(raid,site)
 			fly(raid,0)
 		else: next_drop=t+5
-	if not hunt_started and t>=hunt_retry and t>=raid.clock.duration*.23 and raid.enemies.size()<raid.AI_LIMIT-1:
+	if not hunt_started and t>=hunt_retry and t>=raid.clock.duration*.23 and raid.enemies.size()<raid.ambient_limit():
 		hunt_retry=t+5
 		var site=landing_site(raid)
 		if site!=null: hunt(raid,site)

@@ -6,6 +6,12 @@
 
 Recover supplies from Oakwood as a tactical squirrel. Use the trees to reach high-value caches, pick your fights, and call a rescue bird before the forest goes dark. Stay late to hunt the Ant Queen for her Royal jelly.
 
+## Three treasures of Oakwood
+
+![The beehives at Mushroom Grove](docs/images/apiary.png)
+
+Follow the coloured star on each level. Defeat the crowned guardian and pick up its treasure. Bring all three back on the same bird to earn **180 extra acorns**. The map tracks your haul.
+
 ## Pick a raid
 
 Choose **Quick raid** for ten minutes with a leaf glider, or **Full raid** for thirty minutes. Both modes share your progress. Look for a parachute in the first half-minute. Gold squares on the map mark supply drops. A red star marks a crowned stag, mantis or hornet carrying amber and a Quick loader.

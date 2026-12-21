@@ -63,6 +63,9 @@ const ITEMS = {
 	"Scrap":[0.6,14,0,"Salvaged metal • workshop stock"],
 	"Cap":[0.3,24,1,"Acorn caps • launcher ammunition"],
 	"Battery":[1,64,2,"Power cell • valuable salvage"],
+	"Honey pearl":[.35,180,3,"Grove treasure • sell for 90 acorns"],
+	"Sun plume":[.2,240,4,"Canopy treasure • sell for 120 acorns"],
+	"Star crystal":[.55,260,4,"Cavern treasure • sell for 130 acorns"],
 	"Amber":[0.5,105,3,"Fossilised sap • vault treasure"],
 	"Royal jelly":[0.5,235,4,"Queen gland • exclusive salvage"],
 	"Acorns":[0.02,1,0,"Banked on return"]

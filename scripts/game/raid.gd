@@ -11,6 +11,7 @@ var course=preload("res://scripts/world/canopy_run.gd").new()
 var wildlife=preload("res://scripts/world/wildlife.gd").new()
 var sky=preload("res://scripts/world/showers.gd").new()
 var forest=Oakwood.new()
+var treasures=preload("res://scripts/world/treasures.gd").new()
 var levels=preload("res://scripts/world/levels.gd").new()
 var gate=null
 var player=Scout.new()
@@ -32,6 +33,12 @@ var damage_sum=0
 var damage_time=0.0
 var damage_point=Vector3.ZERO
 var critical=false
+var health_time=0.0
+var chip=0.0
+var kill_time=0.0
+var streak=0
+var streak_time=0.0
+var elimination=""
 var flash
 var toast=""
 var toast_time=0.0
@@ -59,6 +66,7 @@ func start(save_data,audio,entry_level=0):
 	add_child(forest)
 	forest.setup(false)
 	levels.build(forest)
+	treasures.build(forest,levels)
 	forest.prepare_camera_cover()
 	var spawn_point=Oakwood.at(Oakwood.SPAWNS[0])
 	if entry_level in [1,2]:
@@ -97,6 +105,10 @@ func start(save_data,audio,entry_level=0):
 	for i in range(-1,2):
 		spawn("Ant",Vector3(-38+i*2,-4.69,-30))
 	message("Walk up to the crate to collect supplies" if easy else "Supply crate ahead   /   E to loot   •   M for map")
+
+# Leave space for undiscovered guardians and the scheduled boss.
+func ambient_limit():
+	return AI_LIMIT-(treasures.NAMES.size()-treasures.guards.size())-int(not is_instance_valid(queen))
 
 func spawn(kind,p):
 	var unit=Enemy.new()
@@ -236,8 +248,12 @@ func splash(bullet,point,direct):
 			damage(unit,bullet.power*(1.0-.7*dist/bullet.blast),bullet.start,bullet.friendly)
 
 func damage(target,amount,from,friendly,headshot=false):
+	if target.dead: return
+	var before=target.hp
 	target.hurt(amount,from)
 	if friendly:
+		if target!=last_victim or health_time<=0: chip=before
+		health_time=2.4
 		if damage_time<.26 or target!=last_victim:
 			damage_sum=0
 			critical=false
@@ -246,13 +262,19 @@ func damage(target,amount,from,friendly,headshot=false):
 		damage_time=.54
 		damage_point=target.center()+Vector3.UP*target.mid
 		critical=critical or headshot
-		if player.hit<.13 or target.dead:
+		if headshot and not target.dead and player.hit<.13: sound.play("ping",.6)
+		elif player.hit<.13 or target.dead:
 			sound.play("confirm" if target.dead else "hit",.65)
 		player.hit=.16
 		if target.dead:
 			profile.progress("kills",20)
 			if target.boss: profile.progress("queens",180)
-			else: message(target.kind+" down   +20 XP")
+			else:
+				streak=streak+1 if streak_time>0 else 1
+				streak_time=4.0
+				kill_time=1.35
+				elimination=("HEADSHOT" if headshot else "DOWN")+"   •   "+target.kind.to_upper()+"   +20 XP"
+				if target.keeper>=0: message("Guardian down   •   Collect the "+treasures.NAMES[target.keeper])
 
 func can_loot(origin,obj):
 	var hit=ray(origin,obj.global_position+Vector3.UP*.5)
@@ -282,7 +304,7 @@ func take_all(entry,dst):
 		if player.position.distance_to(center)<36: sound.play("boss")
 		noise(center,46)
 		for side in [-1,1]:
-			if enemies.size()>=AI_LIMIT: break
+			if enemies.size()>=ambient_limit(): break
 			var ambush=Oakwood.flat(center)+Vector2(side*1.4,10)
 			spawn("Stag" if side==1 else "Ant",Oakwood.at(ambush)+Vector3.UP*.4).investigate(center)
 	var ids=entry.items.keys()
@@ -294,7 +316,12 @@ func take_all(entry,dst):
 		var count=entry.items[id]
 		if is_same(dst,profile.bag):
 			var amount=profile.pickup_count(id,count)
-			if amount>0 and profile.move_item(entry.items,dst,id,amount): moved=true
+			if amount>0 and profile.move_item(entry.items,dst,id,amount):
+				moved=true
+				if entry.has("treasure") and id==treasures.NAMES[entry.treasure]:
+					profile.report.treasures.append(id)
+					entry.erase("treasure")
+					entry.marker.text="◆"
 		else:
 			Catalog.add(dst,id,count)
 			entry.items.erase(id)
@@ -313,6 +340,7 @@ func interact():
 		return
 	if near:
 		var label=near.place
+		var treasure=near.get("treasure",-1)
 		var equip=easy and label=="Forward supply" and player.slots.size()==1 and not player.hatchet
 		var had_pack=profile.bag.has("Pack")
 		if not take_all(near,profile.bag):
@@ -334,13 +362,15 @@ func interact():
 		else:
 			message("Bag full  •  Some loot left" if near.items.size() else label+"  •  Supplies taken")
 		if equip and player.weapon=="Scatter": message("Green lift to floor   •   Call a bird there" if levels.layer(player.position) else "Shotgun ready   •   Gold lift up, blue down")
+		if treasure>=0 and not near.has("treasure"):
+			message(treasures.NAMES[treasure]+"   •   "+str(treasures.count(profile))+"/3 treasures")
 		if label=="Alarm lockbox": message("Lockbox alarm   •   Hostiles at the entrance")
 		near=null
 		prompt=""
 	elif exit_index!=-1 and clock.call_bird(exit_index):
 		var p=forest.beacons[exit_index].position
 		noise(p,18 if easy else 38)
-		if not easy and enemies.size()<AI_LIMIT and not enemies.any(func(unit): return not unit.dead and unit.position.distance_to(p)<18):
+		if not easy and enemies.size()<ambient_limit() and not enemies.any(func(unit): return not unit.dead and unit.position.distance_to(p)<18):
 			var flank=Oakwood.flat(p)+Vector2(8,-12)
 			spawn("Ant",Oakwood.at(flank)+Vector3.UP*.46).investigate(p)
 		bird=preload("res://scenes/bird.tscn").instantiate()
@@ -376,7 +406,7 @@ func contextual():
 			best=rank
 			loot_fits=fits
 	if near and loot_fits and near.place!="Dropped kit":
-		var item=near.get("featured","")
+		var item=treasures.NAMES[near.treasure] if near.has("treasure") else near.get("featured","")
 		prompt="Loot   /   "+(item if item!="" and near.place!="Alarm lockbox" else near.place)
 		return
 	for i in forest.beacons.size():
@@ -410,7 +440,7 @@ func reinforce(kind,count,limit):
 	var sites=Oakwood.PLACES.values()
 	sites.shuffle()
 	for p in sites:
-		if count<=0 or enemies.size()>=limit: break
+		if count<=0 or enemies.size()>=mini(limit,ambient_limit()): break
 		if Oakwood.flat(player.position).distance_to(p)<=18: continue
 		if enemies.any(func(unit): return Oakwood.flat(unit.position).distance_to(p)<12): continue
 		var id=kind if kind!="" else ["Ant","Spider","Ladybird","Mosquito","Mantis","Wasp","Hornet"].pick_random()
@@ -440,6 +470,11 @@ func tick(dt,c):
 		return
 	toast_time-=dt
 	damage_time-=dt
+	health_time-=dt
+	streak_time-=dt
+	kill_time-=dt
+	if health_time>0 and damage_time<.4 and is_instance_valid(last_victim):
+		chip=move_toward(chip,last_victim.hp,dt*last_victim.max_hp*1.8)
 	flash.light_energy=move_toward(flash.light_energy,0,dt*46)
 	player.tick(dt,c)
 	enemies=enemies.filter(func(unit): return is_instance_valid(unit) and not unit.dead)

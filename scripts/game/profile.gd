@@ -1,6 +1,7 @@
 class_name Profile
 extends RefCounted
 
+const Treasures=preload("res://scripts/world/treasures.gd")
 const PETS=["Rabbit","Hedgehog","Robin","Frog"]
 const Wardrobe=preload("res://data/wardrobe.gd")
 var path = "user://oakwood.json"
@@ -198,7 +199,7 @@ func deploy():
 	bag.merge({"Sling":1,"Pebbles":30,"Dressing":2 if "Medical room" in data.rooms else 1})
 	secure={}
 	active=true
-	report={"kills":0,"xp":0,"found":{},"reason":"","time":0}
+	report={"treasures":[],"kills":0,"xp":0,"found":{},"reason":"","time":0}
 	return true
 
 func update_jobs():
@@ -220,6 +221,9 @@ func finish(reason,elapsed):
 	report.time=int(elapsed)
 	if reason=="Extracted":
 		progress_award(elapsed)
+		if Treasures.count(self)==3:
+			report.bonus=Treasures.BONUS
+			data.coins+=report.bonus
 		if "Bird perch" in data.rooms: Catalog.add(bag,"Acorns",10)
 		for id in bag:
 			if Catalog.ITEMS[id][1]>0: Catalog.add(secure,id,bag[id])

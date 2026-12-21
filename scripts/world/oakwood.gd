@@ -222,7 +222,10 @@ func scatter():
 				lod.append(clump)
 	for i in 65:
 		var p=PLACES["Mushroom Grove"]+Vector2.RIGHT.rotated(rng.randf()*TAU)*rng.randf_range(2,12)
-		var grove=put(shapes[0],at(p),Vector3.ONE*rng.randf_range(1.3,4.6),54)
+		var size=rng.randf_range(1.3,4.6)
+		var offset=p-PLACES["Mushroom Grove"]
+		if offset.length()<8.5 or (abs(offset.x)<4 and offset.y>0): size=.35
+		var grove=put(shapes[0],at(p),Vector3.ONE*size,54)
 		for cap in caps:
 			var h=cap[1]*grove.scale.x
 			if h<.53: continue
