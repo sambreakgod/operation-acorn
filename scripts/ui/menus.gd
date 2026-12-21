@@ -320,11 +320,16 @@ func toggle_easy():
 	toggle_preference("easy")
 
 func toggle_preference(key):
-	profile.data[key]=not profile.data[key]
-	if not profile.save():
-		profile.data[key]=not profile.data[key]
+	# Standing uses a disposable kit. Keep this preference for future games
+	# without ever writing the kit to the player's save.
+	var saved=main.profile if key=="sound_cues" else profile
+	saved.data[key]=not saved.data[key]
+	if not saved.save():
+		saved.data[key]=not saved.data[key]
 		feedback="Could not save settings"
-	else: feedback=""
+	else:
+		profile.data[key]=saved.data[key]
+		feedback=""
 	refresh()
 
 func play_from_title():
@@ -723,7 +728,7 @@ func settings():
 	var i=0
 	for k in options:
 		var x=91+568*(i%2)
-		var y=169+int(i/2)*95
+		var y=155+int(i/2)*73
 		label(k,x,y,210,22,PAPER,heavy)
 		var value=str(options[k])
 		if k in ["Shadows","Shake"]: value="On" if options[k] else "Off"
@@ -731,8 +736,10 @@ func settings():
 		label(value,x+307,y+2,92,21,GOLD,heavy,1)
 		button("+",x+408,y-5,60,option.bind(k,1))
 		i+=1
-	button("Auto sprint   •   "+("On" if profile.data.auto_sprint else "Off"),659,449,221,toggle_preference.bind("auto_sprint"))
-	button("Auto fire   •   "+("On" if profile.data.auto_fire else "Off"),891,449,236,toggle_preference.bind("auto_fire"))
+	button("Auto sprint   •   "+("On" if profile.data.auto_sprint else "Off"),659,369,221,toggle_preference.bind("auto_sprint"))
+	button("Auto fire   •   "+("On" if profile.data.auto_fire else "Off"),891,369,236,toggle_preference.bind("auto_fire"))
+	button("Visual sound cues   •   "+("On" if profile.data.sound_cues else "Off"),91,442,277,toggle_preference.bind("sound_cues"),profile.data.sound_cues)
+	label("Icons around the crosshair show where sounds came from, even on mute.",390,455,798,17,FAINT)
 	label("Auto fire needs a visible target while aiming. Explosive weapons stay manual.",95,516,1090,17,FAINT)
 	label("Easy uses aim assist on all devices. Set Assist to 0 to turn it off." if profile.data.easy else "Assist applies to touch and gamepads. Resolution changes 3D rendering only.",95,550,1090,17,FAINT)
 	if main.adaptive: label("3D resolution can dip below your setting to maintain the target FPS.",95,580,1090,17,FAINT)

@@ -2,6 +2,7 @@ class_name Visor
 extends Control
 
 const Encounters=preload("res://scripts/ui/encounters.gd")
+const SoundCompass=preload("res://scripts/ui/sound_compass.gd")
 const INK=Color("10292cf0")
 const CREAM=Color("fff8dd")
 const GOLD=Color("ffd057")
@@ -266,6 +267,8 @@ func _draw():
 	if player.on_target and player.hit<=0:
 		draw_arc(mid,19,-PI*.5,TAU*player.lock_time/.14-PI*.5,40,RED,3,true)
 	if not raid.feedback.numbers.is_empty(): Encounters.damage_numbers(self,raid,mid)
+	if raid.profile.data.sound_cues and player.hp>0:
+		SoundCompass.draw(self,raid.audio_cues.marks,player.position,player.camera.global_rotation.y)
 	if player.busy>0 and player.action_duration>0:
 		var progress=clampf(1-player.busy/player.action_duration,0,1)
 		draw_arc(mid,26,0,TAU,48,INK,5,true)

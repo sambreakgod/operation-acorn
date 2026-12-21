@@ -161,6 +161,12 @@ func init(owner_raid,save_data):
 	refresh_armor()
 	add_child(camera)
 	camera.add_child(sights)
+	# Keep the stereo image centred on the scout as the camera changes
+	# shoulder or moves past cover. The scout's yaw follows the aim.
+	var ears=AudioListener3D.new()
+	add_child(ears)
+	ears.position=Vector3.UP
+	ears.make_current()
 	var ball=SphereShape3D.new()
 	ball.radius=.29
 	camera_probe.shape=ball
@@ -875,6 +881,8 @@ func reload():
 	timing.reload_attempted=false
 	activity="reload"
 	raid.sound.play("reload")
+	if raid.standing and raid.field and raid.squad.bridge:
+		raid.squad.bridge.command("reload")
 
 func heal(id):
 	if busy>0 or not profile.bag.has(id): return false
