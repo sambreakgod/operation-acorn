@@ -102,6 +102,21 @@ func organize(op,id=""):
 
 # Stage a workshop transaction in copies. Both crafting and packing must
 # survive validation and the disk write before the player sees the change.
+func craft(group,id,batches=1,pack_now=false):
+	if active: return "Finish the raid first"
+	if not Catalog.RECIPES.has(group) or not Catalog.RECIPES[group].has(id): return "Unknown recipe"
+	if not batches is int or batches<1 or batches>10: return "Choose 1 to 10 batches"
+	var recipe=Catalog.RECIPES[group][id]
+	var stash=data.stash.duplicate()
+	var kit=data.kit.duplicate()
+	for item in recipe[1]:
+		var cost=recipe[1][item]*batches
+		if stash.get(item,0)<cost: return "Need more "+Catalog.title(item)+" in storage"
+		Catalog.add(stash,item,-cost)
+	Catalog.add(kit if pack_now else stash,id,recipe[0]*batches)
+	if pack_now and Catalog.mass(kit)>capacity(kit)+WEIGHT_EPSILON: return "Too heavy. Craft to storage instead."
+	return commit_gear(stash,kit)
+
 func workshop(id,action):
 	var plan=Catalog.PLANS.get(id)
 	if active or (id not in Catalog.PARTS and not plan): return "Unavailable"
@@ -126,6 +141,9 @@ func workshop(id,action):
 			Catalog.add(stash,id,kit[id])
 			kit.erase(id)
 		_: return "Unavailable"
+	return commit_gear(stash,kit)
+
+func commit_gear(stash,kit):
 	var old_stash=data.stash
 	var old_kit=data.kit
 	data.stash=stash

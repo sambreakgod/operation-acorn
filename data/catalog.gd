@@ -25,7 +25,42 @@ const PLANS={
 const PLATE_HP=25
 const PLATE_LIMIT=3
 const PACK_BONUS=18
+const RECIPES={
+	"Medicine":{
+		"Energy nut":[1,{"Seeds":6}],
+		"Bandage":[2,{"Fibre":3}],
+		"Medkit":[1,{"Bandage":1,"Wild honey":1}],
+		"Antidote":[2,{"Wild honey":1,"Spider silk":1}]
+	},
+	"Ammunition":{
+		"Arrows":[10,{"Fibre":2,"Scrap":1}],
+		"Cones":[6,{"Scrap":1,"Seeds":4}],
+		"Cells":[20,{"Battery":1}],
+		"Acorn grenade":[2,{"Cap":1,"Scrap":1}]
+	},
+	"Equipment":{
+		"Bark plate":[2,{"Beetle shell":1,"Fibre":2}],
+		"Helmet":[1,{"Beetle shell":2,"Scrap":1}],
+		"Vest":[1,{"Beetle shell":3,"Spider silk":2}],
+		"Pack":[1,{"Spider silk":2,"Fibre":4,"Scrap":1}]
+	}
+}
+const SOURCES={
+	"Fibre":"Forward supply or red X crates",
+	"Wild honey":"Mushroom Grove or Field Hospital",
+	"Spider silk":"Spiders or the Fallen Log",
+	"Beetle shell":"Stag beetles or ladybirds",
+	"Scrap":"Insects or red X crates",
+	"Seeds":"General Nibbles or supply caches",
+	"Bandage":"Craft with fibre or visit Doctor Hazel",
+	"Battery":"Rusty Red or the Scrap Heap",
+	"Cap":"General Nibbles or the Pond"
+}
 const ITEMS = {
+	"Fibre":[.08,4,0,"Weave bandages, arrows and packs"],
+	"Wild honey":[.2,9,1,"Mix medkits and antidotes"],
+	"Spider silk":[.12,12,1,"Bind vests, packs and antidotes"],
+	"Beetle shell":[.35,11,1,"Reinforce armour and helmets"],
 	"Tactical plan":[.12,125,3,"Reusable rifle blueprint • extract in pack"],
 	"Precision plan":[.12,140,3,"Reusable sniper blueprint • extract in pack"],
 	"Cannon plan":[.12,215,4,"Reusable cannon blueprint • extract in pack"],

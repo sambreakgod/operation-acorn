@@ -198,6 +198,9 @@ func back():
 	if menus.state=="Lockers":
 		menus.change("Storage")
 		return
+	if menus.state=="Crafting":
+		menus.change(menus.bench.origin)
+		return
 	if menus.state=="Blueprints":
 		menus.change("Workshop")
 		return

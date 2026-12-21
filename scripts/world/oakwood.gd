@@ -347,6 +347,9 @@ func loot(place):
 	var items={"Acorns":randi_range(7,23)}
 	if place in ["The Great Oak","The Fallen Log"]: items["Bark plate"]=2
 	if place=="Abandoned Outpost": items["Acorn grenade"]=2
+	if place in ["Mushroom Grove","Field Hospital"]: items["Wild honey"]=2
+	if place=="The Fallen Log": items["Spider silk"]=2
+	if place=="The Great Oak": items["Fibre"]=4
 	items[item]=1
 	if item in Catalog.GUNS: items[Catalog.GUNS[item].ammo]=4 if item=="Launcher" else 18
 	else: items["Seeds" if randf()<.5 else "Pebbles"]=12
@@ -588,7 +591,7 @@ func setup(hub,upgraded=false):
 		beacons.append(Woodland.beacon().attach(self,at(point)))
 		solid(at(point)+Vector3.UP*1.57,Vector2(.14,3.26))
 		glow(at(point)+Vector3.UP*2,"4effb6",7)
-	cache(at(Vector2(.85,63)),{"Acorns":12,"Scatter":1,"Cones":12,"Bark plate":2,"Acorn grenade":1},"Forward supply")
+	cache(at(Vector2(.85,63)),{"Acorns":12,"Scatter":1,"Cones":12,"Bark plate":2,"Acorn grenade":1,"Fibre":3},"Forward supply")
 	for p in [Vector2(-22,3),Vector2(26,43),Vector2(-59,-56),Vector2(15,-31),Vector2(-31,61)]:
 		cache(at(p),loot("Scrap Heap"),"Hidden stash")
 

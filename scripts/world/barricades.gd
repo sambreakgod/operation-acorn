@@ -73,7 +73,7 @@ func hit(raid,body,power):
 	item.boards.queue_free()
 	for brace in item.braces: brace.queue_free()
 	raid.noise(body.position,14)
-	if not item.wall: raid.forest.cache(item.base,{"Scrap":1,"Acorns":9,"Arrows":4},"Split crate",true)
+	if not item.wall: raid.forest.cache(item.base,{"Scrap":1,"Acorns":9,"Arrows":4,"Fibre":3},"Split crate",true)
 	for i in 7:
 		var m=Carve.new()
 		m.beam(Vector3.ZERO,Vector3(.11,.48,.08),.094,.013,"ec9d42" if i%2 else "7b3b24",5)

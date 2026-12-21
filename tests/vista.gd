@@ -12,6 +12,9 @@ func run():
 	root.add_child(game)
 	game.menus.change("Title")
 	await capture("title")
+	game.menus.change("Treehouse")
+	game.menus.change("Crafting")
+	await capture("crafting")
 	game.deploy()
 	await physics_frame
 	game.set_physics_process(false)

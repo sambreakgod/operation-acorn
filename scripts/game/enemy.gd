@@ -93,6 +93,8 @@ func spawn(world,id,p):
 		visual.scale*=cfg[4]
 		visual.build(kind,cfg[6])
 		gear={"Acorns":randi_range(3,12),"Scrap":1}
+		if id=="Spider": gear["Spider silk"]=2
+		if id in ["Stag","Ladybird"]: gear["Beetle shell"]=2
 		if id in CALLS:
 			gear={"Acorns":42,"Amber":1,"Antidote" if id=="Viper" else "Bandage":1}
 		if id in ["Centipede","Viper"]:

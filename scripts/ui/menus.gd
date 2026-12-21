@@ -15,6 +15,7 @@ var shop=0
 var entry_level=0
 const Salvage=preload("res://scripts/ui/salvage.gd")
 var room=preload("res://scripts/ui/gear_room.gd").new()
+var bench=preload("res://scripts/ui/crafting.gd").new()
 var workshop_origin="Treehouse"
 var preview_gun="Sling"
 var frame
@@ -107,6 +108,9 @@ func change(page):
 		offsets["Storageaway"]=0
 	if page=="Wardrobe": draft=profile.data.style.duplicate()
 	elif state=="Wardrobe": main.dress(profile.data.style)
+	if page=="Crafting" and state!="Crafting":
+		bench.origin=state
+		bench.amount=1
 	if page=="Workshop" and state not in ["Workshop","Blueprints"]:
 		workshop_origin=state
 		preview_gun=main.primary()
@@ -165,6 +169,7 @@ func refresh():
 			"Field tips": field_tips()
 			"Deploy": deployment()
 			"Blueprints": preload("res://scripts/ui/workshop.gd").plans(self)
+			"Crafting": bench.draw_page(self)
 			"Workshop": preload("res://scripts/ui/workshop.gd").draw_page(self)
 			"Storage": room.draw_page(self)
 			"Lockers": Profile.Lockers.page(self)
@@ -339,7 +344,8 @@ func lobby():
 		button("Reward ready    ›" if count==c[1] else "View missions    ›",893,251,313,open_missions,count==c[1],57)
 		break
 	panel(872,343,355,202)
-	button("Deck buddy   /   "+d.pet+"    ›",893,360,313,cycle_pet,false,56)
+	button("Buddy   /   "+d.pet,887,354,325,cycle_pet,false,43)
+	button("Crafting    ›",887,404,325,change.bind("Crafting"),true,47)
 	label(difficulty()+("    •    10 minutes" if d.quick else "    •    30 minutes"),896,457,314,19,PAPER,heavy)
 	label("Free starter kit" if d.kit.is_empty() else "%d packed stacks at risk"%d.kit.size(),896,497,313,18,FAINT)
 

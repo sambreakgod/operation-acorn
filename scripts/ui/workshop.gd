@@ -15,7 +15,7 @@ static func draw_page(ui):
 	preview(ui,id,d.kit)
 	var equipped=id==ui.main.primary()
 	ui.label("Starting weapon" if equipped else "Preview only",93,444,385,17,MINT if equipped else ui.GOLD,ui.heavy,1)
-	ui.label("Parts apply to all weapons in your pack.",92,487,389,16,ui.PAPER,null,1)
+	ui.button("Craft supplies   ›",113,470,345,ui.change.bind("Crafting"),false,43)
 	ui.button("Weapon blueprints   ›",113,518,345,ui.change.bind("Blueprints"),true,46)
 	ui.label("PART   /   MATERIALS IN STORAGE",518,142,358,15,ui.FAINT,ui.heavy)
 	ui.label("BASE    ›    FITTED",790,142,198,15,ui.FAINT,ui.heavy)
