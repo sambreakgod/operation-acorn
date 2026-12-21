@@ -16,6 +16,7 @@ var landing=false
 var exit_near=-1
 var aid_near=-1
 var last_armour=0
+var last_gun=""
 var previous_hits=0
 var world=preload("res://scripts/world/match_wood.gd").new()
 var spectator=-1
@@ -77,6 +78,8 @@ func setup(owner_squad,source,snapshot):
 			var pad=Woodland.beacon().attach(forest,squad.pos(b))
 			world.label(pad,b.name,Color("afff86"),2.9)
 		world.build(self,snapshot)
+		if not evacuation and source.data.wins>0:
+			world.badge(player.model,mini(7,int(source.data.league/100)))
 	previous_hp=player.hp
 	player.view(0)
 	watch_camera=Camera3D.new()
@@ -103,6 +106,9 @@ func damage(target,amount,from,friendly,headshot=false,weapon_id=""):
 func send_pose():
 	if riding: return
 	var p=player.position
+	if field and last_gun!=player.weapon and player.weapon!="Sling":
+		last_gun=player.weapon
+		squad.bridge.command("equip",last_gun)
 	if field and last_armour!=player.armor:
 		squad.bridge.command("armour",roundi(player.armor))
 		last_armour=player.armor
@@ -284,8 +290,15 @@ func field_frame(s,mine):
 			if id in Catalog.GUNS: Catalog.add(profile.bag,Catalog.GUNS[id].ammo,24)
 			player.sync()
 			if id in Catalog.GUNS:
-				player.select(id)
-				message(Catalog.tier(id)+"   •   "+Catalog.title(id))
+				if player.weapon in ["Sling","Pistol"] and not player.aiming and player.cooldown<=0:
+					player.select(id)
+				elif id!=player.weapon:
+					player.swap_weapon=id
+				var gun=Catalog.GUNS[id]
+				var held=Catalog.GUNS[player.weapon]
+				var delta=int(gun.damage*gun.pellets-held.damage*held.pellets)
+				var compare="   •   %+d per shot   •   Swap"%delta if id!=player.weapon else ""
+				message(Catalog.tier(id)+"   •   "+Catalog.title(id)+compare)
 		for id in touched:
 			var spent=touched[id]-stocks.get(id,0)
 			if spent>0 and profile.bag.has(id): Catalog.add(profile.bag,id,-mini(spent,profile.bag[id]))

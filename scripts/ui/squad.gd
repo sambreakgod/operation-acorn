@@ -857,6 +857,14 @@ func field_crates():
 		var node=m.attach(arena)
 		var tint=Catalog.color(id)
 		var title=Catalog.tier(id)+"  •  "+Catalog.title(id)
+		if b.get("relic",false):
+			title="Mythic cache   •   "+Catalog.title(id)
+			tint=Color("ff5588")
+			var crown=Carve.new()
+			for i in 5:
+				var axis=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/5)
+				crown.beam(axis*.3+Vector3.UP,axis*.43+Vector3.UP*1.44,.17,.02,"ffcd23",6)
+			crown.attach(node)
 		if id in Catalog.GUNS:
 			title+="  %d dmg"%Catalog.GUNS[id].damage
 		arena.world.label(node,title,tint,1.58)
@@ -908,7 +916,9 @@ func award_field():
 	banked=true
 	stamp=Time.get_ticks_msec()
 	payout="+%d XP    •    +%d acorns"%[xp,coins]
-	if not state.raid: payout+="    •    "+RANKS[mini(7,profile.data.league/100)]
+	if not state.raid:
+		payout+="    •    "+RANKS[mini(7,profile.data.league/100)]
+		if winner and profile.data.wins==1: payout+="    •    Pin earned"
 	if winner:
 		main.sfx.play("confirm")
 		var m=Carve.new()
@@ -1033,7 +1043,8 @@ func draw_results():
 	label_at(center-Vector2(0,102),payout,PAPER,18)
 	if summary or not winner:
 		draw_rect(Rect2(center-Vector2(350,80),Vector2(700,171)),INK)
-		label_at(center+Vector2(0,-47),"#%d   •   %d eliminations   •   %d assists   •   %d damage"%[my_unit.place,my_unit.kills,my_unit.assists,my_unit.damage],GOLD,20)
+		var score="Raid" if state.raid else "#%d"%my_unit.place
+		label_at(center+Vector2(0,-47),"%s   •   %d eliminations   •   %d assists   •   %d damage"%[score,my_unit.kills,my_unit.assists,my_unit.damage],GOLD,20)
 		label_at(center+Vector2(0,-6),"%d headshots    •    %d revives    •    %d m travelled"%[my_unit.headshots,my_unit.revives,my_unit.walk],PAPER,18)
 		label_at(center+Vector2(0,42),"%d finds    •    %s survived"%[my_unit.get("finds",my_unit.bag.size()),RaidClock.stamp(my_unit.get("backAt",state.elapsed))],PAPER,18)
 	var lock=me==0 and state.phase=="standing" and state.players.any(func(p): return not p.bot and p.id!=me and not p.out and not p.get("boarded",false))

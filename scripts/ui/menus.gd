@@ -759,7 +759,7 @@ func pause_menu():
 	if main.controls.mobile:
 		button("Controls   •   "+("Simple" if main.hud.layout.simple else "Full"),82,360,298,toggle_touch)
 	button("Leave match" if main.match_active else "Abandon raid",82,452,298,confirm_loss)
-	label("DUO MATCH STAYS LIVE" if main.match_active and main.squad.state.players.size()==14 else "FIELD MANUAL",475,160,450,25,GOLD,heavy)
+	label("ONLINE MATCH STAYS LIVE" if main.match_active and main.squad.state.get("mode","") in ["duo","versus","raid","coop"] else "FIELD MANUAL",475,160,450,25,GOLD,heavy)
 	if main.controls.mobile:
 		var tips=[
 			"Push forward to sprint. Double-tap open space on the right to dive.",
@@ -769,12 +769,12 @@ func pause_menu():
 			"Hold JUMP to climb. In Quick raids, hold it while falling to glide.",
 			"MORE reveals extra actions including VIEW, DUCK and DIVE." if main.hud.layout.simple else "Sprint + DUCK slides. DIVE evades. Aim from low cover to peek.",
 			"Tap FIT to add bark armour. The acorn button throws a grenade.",
-			"Stay inside the circle. Stand by your partner for 2s to revive." if main.match_active else "Defend the beacon. Stand inside the ring when the bird arrives."
+			"Stay inside the circle. Stand by your partner for 2s to revive." if main.match_active and not main.raid.evacuation else "Defend the beacon. Stand inside the ring when the bird arrives."
 		]
 		for i in tips.size(): label(tips[i],470,218+43*i,715,18)
 		return
 	for i in 8:
-		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Aim high + Jump   Hook   •   Jump to release   •   C   Camera","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons    V   Cycle    X   Swap    F   Hatchet    G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Z   Fit bark    B   Acorn grenade    T   Trap    Sprint + crouch to slide","Stay inside the circle. Stand by your partner for 2s to revive." if main.match_active else "A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
+		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Aim high + Jump   Hook   •   Jump to release   •   C   Camera","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons    V   Cycle    X   Swap    F   Hatchet    G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Z   Fit bark    B   Acorn grenade    T   Trap    Sprint + crouch to slide","Stay inside the circle. Stand by your partner for 2s to revive." if main.match_active and not main.raid.evacuation else "A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
 	button("Leave match" if main.match_active else "Leave chapter" if main.raid.story else "Confirm loss of pack",82,516,298,main.abandon,true)

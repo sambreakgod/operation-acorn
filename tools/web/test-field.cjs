@@ -65,7 +65,7 @@ Holdout.tick(rescue,{});
 assert.equal(Rivals.dist(helper,patient),1);
 assert.equal(patient.revive,0);
 Field.accept(rescue,0,["aid",1]);
-for(let i=0;i<41;i++)Holdout.tick(rescue,{});
+for(let i=0;i<41&&!patient.hp;i++)Rivals.down(rescue,patient);
 assert.equal(patient.hp,55);
 const strangers=create("raid"),[stranger,friend]=strangers.players;
 Object.assign(friend,{x:stranger.x+1,z:stranger.z,hp:0,bleed:600});

@@ -23,6 +23,18 @@ func label(parent,text,tint,height):
 	tag.visibility_range_end=33
 	return tag
 
+# A first win earns the rucksack pin. Its enamel follows local league rank.
+func badge(model,rank):
+	var tint=["f5c472","ad5624","ea8a39","cedce0","ffd328","6ceeff","be87ff","ff5267"][rank]
+	var pin=Carve.new()
+	pin.oval(Vector3.ZERO,Vector3(.14,.17,.05),tint)
+	pin.oval(Vector3.UP*.09,Vector3(.16,.07,.07),"613921")
+	pin.beam(Vector3.UP*.11,Vector3(.045,.2,0),.024,.017,"fed785",6)
+	if rank>=4:
+		for side in [-1,1]:
+			pin.beam(Vector3.ZERO,Vector3(.32*side,.12,0),.07,.018,tint)
+	pin.attach(model,Vector3(0,.83,.652))
+
 func build(r,s):
 	var w=r.forest
 	var index=int(s.map)

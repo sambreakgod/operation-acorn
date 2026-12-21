@@ -188,6 +188,10 @@ function accept(s,id,m){
   }
   return;
  }
+ if(op==="equip"&&typeof n==="string"&&Object.hasOwn(R.guns,n)&&
+   (p.gun===n||p.kit.includes(n)||p.bag.some(t=>t===n||loot[t]===n)||n===(s.raid?"Rifle":"Pistol"))){
+  p.gun=n;return;
+ }
  if(op==="drop"&&p.airborne){p.airborne=false;p.glide=1;return}
  if(p.airborne)return;
  if(op==="armour"&&Number.isInteger(n)&&n>=0&&n<=140){p.armour=n;return}
@@ -217,7 +221,11 @@ function accept(s,id,m){
   if(y>p.y+.02&&y<p.y+.25&&!p.climbing){p.climbs++;p.climbing=true}
   if(y<=p.y)p.climbing=false;
   Object.assign(p,{x,y,z,yaw,run,evading:dodge});
-  if(change<0)R.hurt(p,Math.min(200,Math.round(-change)));
+  // Local fall and status damage already account for the player's vest.
+  if(change<0){
+   p.hp=Math.max(0,p.hp+Math.max(-200,change));
+   if(!p.hp){p.bleed=600;p.run=false;p.revive=0;p.cause="Forest"}
+  }
   if(change>0)p.hp=Math.min(100,p.hp+Math.min(75,change));
   return;
  }
@@ -333,7 +341,7 @@ function before(s){
    e.active=true;e.y=ground(s,e);feed(s,e.name+" • marked on map");
    if(["Golden acorn","Picnic","Nut shower"].includes(e.name)){
     const gifts=e.name==="Golden acorn"?[random([15,20])]:e.name==="Picnic"?[1,3,4]:[10,11,18];
-    for(const [i,item] of gifts.entries())s.boxes.push({x:e.x+i*2,z:e.z,y:e.y,item,taken:false});
+    for(const [i,item] of gifts.entries())s.boxes.push({x:e.x+i*2,z:e.z,y:e.y,item,taken:false,relic:e.name==="Golden acorn"});
    }
   }
   if(["Golden acorn","Picnic"].includes(e.name))continue;
