@@ -36,8 +36,9 @@ func run():
 		for n in 4: await physics_frame
 		var r=game.raid
 		assert(r.field and r.evacuation==s.raid)
-		assert(r.world.targets.size()==14)
-		s.broken=[5,12]
+		assert(r.world.targets.size()==16)
+		s.broken=[5,12,14]
+		s.cones=[{"id":14,"x":-34,"z":-22,"y":0}]
 		s.players[0].airborne=false
 		s.players[0].bag=[7,4]
 		s.players[0].y=2
@@ -46,6 +47,15 @@ func run():
 		s.players[0].z=63
 		s.step+=1
 		for n in 6: await physics_frame
+		assert(r.world.rolling.has(14))
+		if kind=="hard":
+			r.player.position=r.world.cart.position
+			r.interact()
+			assert(not r.world.ride(r,.016,{})) # Recent damage dismounts the rider.
+			r.player.pain=0
+			r.interact()
+			assert(r.world.ride(r,.016,{}))
+			assert(not r.world.ride(r,.016,{"jump":true}))
 		assert(r.vines.loops[0].cut and not r.vines.loops[0].rope.visible and not is_instance_valid(r.world.targets[12]))
 		assert(r.profile.bag.has("Rifle") and r.profile.bag.has("Vest"))
 		game.menus.change("Map")
@@ -59,10 +69,13 @@ func run():
 			assert(not sq.finished() and not sq.banked)
 		if s.raid:
 			assert(r.insects.size()==5)
+			var fallen=s.players.back()
+			fallen.hp=0
+			fallen.bleed=300
 			s.bugs.pop_back()
 			s.step+=1
 			for n in 3: await physics_frame
-			assert(r.insects.size()==4)
+			assert(r.insects.size()==4 and r.units[int(fallen.id)].collision_layer==2)
 		s.players[0].place=1
 		s.players[0].boarded=s.raid
 		s.phase="won"

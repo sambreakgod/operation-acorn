@@ -91,7 +91,7 @@ function shoot(s,p,fire){
  if(!fire||p.delay||!p.ammo)return;
  let target=null,best=range;
  for(const q of [...s.players,...s.bugs]){
-   if(!q.hp||q.hp<0||q.team===p.team||s.bots&&q.evading)continue;
+   if(!q.hp||q.hp<0||q.team===p.team||s.bots&&q.evading||s.field&&q.hidden&&dist(p,q)>3)continue;
    const d=dist(p,q);
    if(d<best&&clear(s,p,q)){target=q;best=d}
  }

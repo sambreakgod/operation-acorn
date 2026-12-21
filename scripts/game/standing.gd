@@ -17,6 +17,7 @@ var exit_near=-1
 var aid_near=-1
 var last_armour=0
 var last_gun=""
+var concealed=false
 var previous_hits=0
 var world=preload("res://scripts/world/match_wood.gd").new()
 var spectator=-1
@@ -106,6 +107,9 @@ func damage(target,amount,from,friendly,headshot=false,weapon_id=""):
 func send_pose():
 	if riding: return
 	var p=player.position
+	if field and concealed!=stealth.hidden:
+		concealed=stealth.hidden
+		squad.bridge.command("hide",concealed)
 	if field and last_gun!=player.weapon and player.weapon!="Sling":
 		last_gun=player.weapon
 		squad.bridge.command("equip",last_gun)
@@ -162,7 +166,7 @@ func sync_frame(snapshot):
 				body.weapon=u.gun
 				body.visual.equip(u.gun)
 			body.hp=u.hp
-			body.collision_layer=2 if u.hp>0 else 0
+			body.collision_layer=2 if u.hp>0 or (evacuation and body.visible and u.bleed>0) else 0
 			if u.hp<=0: enemies.erase(body)
 			elif not enemies.has(body): enemies.append(body)
 			if u.shots>squad.shots.get(id,0):
@@ -316,6 +320,7 @@ func field_frame(s,mine):
 	world.frame(self,s,mine)
 
 func tick(dt,c):
+	if field and world.ride(self,dt,c): return
 	if field and riding:
 		drop_bird.flap(dt)
 		prompt="Jump   •   Choose landing"
@@ -335,6 +340,9 @@ func contextual():
 	if not field: return
 	exit_near=-1
 	aid_near=-1
+	if player.position.distance_to(world.cart.position)<2.3:
+		prompt="Ride ore cart"
+		return
 	if not evacuation or gate: return
 	for other in squad.state.players:
 		if other.hp or other.out or other.get("boarded",false) or player.position.distance_to(squad.pos(other))>=2.4: continue
@@ -357,6 +365,10 @@ func contextual():
 		return
 
 func interact():
+	if field and player.position.distance_to(world.cart.position)<2.3:
+		world.passenger=true
+		world.cart_from=clock.elapsed
+		return
 	if field and aid_near>=0:
 		squad.bridge.command("aid",aid_near)
 		return

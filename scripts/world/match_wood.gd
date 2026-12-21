@@ -10,6 +10,10 @@ var swarm
 var marks=[]
 var targets=[]
 var last_buzz=-1
+var cart
+var passenger=false
+var cart_from=0.0
+var rolling={}
 
 func label(parent,text,tint,height):
 	var tag=Label3D.new()
@@ -97,6 +101,41 @@ func build(r,s):
 		for side in [-1,1]:
 			m.oval(point+Vector3(side*.1,.09,0),Vector3(.11,.026,.1),"fffac6",4,3)
 	swarm=m.attach(r)
+	# The loaded ore cart shuttles between Salt Mine and Burrow Gate.
+	var wagon=Carve.new()
+	wagon.block(Vector3.UP*.28,Vector3(2.15,.26,1.64),"463938")
+	for side in [-1,1]:
+		wagon.block(Vector3(0,.58,side*.78),Vector3(2.1,.56,.11),"d66912")
+		wagon.block(Vector3(0,.86,side*.78),Vector3(2.15,.09,.14),"ffd657")
+		for end in [-1,1]:
+			var axle=Vector3(.72*end,.22,.88*side)
+			wagon.beam(axle,axle+Vector3.BACK*.17*side,.23,.23,"332538",10)
+			wagon.oval(axle+Vector3.BACK*.17*side,Vector3(.09,.09,.06),"82ffe2",6,4)
+	cart=wagon.attach(w,Vector3(-47,-20,57))
+	label(cart,"Ore cart   •   Use to ride",Color("ffe49c"),1.67)
+	for at in [Vector2(-35,-22),Vector2(24,32)]:
+		var pod=Carve.new()
+		for j in 6:
+			for k in 7:
+				var a=Vector3.RIGHT.rotated(Vector3.UP,k*TAU/7+j*.25)
+				pod.oval(a*(.32+.23*sin(PI*j/5))+Vector3.UP*(j*.26-.57),Vector3(.23,.26,.23),"b95f24" if j%2 else "fba544",6,4)
+		var shell=w.solid(Oakwood.at(at)+Vector3.UP*.85,Vector2(.78,1.8),false)
+		shell.set_meta("hazard",targets.size())
+		pod.attach(shell)
+		label(shell,"Shoot to roll",Color("ffe49c"),1.5)
+		targets.append(shell)
+
+func ride(r,dt,c):
+	if not passenger: return false
+	if c.has("jump") or r.player.pain>0 or r.player.hp<=0 or r.clock.elapsed-cart_from>5.6 or r.squad.my_unit.get("snared",0)>r.squad.state.step:
+		passenger=false
+		r.player.velocity=Vector3.UP*4
+		return false
+	r.player.position=cart.position+Vector3.UP*.44
+	r.player.velocity=Vector3.ZERO
+	r.player.view(dt)
+	r.prompt="Jump to leave the cart"
+	return true
 
 func bounce(r):
 	if jump_delay>0:
@@ -156,8 +195,20 @@ func event_mesh(kind):
 	return m
 
 func frame(r,s,mine):
+	cart.position.x=-28-19*cos(s.elapsed*PI/5.6)
+	if not mine.hp: passenger=false
+	for cone in s.get("cones",[]):
+		var id=int(cone.id)
+		if not rolling.has(id):
+			var body=targets[id]
+			body.collision_layer=0
+			body.get_child(body.get_child_count()-1).hide()
+			rolling[id]=body
+		rolling[id].position=r.squad.pos(cone)+Vector3.UP*.84
+		rolling[id].rotation.z=cone.x*1.3
 	for i in s.get("broken",[]):
 		if i>=targets.size() or not is_instance_valid(targets[int(i)]): continue
+		if i>=14 and s.cones.any(func(cone): return cone.id==i): continue
 		if i>=5 and i<12:
 			var loop=r.vines.loops[int(i)-5]
 			if is_same(r.vines.active,loop): r.vines.release(r.player,false)

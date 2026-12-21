@@ -25,7 +25,7 @@ function create(ids,duration,mode,roster,map=0){
  const solo=mode==="solo"||mode==="versus";
  const angle=Math.random()*Math.PI*2;
  Object.assign(s,{field:true,bots:true,mode,raid,phase:"standing",feed:[],draw:false,
-  broken:[],flight:{x:Math.sin(angle),z:Math.cos(angle)},pings:[],rounds:[],events:[],flights:[],exit:-1,
+  broken:[],cones:[],flight:{x:Math.sin(angle),z:Math.cos(angle)},pings:[],rounds:[],events:[],flights:[],exit:-1,
   map,zone:{x:0,z:0,r:132},stage:0});
  const roles={};
  for(const [i,id] of [...ids,...npc].entries()){
@@ -155,7 +155,7 @@ function signal(s,p,kind){
  s.pings.push({id:p.id,team:p.team,kind,x:p.x-Math.sin(p.yaw)*d,z:p.z-Math.cos(p.yaw)*d,y:p.y||0,until:s.step+120});
 }
 const hazards=[[8,40],[-21,48],[39,-22],[-42,19],[1,-52],
- [-28,-56],[-28,57],[28,-56],[28,57],[-56,44],[0,44],[56,44],[-28,-56],[28,-56]];
+ [-28,-56],[-28,57],[28,-56],[28,57],[-56,44],[0,44],[56,44],[-28,-56],[28,-56],[-35,-22],[24,32]];
 // Match the nine rooms and crossings built by levels.gd, including the two
 // missing links. Route on a separate raster per layer.
 function deck(layer,x,z,broken=[]){
@@ -172,6 +172,7 @@ function accept(s,id,m){
  if(!p||off(p)||s.phase!=="standing"||!Array.isArray(m))return;
  const [op,n,k,flag]=m;
  if(op==="ping")return signal(s,p,n);
+ if(op==="hide"&&typeof n==="boolean"){p.hidden=n;return}
  if(s.raid&&op==="radio"&&typeof n==="boolean"){p.radio=n;return}
  if(s.raid&&op==="aid"&&live(p)){
   const q=s.players.find(t=>t.id===n&&!off(t)&&!t.hp);
@@ -197,9 +198,14 @@ function accept(s,id,m){
  if(op==="armour"&&Number.isInteger(n)&&n>=0&&n<=140){p.armour=n;return}
  if(op==="break"&&Number.isInteger(n)&&n>=0&&n<hazards.length&&!s.broken.includes(n)){
   const [x,z]=hazards[n];
-  const at={x,z,y:n>=5?54:ground(s,{x,z})};
+  const at={x,z,y:n>=5&&n<14?54:ground(s,{x,z})};
   if(R.dist(p,at)>110)return;
   s.broken.push(n);
+  if(n>=14){
+   const d=Math.max(1,flat(p,at));
+   s.cones.push({id:n,...at,dx:(x-p.x)/d,dz:(z-p.z)/d,end:s.step+60,hits:[]});
+   feed(s,"Pinecone rolling!");return;
+  }
   if(n>=5){
    feed(s,n<12?"Vine cut!":"Bridge breached!");
    if(n>=12)for(const q of s.players)if(q.bot&&live(q)&&R.layer(q)===1&&!deck(1,q.x,q.z,s.broken)){
@@ -334,6 +340,15 @@ function before(s){
  s.elapsed=s.step/20;s.timer=Math.max(0,s.duration-s.elapsed);
  s.feed=s.feed.filter(f=>f.until>s.step);s.pings=s.pings.filter(f=>f.until>s.step);
  if(!s.raid)zone(s);else insects(s);
+ s.cones=s.cones.filter(c=>c.end>s.step);
+ for(const c of s.cones){
+  const q={x:c.x+c.dx*.58,z:c.z+c.dz*.58,y:c.y};
+  if(!R.clear(s,c,q)){c.end=s.step;continue}
+  Object.assign(c,q);c.y=ground(s,c);
+  for(const p of s.players)if(live(p)&&!c.hits.includes(p.id)&&R.dist(p,c)<1.65){
+   c.hits.push(p.id);p.cause="Pinecone";R.hurt(p,52);
+  }
+ }
  for(const e of s.events){
   const age=s.elapsed-e.at;
   if(age<0||age>35)continue;
@@ -393,6 +408,7 @@ function valid(s,unit){
   !Number.isInteger(s.step)||s.step<0||!Number.isFinite(s.elapsed)||!Number.isFinite(s.timer)||
   !point(s.zone)||!point(s.flight)||!Number.isInteger(s.stage)||s.stage<0||s.stage>5||
   s.raid!==["raid","coop"].includes(s.mode)||![0,1,2].includes(s.map)||!Number.isFinite(s.zone.r)||
+  !list(s.cones,2)||!s.cones.every(c=>point(c)&&[14,15].includes(c.id)&&Number.isFinite(c.y)&&s.broken.includes(c.id))||
   !list(s.bugs,s.raid?10:0)||!s.bugs.every(b=>unit(b)&&point(b)&&Number.isInteger(b.id)&&b.id>0&&
    [0,1,2,3].includes(b.kind)&&Number.isFinite(b.y)&&Number.isFinite(b.delay)&&Number.isFinite(b.max))||
   !list(s.rounds,6)||s.rounds.length!==6||!s.rounds.every(b=>point(b)&&Number.isFinite(b.r)&&Number.isFinite(b.start)&&Number.isFinite(b.end))||
