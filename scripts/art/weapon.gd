@@ -5,6 +5,26 @@ const BELT="6a3530"
 const CREAM="ffe7a8"
 const CANVAS="167876"
 
+const LENGTH={"Pistol":.38,"Rifle":.85,"Scatter":.71,"Royal":1.05,"Tactical":.64,
+	"Launcher":.51,"Precision":1.13,"Cannon":.88,"Blaster":.55}
+
+static func flare(gun,id):
+	if id not in LENGTH: return null
+	var m=Carve.new()
+	var color="4ffbff" if id in ["Cannon","Blaster"] else "ff9424"
+	for i in 7:
+		var v=Vector3.RIGHT.rotated(Vector3.FORWARD,i*TAU/7)
+		m.beam(Vector3.ZERO,v*(.14 if i%2 else .23)+Vector3.FORWARD*.16,.078,.002,color,4)
+	m.beam(Vector3.ZERO,Vector3.FORWARD*.46,.106,.003,"fff9c4",6)
+	var node=m.attach(gun,Vector3(0,.12,-LENGTH[id]-.2))
+	var mat=StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo=true
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	node.material_override=mat
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.hide()
+	return node
+
 static func build(id,gear):
 	var m=Carve.new()
 	m.beam(Vector3(0,-.17,-.1),Vector3(0,.154,-.118),.059,.05,BELT)
@@ -31,8 +51,7 @@ static func build(id,gear):
 			m.beam(tip,Vector3(0,.19,-.09),.014,.011,GOLD)
 		m.oval(Vector3(0,.187,-.09),Vector3.ONE*.07,"44454b")
 	else:
-		var length={"Pistol":.38,"Rifle":.85,"Scatter":.71,"Royal":1.05,"Tactical":.64,
-			"Launcher":.51,"Precision":1.13,"Cannon":.88,"Blaster":.55}[id]
+		var length=LENGTH[id]
 		var color=GOLD if id=="Royal" else "36353b"
 		m.block(Vector3(0,.11,-.237),Vector3(.16,.158,.438),color)
 		m.beam(Vector3(0,.12,-.29),Vector3(0,.12,-length-.18),.067,.063,color)

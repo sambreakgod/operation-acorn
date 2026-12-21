@@ -241,6 +241,23 @@ func can_loot(origin,obj):
 	var hit=ray(origin,obj.global_position+Vector3.UP*.5)
 	return hit.is_empty() or obj.is_ancestor_of(hit.collider)
 
+# Loose ammunition can be picked up in Standard without opening a container.
+# Deliberate discards and alarm lockboxes always require explicit interaction.
+func sweep_ammo(entry):
+	var total=0
+	for id in ["Seeds","Pebbles","Cones","Cells","Arrows","Cap"]:
+		if not entry.items.has(id): continue
+		var count=profile.pickup_count(id,entry.items[id])
+		if count>0 and profile.move_item(entry.items,profile.bag,id,count): total+=count
+	if total>0:
+		sound.play("loot",.52)
+		message("Ammunition   +%d"%total)
+		if entry.items.is_empty():
+			entry.object.queue_free()
+			forest.caches.erase(entry)
+			near=null
+			prompt=""
+
 func take_all(entry,dst):
 	if entry.place=="Alarm lockbox" and entry.object.get_instance_id() not in alarmed:
 		alarmed.append(entry.object.get_instance_id())
@@ -268,6 +285,7 @@ func take_all(entry,dst):
 	if entry.items.is_empty():
 		entry.object.queue_free()
 		forest.caches.erase(entry)
+	elif moved: forest.displays.refresh(entry)
 	return moved
 
 func interact():
@@ -278,7 +296,12 @@ func interact():
 		if not take_all(near,profile.bag):
 			message("Bag full  •  Drop gear to make room")
 			return
+		var previous=player.slots
 		player.sync()
+		for id in player.slots:
+			if id not in previous and id!=player.weapon:
+				player.swap_weapon=id
+				break
 		sound.play("loot")
 		if easy and label=="Forward supply":
 			supply=null
@@ -326,7 +349,8 @@ func contextual():
 			best=rank
 			loot_fits=fits
 	if near and loot_fits and near.place!="Dropped kit":
-		prompt="Loot   /   "+near.place
+		var item=near.get("featured","")
+		prompt="Loot   /   "+(item if item!="" and near.place!="Alarm lockbox" else near.place)
 		return
 	for i in forest.beacons.size():
 		if p.distance_to(forest.beacons[i].position)<=3.96 and clock.can_call():
@@ -402,6 +426,8 @@ func tick(dt,c):
 		var collect=easy and near and not traversing and loot_fits and near.place not in ["Alarm lockbox","Dropped kit"]
 		if c.has("use") or collect:
 			interact()
+		elif not easy and not traversing and near and loot_fits and near.drop and near.place in ["Field salvage","Bird delivery"]:
+			sweep_ammo(near)
 	var before=clock.elapsed
 	var inside=false
 	if clock.beacon!=-1:

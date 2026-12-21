@@ -119,6 +119,8 @@ func advance(p,dt,c):
 			p.land=.13
 			p.raid.sound.play("step",.7)
 			p.apply_floor_snap()
+			if not reverse and c.move.y<-.4 and not c.crouch_held:
+				p.velocity=-normal*(5.8 if c.sprint_held else 3.5)
 
 func stop(p):
 	path.clear()

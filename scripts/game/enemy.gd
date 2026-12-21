@@ -119,6 +119,7 @@ func center():
 func hurt(amount,source,status=""):
 	if dead: return
 	hp-=amount
+	if rival: tactics.treated=0
 	visual.sting=1
 	if amount>=25 and not boss and charge<=0:
 		stagger=.16
@@ -177,19 +178,6 @@ func choose_target():
 			goal=home+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*randf_range(.6,6.8)
 			if kind=="Spider": goal=home
 
-func seek_cover():
-	var best=INF
-	for entry in raid.forest.obstacles:
-		var point=Oakwood.at(entry[0])
-		if position.distance_squared_to(point)>144: continue
-		var candidate=point+(point-target.position).normalized()*(entry[1]+1.1)
-		candidate=Oakwood.at(Oakwood.flat(candidate))
-		var dist=position.distance_to(candidate)
-		if dist<best and raid.blocked(candidate+Vector3.UP,target.position+Vector3.UP):
-			cover=candidate
-			best=dist
-	if best<INF: shelter=3.6
-
 func shockwave():
 	warning.hide()
 	raid.sound.play("boss")
@@ -214,6 +202,7 @@ func tick(dt):
 		detail()
 		think=.24 if rival or position.distance_squared_to(raid.player.position)<1225 else .72
 		choose_target()
+		if rival: tactics.defend(self)
 	if dead: return
 	if not is_instance_valid(target) or target.hp<=0: seen=false
 	snared=maxf(snared-dt,0)
@@ -234,6 +223,8 @@ func tick(dt):
 	var destination=goal
 	if rival:
 		if shelter>0: destination=cover
+		elif retreat>0 and memory>0 and not seen:
+			destination=position+(position-goal).slide(Vector3.UP).normalized()*4
 		elif memory>0 and not seen:
 			tactics.plan_flank(self)
 			if tactics.flank_time>0: destination=tactics.flank
@@ -245,11 +236,6 @@ func tick(dt):
 	if not seen and memory<=0 and not rival: speed*=.38
 	if distance<.61: speed=0.0
 	var mode="idle"
-	if rival and retreat>0 and retreat<.16 and (gear.has("Medkit") or gear.has("Bandage")):
-		var aid="Medkit" if gear.has("Medkit") else "Bandage"
-		Catalog.add(gear,aid,-1)
-		hp=mini(cfg[0],hp+Catalog.MEDS[aid])
-		retreat=0
 	if snared<=0 and seen and windup<=0 and charge<=0 and shelter<=0:
 		if boss and stomp<=0 and distance<6.5:
 			stomp_windup=1.2
@@ -263,15 +249,9 @@ func tick(dt):
 			raid.sound.play("boss")
 		if rival:
 			mode="aim"
-			if hp<39 and (gear.has("Bandage") or gear.has("Medkit")):
-				if retreat<=0:
-					retreat=2.6
-					seek_cover()
-				dir=-dir
-				mode="heal"
-			elif not gear.has(Catalog.GUNS[weapon].ammo):
-				# Break line of sight rather than rushing a loaded opponent.
-				dir=-dir
+			if retreat>0 or tactics.reload_left>0:
+				dir=(-dir).rotated(Vector3.UP,strafe*.46)
+				speed=cfg[1]
 			elif distance<16:
 				tactics.plan_flank(self)
 				if tactics.flank_time>0:
@@ -284,7 +264,7 @@ func tick(dt):
 			windup=.84 if boss else .52
 			heading=dir
 			if position.distance_to(raid.player.position)<24: raid.sound.play("buzz")
-		if distance<mid+1.12 and cooldown<=0 and windup<=0: bite()
+		if not rival and distance<mid+1.12 and cooldown<=0 and windup<=0: bite()
 	if windup>0:
 		windup-=dt
 		speed=0
@@ -324,7 +304,7 @@ func tick(dt):
 	if Vector2(face.x,face.z).length()>.03:
 		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),min(1,dt*9))
 	move_and_slide()
-	if retreat>0: mode="heal"
+	if rival and tactics.treated>0: mode="heal"
 	elif rival and tactics.reload_left>0: mode="reload"
 	if position.distance_squared_to(raid.player.position)<1600: visual.pose(dt,speed,mode)
 

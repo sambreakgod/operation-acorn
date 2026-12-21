@@ -82,7 +82,6 @@ func fly(raid,dt):
 	raid.forest.cache(goal,loot,"Bird delivery",true)
 	var landed=raid.forest.caches.back().object
 	deliveries.append(landed)
-	landed.scale=Vector3.ONE
 	raid.burst(goal+Vector3.UP)
 	raid.noise(goal,19)
 	raid.message("Supplies landed   •   Watch for rivals")

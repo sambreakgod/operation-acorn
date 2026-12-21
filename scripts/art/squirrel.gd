@@ -17,6 +17,7 @@ var feet=[]
 var tail
 var arms
 var gun
+var flare
 var axe
 var axe_ready=false
 var swing=0.0
@@ -187,6 +188,7 @@ func equip(id,gear={}):
 	current=id
 	if gun: gun.queue_free()
 	gun=preload("res://scripts/art/weapon.gd").build(id,parts).attach(arms)
+	flare=preload("res://scripts/art/weapon.gd").flare(gun,id)
 
 func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	clock+=dt
@@ -195,6 +197,9 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	var run=min(speed/5.0,1.0)
 	var step=sin(stride)*run
 	var wave=sin(clock*3)
+	if flare:
+		flare.visible=kick>.62
+		if flare.visible: flare.scale=Vector3.ONE*kick
 	kick=move_toward(kick,0,dt*6)
 	sting=move_toward(sting,0,dt*5)
 	var climbing=mode in ["climb","pull"]

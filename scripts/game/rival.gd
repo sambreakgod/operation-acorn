@@ -11,8 +11,61 @@ var last_distance=INF
 var stalled=0.0
 var leaving=false
 var burst=0
+var cover_delay=0.0
+var treated=0.0
+
+# Sample walkable lateral routes from the last observed threat. A ray from
+# the threat must hit cover, while the route to that cover must stay clear.
+func seek_cover(u):
+	if cover_delay>0: return
+	cover_delay=1.6
+	var away=(u.position-u.goal).slide(Vector3.UP).normalized()
+	var best=INF
+	for angle in [1.57,-1.57,.89,-.89,0.0]:
+		var dir=away.rotated(Vector3.UP,angle*u.strafe)
+		for length in [3.1,5.9,8.0]:
+			if length>=best: break
+			var point=u.position+dir*length
+			var floor_hit=u.raid.ray(point+Vector3.UP*1.25,point+Vector3.DOWN*1.4)
+			if not floor_hit or floor_hit.normal.y<.8: continue
+			point=floor_hit.position
+			if u.raid.blocked(u.center(),point+Vector3.UP*u.mid): break
+			if not u.raid.blocked(point+Vector3.UP*1.23,u.goal+Vector3.UP*1.15): continue
+			if u.test_move(u.global_transform,(point-u.position).slide(Vector3.UP)): continue
+			u.cover=point
+			best=length
+	if best<INF:
+		u.shelter=3.5 if u.hp<39 else 2.1
+		flank_time=0
+
+func defend(u):
+	if not u.seen: return
+	var empty=not u.gear.has(Catalog.GUNS[u.weapon].ammo)
+	var hurt=u.hp<39 and (u.gear.has("Medkit") or u.gear.has("Bandage"))
+	if u.shelter>0 and u.position.distance_to(u.cover)<.8:
+		# A flanker found our hiding spot.
+		u.shelter=0
+		cover_delay=0
+	if hurt or empty: u.retreat=2.6
+	if magazine==0 and not empty and reload_left<=0: shoot(u)
+	if u.shelter<=0 and (hurt or empty or reload_left>0): seek_cover(u)
+
 
 func tick(unit,dt):
+	cover_delay-=dt
+	if unit.seen or unit.stagger>0:
+		treated=0
+	elif unit.hp<39 and (unit.gear.has("Medkit") or unit.gear.has("Bandage")):
+		treated+=dt
+		if treated>=1.4:
+			var aid="Medkit" if unit.gear.has("Medkit") else "Bandage"
+			Catalog.add(unit.gear,aid,-1)
+			unit.hp=mini(unit.cfg[0],unit.hp+Catalog.MEDS[aid])
+			unit.retreat=0
+			unit.shelter=0
+			treated=0
+			unit.strafe*=-1
+			next_flank=0
 	next_flank-=dt
 	flank_time-=dt
 	if reload_left>0:
@@ -74,16 +127,23 @@ func plan_flank(u):
 	var toward=(u.goal-u.position).slide(Vector3.UP)
 	if toward.length()<4 or toward.length()>19: return
 	var right=toward.normalized().cross(Vector3.UP)
+	var best=INF
 	for sign_ in [u.strafe,-u.strafe]:
 		var spot=u.position+right*sign_*4.6+toward*.15
 		spot=Oakwood.at(Oakwood.flat(spot))
 		if absf(spot.y-u.position.y)>2: continue
 		if u.raid.blocked(u.center(),spot+Vector3.UP): continue
 		if u.raid.blocked(spot+Vector3.UP,u.goal+Vector3.UP*.75): continue
-		flank=spot
-		flank_time=1.18
-		u.strafe=sign_
-		break
+		# Spread out when two scouts would use the same firing lane.
+		var score=0
+		for other in u.raid.rivals:
+			if other==u or not is_instance_valid(other) or other.dead: continue
+			if other.position.distance_to(spot)<3: score+=1
+		if score<best:
+			best=score
+			flank=spot
+			flank_time=1.18
+			u.strafe=sign_
 
 func shoot(u):
 	var w=Catalog.GUNS[u.weapon]

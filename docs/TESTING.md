@@ -116,3 +116,9 @@ Inspected the pickup message and worn pack row at 900 × 410 with touch controls
 ### Aim down sights
 
 Run `godot --headless --fixed-fps 60 -s tests/sights.gd -- --test-profile` after import. All 26 checks passed on Godot 4.7.2. These cover eye position, camera restoration in three views, every ranged weapon, moving and looking with a fitted sight, projectile direction, reload, melee and death. The touch replay passed with both finger orders. Inspected slingshot, bow, rifle, precision scope and fitted sight renders at 900 × 410 on Linux. Physical phones and controllers still need hands-on testing.
+
+### Combat, movement and loot
+
+Run `godot --headless --fixed-fps 60 -s tests/raid_polish.gd -- --test-profile` after import. This Standard raid fixture tests weapon previews, automatic ammo pickup, weight limits, wearable gear, quick swap by touch, recoil and flare lifetime, discarded ammo, sprinting into a slide jump, rival reload cover, interrupted healing, medical consumption and retreat. All 15 checks passed.
+
+On Linux with Godot 4.7.2, 320 checks passed across raid_polish, combat, easy, quick, backpacks, sights, momentum, parkour, free_climb, flow, hatchet, woodland, simple_touch and suite. The web touch replay also passed its three checks. Inspected the starting case, loot prompt, swap control and aimed shotgun shot at 900 × 410. Automated runs use dummy audio. Sound balance, physical devices, gamepads and rival behaviour over long sessions need playtesting.

@@ -651,7 +651,7 @@ func pause_menu():
 			"Push forward to sprint. Double-tap open space on the right to dive.",
 			"Swipe to look. Tap AIM to zoom. Empty weapons reload automatically." if main.hud.layout.simple else "Swipe to look. Tap VIEW for camera distance and AIM to zoom.",
 			"Hold the gold trigger to fire. Drag it to follow your target.",
-			"Tap your weapon to switch. Tap the minimap for the full map." if main.hud.layout.simple else "Tap the ammo panel to switch weapons. SWAP changes shoulder.",
+			"SWAP draws the shown weapon. NEXT cycles. Tap the minimap for a map." if main.hud.layout.simple else "SWAP draws the shown weapon. NEXT cycles. SIDE changes shoulder.",
 			"Hold JUMP to climb. In Quick raids, hold it while falling to glide.",
 			"MORE reveals extra actions including VIEW, DUCK and DIVE." if main.hud.layout.simple else "Sprint + DUCK slides. DIVE evades. Aim from low cover to peek.",
 			"Tap AXE for a quick chop. Cycle to the hatchet to hold Fire.",
@@ -660,7 +660,7 @@ func pause_menu():
 		for i in tips.size(): label(tips[i],470,218+43*i,715,18)
 		return
 	for i in 8:
-		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Jump again to leap off   •   Crouch to drop   •   C   Camera distance","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons      V   Cycle      F   Hatchet      G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","B   Grenade   T   Trap   Sprint + crouch to slide   Aim to peek","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
+		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Jump again to leap off   •   Crouch to drop   •   C   Camera distance","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons    V   Cycle    X   Swap    F   Hatchet    G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","B   Grenade   T   Trap   Sprint + crouch to slide   Aim to peek","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
 	button("Confirm loss of pack",82,516,298,main.abandon,true)

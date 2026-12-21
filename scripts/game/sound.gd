@@ -59,6 +59,7 @@ func synth(key,cfg):
 	var buf=PackedByteArray()
 	buf.resize(2*n)
 	var firearm=key in ["Pistol","Rifle","Precision","Tactical","Launcher","Royal","Scatter"]
+	var heavy=key in ["Scatter","Launcher","Precision"]
 	var phase=0.0
 	var noise=0.0
 	for i in n:
@@ -82,7 +83,17 @@ func synth(key,cfg):
 			value=noise*.78*exp(-t*31)+sin(phase)*.59*exp(-f*5)
 			value+=sin(phase*.53)*.27*exp(-f*3)
 			if f>.53: value+=noise*.32*exp(-38*(f-.53))
+			# Short low-frequency pressure pulse and a quieter woodland reflection.
+			var pitch=69.0 if heavy else 116.0
+			value+=sin(TAU*(pitch*t+.65*(1-exp(-t*98))))*exp(-t*(19 if heavy else 38))*.61
+			var delay=.091 if heavy else .049
+			if t>delay: value+=noise*.26*exp(-(t-delay)*17)
 			value=tanh(1.45*value)*(1-f*f)
+		elif key=="Sling" or key=="Bow":
+			value+=.34*sin(phase*2.03)*exp(-f*9)+.3*noise*exp(-f*22)
+			value=tanh(value)
+		elif key in ["Blaster","Cannon"]:
+			value=tanh(value+sin(phase*1.51)*.45*exp(-f*3))
 		buf.encode_s16(2*i,int(value*26900))
 	s.data=buf
 	if cfg[0]>3:
