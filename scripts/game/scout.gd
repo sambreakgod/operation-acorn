@@ -2,6 +2,8 @@ class_name Scout
 extends CharacterBody3D
 
 var camera=Camera3D.new()
+var sights=preload("res://scripts/art/sight_view.gd").new()
+var ads=0.0
 var model=preload("res://scenes/squirrel.tscn").instantiate()
 var profile
 var raid
@@ -111,13 +113,14 @@ func init(owner_raid,save_data):
 	model.build(species,weapon,profile.data.style)
 	model.equip(weapon,profile.bag)
 	add_child(camera)
+	camera.add_child(sights)
 	var ball=SphereShape3D.new()
 	ball.radius=.21
 	camera_probe.shape=ball
 	camera_probe.collision_mask=1
 	view(0.0)
 	camera.current=true
-	camera.near=.07
+	camera.near=.028
 	camera.far=150
 
 # Rounds in the magazine remain part of the owned stack until fired.
@@ -189,7 +192,7 @@ func tick(dt,c):
 	for timer in ["pain","hit","lock","cooldown","land","dodge","footstep","vault","kick_time","brace","slide_time"]:
 		set(timer,max(0,get(timer)-dt))
 	var sensitivity=profile.data.options.Sensitivity*.000049
-	aiming=c.aim_held and busy<=0
+	aiming=c.aim_held and busy<=0 and not hatchet and not climbing and dodge<=0 and vault<=0 and parkour.roll<=0
 	zoom=move_toward(zoom,float(aiming),dt*5.7)
 	var delta_look=c.look*sensitivity*(1-(.68 if weapon=="Precision" and not hatchet else .44)*zoom)
 	yaw-=delta_look.x
@@ -526,20 +529,21 @@ func view(dt):
 	# Look up the trunk and keep the boom beneath the next branch.
 	grip_view=lerpf(grip_view,1.0 if climbing and not aiming else 0.0,1-exp(-12*dt))
 	camera.rotation=Vector3(pitch+recoil+.23*grip_view,lateral_kick,shake*.14)
-	var height=lerpf(.84 if low else 1.36,1.15 if low else 1.83,zoom)
+	ads=smoothstep(0,1,zoom) if not hatchet else 0.0
+	var height=lerpf(.84 if low else 1.36,1.0 if low else 1.53,ads)
 	if raid.course.progress>=0 and not aiming: height+=.52
 	pivot_height=lerpf(pivot_height,height,1-exp(-22*dt))
 	var pivot=Vector3.UP*(pivot_height-.24*grip_view-landing_dip*profile.data.options.Shake*(1-zoom))
-	offset=lerpf(offset,shoulder*lerpf(.32,.59,zoom),1-exp(-12*dt))
+	offset=lerpf(offset,shoulder*.32,1-exp(-12*dt))
 	var target_distance=DISTANCES[profile.data.camera]
 	view_distance=target_distance if dt==0 else lerpf(view_distance,target_distance,1-exp(-10*dt))
-	var length=lerpf(view_distance,1.76,zoom)+(.75*grip_view)
+	var length=view_distance+.75*grip_view
 	# In tight cover first tuck the shoulder in, then shorten the boom.
 	var side=camera.basis.x*offset
 	var wall=raid.ray(to_global(pivot),to_global(pivot+side*1.5))
 	var room=clampf((wall.position.distance_to(to_global(pivot))-.22)/maxf(.01,absf(offset)),0,1) if wall else 1.0
 	shoulder_room=minf(room,lerpf(shoulder_room,room,1-exp(-10*dt)))
-	var arm=camera.basis*Vector3(offset*shoulder_room,lerpf(.68,.21,zoom)-.62*grip_view,length)
+	var arm=camera.basis*Vector3(offset*shoulder_room,.68-.62*grip_view,length)*(1-ads)
 	camera_probe.transform=Transform3D(Basis.IDENTITY,to_global(pivot))
 	camera_probe.motion=global_basis*arm
 	var safe=get_world_3d().direct_space_state.cast_motion(camera_probe)
@@ -547,10 +551,17 @@ func view(dt):
 	# Retract immediately at walls, ease back out once the obstruction clears.
 	camera_arm=minf(limit,lerpf(camera_arm,1,1-exp(-9*dt)))
 	camera.position=pivot+arm*camera_arm
-	model.visible=camera.position.distance_to(pivot)>.85
-	camera.fov=66+5.0*pace_view*(1-zoom)*profile.data.options.Shake-(41 if weapon=="Precision" and not hatchet else 23)*zoom
+	model.visible=camera.position.distance_to(pivot)>1.14 and ads<.62
+	camera.fov=66+5.0*pace_view*(1-zoom)*profile.data.options.Shake-(41 if weapon=="Precision" and not hatchet else 23)*ads
+	sights.present(camera,weapon,profile.bag,smoothstep(.55,1,ads),model.kick)
+
+func leave_sights():
+	aiming=false
+	zoom=0
+	view(0)
 
 func muzzle_position():
+	if ads>=.99: return camera.global_position
 	var muzzle=position+Vector3.UP*(1.39 if peeking else (.86 if low else 1.14))
 	var origin=muzzle+transform.basis.x*.26*shoulder
 	return muzzle if raid.blocked(muzzle,origin) else origin
