@@ -127,3 +127,9 @@ Approach a red X and use the hatchet, shoot the boards or throw an acorn grenade
 ## Take cover
 
 In Simple touch mode, face a low barrier and tap **Cover** when it appears. Aim to rise over the edge and release aim to duck again. Tap **Stand** to leave cover. On desktop hold Ctrl by the barrier and use right click to peek. Stay still while aiming for roughly 0.37 seconds to steady your weapon. Getting hit interrupts the bonus.
+
+## Ledge catches and loot
+
+Sprint before jumping for a longer leap outside the training course. Keep pushing towards a clear climbable lip on descent to catch it automatically. Pull back to brake a slide.
+
+Select **Bag → Search nearby** within 3.2 metres of accessible loot. Tap a row to take as much of that item as fits, or choose **Take all that fits**. Rows show total stack weight and the quantity you can carry. After searching, automatic pickup stays off for that bag until you move away. Easy collects ordinary enemy salvage within 1.6 metres. Backpack upgrades still get priority at full range.

@@ -2,6 +2,9 @@ class_name Creatures
 extends RefCounted
 # Health, pace, attack, detection, size, hover height, carapace, status
 const TYPES={
+	"Fox":[215,4.6,19,18,2.12,0,"ed5828","Bleed"],
+	"Owl":[164,5.6,18,24,1.65,4.7,"733d39","Slow"],
+	"Viper":[143,3.57,13,14,1.62,0,"41b477","Venom"],
 	"Ant":[46,3.85,8,12,1.0,0,"de5226",""],
 	"Ladybird":[95,2.56,13,14,1.25,0,"ff2a3d",""],
 	"Stag":[166,2.39,24,16,1.65,0,"414f99","Bleed"],

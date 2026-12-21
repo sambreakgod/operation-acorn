@@ -52,6 +52,7 @@ var zoom=0.0
 var aiming=false
 var under_sight
 var grab_window=0.0
+var catch_window=0.0
 var on_target=false
 var lock_time=0.0
 var tracked=null
@@ -365,8 +366,8 @@ func move_scout(dt,c):
 			wall=raid.ray(chest_point,chest_point+transform.basis.x*side*.85,1)
 			if wall and wall.collider.is_in_group("climb"): break
 			wall={}
-	jump_buffer=.14 if c.has("jump") else maxf(0,jump_buffer-dt)
-	ground_grace=.10 if is_on_floor() else maxf(0,ground_grace-dt)
+	jump_buffer=.17 if c.has("jump") else maxf(0,jump_buffer-dt)
+	ground_grace=.13 if is_on_floor() else maxf(0,ground_grace-dt)
 	var was_climbing=climbing
 	if is_on_floor():
 		wall_used=false
@@ -399,6 +400,14 @@ func move_scout(dt,c):
 			slide_time=0
 			velocity=dash*maxf(8.9,velocity.slide(Vector3.UP).length())
 			kick_time=.16
+	catch_window=maxf(0,catch_window-dt)
+	if is_on_floor() or climbing or low or aiming or "Web" in effects: catch_window=0
+	if catch_window>0 and can_climb and not c.crouch_held and lock<=0 and c.move.y<-.4 and velocity.y<0 and velocity.y> -10 and stamina>=5 and grip.catch_lip(self,dir.normalized()):
+		catch_window=0
+		stamina-=5
+		parkour.reset()
+		grip.advance(self,dt,c)
+		return
 	var ready=is_on_floor() and can_climb and not climbing and vault<=0 and slide_time<=0 and parkour.roll<=0
 	if ready and dive_buffer>0 and stamina>=23:
 		dive_buffer=0
@@ -430,6 +439,7 @@ func move_scout(dt,c):
 	shape.position.y=shape.shape.height*.5
 	var sprint=c.sprint_held and not tired and not aiming and not low and dir.length()>.3 and busy<=0
 	sprinting=sprint and not climbing and not effects.has("Web")
+	if slide_time>0 and c.move.y>.48: slide_time=0
 	var speed=(8.9 if sprint else (2.65 if aiming or low or busy>0 else 5.4))*traits[1]/effort
 	if "Web" in effects: speed*=.22
 	elif "Slow" in effects: speed*=.68
@@ -443,7 +453,7 @@ func move_scout(dt,c):
 		var vertical=-c.move.y if was_climbing else dir.length()
 		var pull=clampf((wall.position-position).slide(Vector3.UP).length()*7,1.4,4.6)
 		var climb_target=vertical*4.65*traits[2]*boost
-		climb_speed=0.0 if is_zero_approx(vertical) else move_toward(climb_speed if was_climbing else 0.0,climb_target,dt*46)
+		climb_speed=0.0 if is_zero_approx(vertical) else move_toward(climb_speed if was_climbing else 0.0,climb_target,dt*39)
 		velocity=-grip.normal*pull+Vector3.UP*climb_speed+tangent*move_toward(velocity.dot(tangent),c.move.x*3.6,dt*38)
 		spring=0
 		if c.has("jump") and was_climbing:
@@ -518,6 +528,14 @@ func move_scout(dt,c):
 			ground_grace=0
 			spring=launch
 			velocity.y=8.7*boost
+			if launch==0 and raid.course.progress<0:
+				catch_window=1.15
+				if sprint and planar.length()>6:
+					velocity.y+=.58
+					planar=planar.normalized()*minf(10.6,planar.length()+1.5)
+					velocity.x=planar.x
+					velocity.z=planar.z
+					kick_time=.24
 			if launch==0: parkour.leap(self,dir)
 			stamina-=9
 			raid.sound.play("step")
@@ -546,7 +564,8 @@ func move_scout(dt,c):
 		parkour.landed(self,dir,falling)
 	if footstep<=0 and (is_on_floor() or climbing) and dir.length()>.2 and get_real_velocity().length()>1:
 		footstep=clampf(1.85/get_real_velocity().length(),.22,.48)
-		raid.sound.play("scramble" if climbing else "step",.45 if low else .8)
+		var cue="scramble" if climbing else ("rustle" if abs(position.y)<4 and sprinting else "step")
+		raid.sound.play(cue,.39 if low else .68)
 
 # Reject slopes, tall walls and low ceilings before starting an automatic vault.
 func low_barrier(dir,safe_only=false):

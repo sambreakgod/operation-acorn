@@ -33,3 +33,7 @@ Replace synthesised pulses in `scripts/game/sound.gd` with original or licensed 
 - Add painted bark, roof shingles and fabric to the village kit. Give cellar doors, timber supports and lockboxes distinct alarm lights and warning decals.
 - Capture climbing hand placements, wall-run transitions, knee slides and landing rolls for the operator rig. Add a rescue harness and coordinated claw and shoulder animation for the lift.
 - Record rain under leaves, rain over timber, village ambience, species-specific calls and a lockbox siren.
+
+## Woodland Survival
+
+Replace the procedural fox, viper and owl with rigged models including windup, attack, recovery and hit reactions. Keep their warning timing and scale. Replace synthesised growls, hisses, hoots, wing beats and movement with original field recordings or licensed samples. Regenerate the current compressed sound bank with `godot --headless -s tools/bake_audio.gd` when changing the synthesiser.

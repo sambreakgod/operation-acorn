@@ -189,3 +189,17 @@ For a manual pass, approach the treetop loop from both directions and turn the c
 The living suite checks 29 conditions with a dedicated profile. Tests cover save migration, invalid locker contents, coin limits, persistence, write failure, gear loss, extra delivery scheduling, convoy movement, armour, windfall warning and damage, the underground wave, extraction defence and mobile cover recovery. The woodland alarm test counts new responders individually because the time jump can also start a convoy.
 
 For manual verification, open the lockers at phone width, swap kits and change trim. Visit the deck and inspect the rack. Run both a floor raid and a tunnel raid. Check the gold flag, shell break, dodge countdown, event sounds and the eagle pickup on a physical phone.
+
+## Woodland Survival
+
+Run after a Godot 4.7.2 import from the project root.
+
+```sh
+godot --headless --fixed-fps 60 -s tests/survival.gd -- --test-profile
+godot --headless --fixed-fps 60 -s tests/predators.gd -- --test-profile
+godot --audio-driver Dummy --resolution 900x410 --fixed-fps 60 -s tests/mobile_sample.gd -- --test-profile --touch
+```
+
+The first two scripts cover loot selection and capacity, pickup distances, sound loading, ledge catches, sprint jumps, predator placement, cover, warnings, hits and drops. The third needs a display. It samples the south approach at 70% resolution with shadows off.
+
+One Mesa llvmpipe virtual-display comparison before and after the audio and environment changes, before adding predators, measured main scene creation at 874 / 289 ms, deployment at 882 / 762 ms, draw calls at 435 / 423 and primitives at 335,521 / 305,877. Timings vary with host load. The compressed sound bank adds about 1.2 MB to the web download. Check stereo positioning, touch comfort, battery use and sustained frame rate on physical devices separately.

@@ -13,6 +13,7 @@ const Styles=preload("res://data/wardrobe.gd")
 var draft={}
 var shop=0
 var entry_level=0
+const Salvage=preload("res://scripts/ui/salvage.gd")
 var room=preload("res://scripts/ui/gear_room.gd").new()
 var workshop_origin="Treehouse"
 var preview_gun="Sling"
@@ -166,6 +167,7 @@ func refresh():
 			"Storage": room.draw_page(self)
 			"Lockers": Profile.Lockers.page(self)
 			"Pack","Trading post": inventory()
+			"Salvage": Salvage.page(self)
 			"Operators": operators()
 			"Skills","Contracts": progress()
 			"Construction": construction()
@@ -429,7 +431,7 @@ func inventory():
 	label("BUY   /   SUPPLIES" if trading else "SECURE POUCH   %d / %d"%[right.size(),profile.data.pouch],652,204,538,19,PAPER,heavy)
 	var a=list_box("a",81,245,544,294)
 	var b=list_box("b",651,245,544,294)
-	for id in left:
+	for id in Salvage.ordered(left):
 		var count=left[id]
 		var line=(id if raid and Catalog.title(id).length()>19 else Catalog.title(id))+"   ×"+str(count)
 		if trading:
@@ -456,10 +458,12 @@ func inventory():
 				var n=profile.bundle(id)
 				row(b,right,id,Catalog.title(id)+"   ×%d      /   %d acorns"%[n,Catalog.ITEMS[id][1]*n],buy.bind(id))
 	else:
-		for id in right: row(b,right,id,Catalog.title(id)+"   ×"+str(right[id])+"       ‹",transfer.bind(right,left,id,right[id]))
+		for id in Salvage.ordered(right): row(b,right,id,Catalog.title(id)+"   ×"+str(right[id])+"       ‹",transfer.bind(right,left,id,right[id]))
 	if not a.get_child_count(): label("Empty storage",97,268,420,17,FAINT)
 	if not b.get_child_count(): label("No items packed",666,268,400,17,FAINT)
 	help=label("One item per pouch slot. Issued gear and blueprints stay in your pack." if raid else "Weapons load automatically. Armour, parts and packs activate when carried.",84,554,1100,16,FAINT)
+	if raid and main.raid.near:
+		button("Search nearby   ›",915,606,275,Salvage.inspect_loot.bind(self),true)
 	if trading:
 		button("Gear room",873,606,153,change.bind("Storage"))
 		button("Workshop",1040,606,155,change.bind("Workshop"))

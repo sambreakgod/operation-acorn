@@ -139,7 +139,7 @@ func _draw():
 		plate(Vector2(x-width*.5,y-25),Vector2(width,36))
 		text_at(Vector2(x,y),raid.toast,GOLD,17,true)
 	if raid.prompt!="":
-		plate(Vector2(x-162,mid.y+86),Vector2(324,44))
+		plate(Vector2(x-208,mid.y+86),Vector2(416,44))
 		text_at(Vector2(x,mid.y+114),("USE" if controls.mobile else "[ E ]")+"   "+raid.prompt,GOLD,17,true)
 	Encounters.combat(self,raid,mid)
 	if player.muzzle_time>0 and player.ads>.85:
@@ -277,7 +277,7 @@ func prepare_touch():
 			pad.buttons.map=inset+Vector2(120,118)
 			pad.radii.map=104
 			if not pad.expanded:
-				if raid.near and raid.loot_fits and raid.easy and raid.near.place not in ["Dropped kit","Alarm lockbox"]:
+				if raid.auto_pickup():
 					pad.buttons.erase("use")
 				for key in ["shoulder","camera","reload","strike","dodge","grenade","trap","gadget"]:
 					pad.buttons.erase(key)
