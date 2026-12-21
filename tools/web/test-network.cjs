@@ -43,13 +43,13 @@ async function run(){
     await host.click("#launch");
     await Promise.all(pages.map(async (page,i)=>{
       await page.waitForFunction(()=>OakSquad.read().startsWith("{"));
-      await page.evaluate(i=>setInterval(()=>OakSquad.drive(i===1?1:0,i===0?-1:0,true),50),i);
+      await page.evaluate(i=>setInterval(()=>OakSquad.drive(i===1?1:i===0 ? .5 : 0,i===0?-1:0,true),50),i);
       await page.waitForFunction(()=>{
         const s=JSON.parse(OakSquad.read());
-        return s.players.length===3&&s.players[0].z<5&&s.players[1].x>4&&s.kills>0;
+        return s.players.length===3&&s.duration===1800&&s.boxes[0].taken&&s.players[0].z<64&&s.players[1].x>4&&s.kills>0;
       });
     }));
-    console.log("3 clients synchronized movement and kills via",cloud?"PeerJS Cloud":"local signaling");
+    console.log("3 clients synchronized movement, full raid caches and kills via",cloud?"PeerJS Cloud":"local signaling");
     await pages[2].evaluate(()=>OakSquad.leave());
     await pages[1].waitForFunction(()=>JSON.parse(OakSquad.read()).players.length===2);
     console.log("Remaining pair continued after guest exit");

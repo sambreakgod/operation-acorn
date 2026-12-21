@@ -26,6 +26,43 @@ func run():
 	sq.receive(sample)
 	sq.animate(.05)
 	sq.cleanup()
+	sq.enter(0,1800)
+	var walls=sq.collision_map()
+	assert(walls.size()>20)
+	if "--dump-walls" in OS.get_cmdline_user_args():
+		var f=FileAccess.open("/tmp/walls.json",FileAccess.WRITE)
+		f.store_string(JSON.stringify(walls))
+		f.close()
+	sample.merge({"duration":1800,"elapsed":32,"queen":false,"defeated":false,"exit":-1,"phase":"recover","timer":1768,"boxes":[],"bugs":[]},true)
+	for point in [[1,63],[-27,49],[18,34],[36,34],[-47,24],[48,-16],[-30,-27],[9,-49],[75,-62],[-69,72],[-55,-55],[26,8]]:
+		sample.boxes.append({"x":point[0],"z":point[1],"taken":false})
+	for player in sample.players: player.z+=61
+	sq.receive(sample)
+	sq.animate(.05)
+	await capture("online")
+	var old=game.profile.data.stash.duplicate()
+	sample.phase="won"
+	sample.exit=0
+	sample.timer=0
+	sample.boxes[0].taken=true
+	sample.boxes[1].taken=true
+	for player in sample.players: player.boarded=player.id==1
+	sample.players[1].x=17
+	sample.players[1].z=59
+	sq.receive(sample)
+	assert(game.profile.data.stash==old and not sq.banked)
+	sample.players[0].boarded=true
+	sample.players[0].x=17
+	sample.players[0].z=59
+	sq.receive(sample)
+	sq.receive(sample)
+	assert(sq.banked and game.profile.data.stash.get("Fibre",0)==old.get("Fibre",0)+3)
+	var check=Profile.new()
+	check.path=game.profile.path
+	assert(check.restore() and check.data.stash==game.profile.data.stash)
+	game.profile.data.stash=old
+	game.profile.save()
+	sq.cleanup()
 	game.menus.change("Treehouse")
 	game.menus.change("Crafting")
 	await capture("crafting")

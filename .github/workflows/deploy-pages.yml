@@ -59,7 +59,7 @@ jobs:
           set -eo pipefail
           xvfb-run -a "$GODOT" --audio-driver Dummy --resolution 960x540 --fixed-fps 60 -s tests/vista.gd -- --test-profile 2>&1 | tee "$RUNNER_TEMP/vista.log"
           if grep -E 'SHADER ERROR|SCRIPT ERROR|Shader compilation failed' "$RUNNER_TEMP/vista.log"; then exit 1; fi
-          for view in title squad trail ridge stars; do test -s "$RUNNER_TEMP/oakwood-$view.jpg"; done
+          for view in title squad online trail ridge stars; do test -s "$RUNNER_TEMP/oakwood-$view.jpg"; done
       - uses: actions/upload-artifact@v4
         with:
           name: Oakwood-views

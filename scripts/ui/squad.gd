@@ -21,6 +21,75 @@ var shots={}
 var traces=[]
 var asking=false
 var waiting=false
+var forest
+var clock
+var banked=false
+var receipt=""
+var cargo={}
+var site_count=0
+var notice=""
+var notice_until=0
+const FINDS=["Fibre","Medkit","Scrap","Wild honey","Vest","Battery","Amber","Rifle","Precision","Medkit","Cap","Seeds"]
+const AMOUNTS=[3,1,4,2,1,2,1,1,1,2,4,24]
+
+func build_raid(duration):
+	clock=RaidClock.new(duration==600)
+	forest=Oakwood.new()
+	arena.add_child(forest)
+	forest.setup(false)
+	forest.detail(main.profile.data.options.Shadows==1)
+	forest.prepare_camera_cover()
+	for cache in forest.caches: cache.object.hide()
+	if me==0 and bridge:
+		bridge.terrain(JSON.stringify(collision_map()))
+
+# Project ground-level trunks, rocks and walls onto the host's movement plane.
+func collision_map():
+	var walls=[]
+	for obj in forest.get_children():
+		if not obj is StaticBody3D or not obj.get_child_count(): continue
+		var shape=obj.get_child(0).shape
+		var p=obj.position
+		var y=Oakwood.height(p.x,p.z)+.58
+		if shape is CylinderShape3D and absf(p.y-y)<shape.height*.5:
+			walls.append([p.x,p.z,shape.radius+.24,0])
+		elif shape is BoxShape3D and absf(p.y-y)<shape.size.y*.5:
+			walls.append([p.x,p.z,shape.size.x*.5+.22,shape.size.z*.5+.22])
+	return walls
+
+func onboard():
+	return state.phase=="won" and my_unit.boarded and my_unit.hp>0 and Vector2(my_unit.x,my_unit.z).distance_to(Oakwood.EXITS[int(state.exit)])<=4.01
+
+func settle():
+	if banked: return
+	if not onboard():
+		receipt="Left behind   •   No loot saved"
+		return
+	var profile=main.profile
+	var old=profile.data.stash.duplicate()
+	for item in cargo: Catalog.add(profile.data.stash,item,cargo[item])
+	if profile.save():
+		banked=true
+		receipt="Saved to storage   •   %d caches"%site_count
+	else:
+		profile.data.stash=old
+		receipt="Save failed   •   Tap Retry"
+
+func cargo_update():
+	var previous=site_count
+	site_count=0
+	cargo.clear()
+	for i in state.boxes.size():
+		if state.boxes[i].taken:
+			site_count+=1
+			Catalog.add(cargo,FINDS[i],AMOUNTS[i])
+			if crates[i].visible:
+				notice="+%d %s"%[AMOUNTS[i],FINDS[i]]
+				notice_until=state.step+60
+	if previous<site_count: main.sfx.play("ping")
+	if state.defeated: cargo["Royal jelly"]=1
+	if state.phase in ["won","lost"]: settle()
+
 
 func _ready():
 	hide()
@@ -45,8 +114,8 @@ func poll(dt):
 		if visible: cleanup()
 		waiting=false
 		return
-	if not visible: enter(int(bridge.seat()))
 	var snapshot=JSON.parse_string(raw)
+	if not visible: enter(int(bridge.seat()),snapshot.get("duration",0))
 	if snapshot and snapshot.step!=last: receive(snapshot)
 	var pad=main.controls
 	if pad.web_input:
@@ -59,7 +128,12 @@ func poll(dt):
 	bridge.drive(cmd.move.x,cmd.move.y,cmd.fire_held or cmd.has("fire"))
 	animate(dt)
 
-func enter(slot):
+func enter(slot,duration=0):
+	banked=false
+	receipt=""
+	notice_until=0
+	site_count=0
+	cargo.clear()
 	me=slot
 	asking=false
 	last=-1
@@ -74,11 +148,12 @@ func enter(slot):
 	if pad.web_input: pad.web_input.enable(true)
 	arena=Node3D.new()
 	main.add_child(arena)
-	var sun=DirectionalLight3D.new()
-	sun.rotation_degrees=Vector3(-57,-33,0)
-	sun.light_color=Color("fff3d5")
-	arena.add_child(sun)
-	build()
+	if duration:
+		main.home.find_children("*","WorldEnvironment",false,false)[0].environment=null
+		build_raid(duration)
+	else:
+		build()
+	setup_props(FINDS.size() if forest else 3)
 	lens=Camera3D.new()
 	arena.add_child(lens)
 	lens.fov=57
@@ -86,6 +161,10 @@ func enter(slot):
 	show()
 
 func build():
+	var sun=DirectionalLight3D.new()
+	sun.rotation_degrees=Vector3(-57,-33,0)
+	sun.light_color=Color("fff3d5")
+	arena.add_child(sun)
 	var m=Carve.new()
 	for i in range(-23,23):
 		for j in range(-23,23):
@@ -112,15 +191,18 @@ func build():
 		tuft.mesh=plants[i%4]
 		tuft.position=Vector3(sin(i*1.71)*16,0,cos(i*2.18)*16)
 		arena.add_child(tuft)
+
+func setup_props(count):
 	bird=preload("res://scenes/bird.tscn").instantiate()
 	arena.add_child(bird)
 	bird.hide()
-	for i in 3:
+	for i in count:
 		var box=Carve.new()
 		Woodland.crate(box,Vector3.ZERO)
 		var node=box.attach(arena)
 		var tag=Label3D.new()
-		tag.text="◆  SUPPLIES"
+		tag.text="◆  "+FINDS[i] if forest else "◆  SUPPLIES"
+		tag.visibility_range_end=16
 		tag.font_size=52
 		tag.modulate=GOLD
 		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
@@ -129,7 +211,7 @@ func build():
 		crates.append(node)
 
 func pos(u):
-	return Vector3(u.x,0,u.z)
+	return Oakwood.at(Vector2(u.x,u.z)) if forest else Vector3(u.x,0,u.z)
 
 func body(u,scout):
 	var key=int(u.id) if scout else -1-int(u.id)
@@ -157,7 +239,7 @@ func body(u,scout):
 	if scout and shots.get(key,0)<u.shots:
 		model.kick=1
 		main.sfx.play("Rifle",.38 if key==me else .16)
-		traces.append([model.position+Vector3.UP,Vector3(u.tx,.63,u.tz),.1])
+		traces.append([model.position+Vector3.UP,Vector3(u.tx,.63+(Oakwood.height(u.tx,u.tz) if forest else 0),u.tz),.1])
 	shots[key]=u.shots if scout else 0
 	return key
 
@@ -175,7 +257,11 @@ func receive(snapshot):
 			bodies[key].queue_free()
 			bodies.erase(key)
 			shots.erase(key)
-	for i in 3:
+	if forest:
+		clock.elapsed=state.elapsed
+		forest.cycle(clock.sky_time(),pos(my_unit))
+		cargo_update()
+	for i in crates.size():
 		crates[i].position=pos(state.boxes[i])
 		crates[i].visible=not state.boxes[i].taken
 
@@ -194,7 +280,10 @@ func animate(dt):
 	lens.position=focus+Vector3(0,10,9)
 	lens.look_at(focus+Vector3(0,0,-1))
 	bird.visible=state.phase=="hold" and state.timer<12 or state.phase=="won"
-	if bird.visible: bird.approach(Vector3.ZERO,Vector3.ZERO,state.timer,dt)
+	if forest: forest.camera_clearance(13.8,focus.y)
+	if bird.visible:
+		var pad=Oakwood.at(Oakwood.EXITS[int(state.exit)]) if forest else Vector3.ZERO
+		bird.approach(pad,focus,state.timer,dt)
 	for t in traces: t[2]-=dt
 	traces=traces.filter(func(t): return t[2]>0)
 	queue_redraw()
@@ -205,6 +294,10 @@ func quit_rect():
 func handle(event):
 	var click=event is InputEventScreenTouch or event is InputEventMouseButton
 	if click and event.pressed and quit_rect().has_point(event.position) or event.is_action_pressed("pause"):
+		if forest and onboard() and not banked and not asking:
+			settle()
+			asking=not banked
+			return
 		if asking or state.get("phase") in ["won","lost"]:
 			bridge.leave()
 			cleanup()
@@ -219,6 +312,11 @@ func handle(event):
 func cleanup():
 	main.controls.reset()
 	if main.controls.web_input: main.controls.web_input.enable(false)
+	if forest:
+		arena.remove_child(forest)
+		forest.queue_free()
+		forest=null
+		main.home.find_children("*","WorldEnvironment",false,false)[0].environment=main.home.env
 	arena.queue_free()
 	main.home.show()
 	main.lens.current=true
@@ -245,6 +343,11 @@ func _draw():
 	var ended=phase in ["won","lost"]
 	var left=state.boxes.filter(func(b): return not b.taken).size()
 	var goal={"recover":"Recover supplies   %d / 3"%(3-left),"queen":"Defeat the Ant Queen","call":"Enter the centre ring","hold":"Defend the ring","won":"Squad extracted","lost":"Squad lost"}[phase]
+	if forest:
+		if phase=="recover": goal="Collect two caches   %d / 2"%site_count
+		if phase=="call": goal="Enter a green ring to call"
+		if phase=="hold": goal="Board at "+Oakwood.CALLSIGNS[int(state.exit)]
+		if ended: goal="Extracted" if onboard() else "Left behind"
 	for t in traces:
 		if not lens.is_position_behind(t[1]): draw_line(lens.unproject_position(t[0]),lens.unproject_position(t[1]),GOLD,3,true)
 	for p in state.players:
@@ -267,16 +370,32 @@ func _draw():
 		draw_rect(Rect2(a-Vector2(22,0),Vector2(44*minf(hp,1),5)),Color("ff5545"))
 	draw_rect(Rect2(x-207,23,414,76),INK)
 	label_at(Vector2(x,53),goal,GOLD,23)
-	label_at(Vector2(x,82),"OAKWOOD    /    "+RaidClock.stamp(ceili(state.timer))+"    •    %d kills"%state.kills)
+	var region=clock.phase() if forest else "OAKWOOD"
+	label_at(Vector2(x,82),region+"    /    "+RaidClock.stamp(ceili(state.timer))+"    •    %d kills"%state.kills)
+	if forest:
+		var status="%d / 12 caches"%site_count
+		if state.defeated: status+="  •  Royal jelly"
+		elif state.queen: status+="  •  Queen hunting"
+		if state.step<notice_until: status=notice
+		label_at(Vector2(x,124),status,GOLD,19)
 	var map_pos=Vector2(size.x-108,186)
+	var zoom=.81 if forest else 3.3
 	draw_circle(map_pos,78,INK)
-	draw_arc(map_pos,16,0,TAU,32,COLORS[0],2)
+	if forest:
+		draw_rect(Rect2(map_pos-Vector2(73,73),Vector2(146,146)),INK)
+		for i in 3:
+			if state.exit==-1 or state.exit==i:
+				draw_arc(map_pos+Oakwood.EXITS[i]*zoom,8 if state.exit==i else 6,0,TAU,32,COLORS[0],3)
+		draw_arc(map_pos+Vector2(my_unit.x,my_unit.z)*zoom,7,0,TAU,24,Color.WHITE,1.6)
+	else: draw_arc(map_pos,16,0,TAU,32,COLORS[0],2)
 	for box in state.boxes:
-		if not box.taken: draw_circle(map_pos+Vector2(box.x,box.z)*3.3,6,GOLD)
-	for b in state.bugs: draw_circle(map_pos+Vector2(b.x,b.z)*3.3,6 if b.kind==3 else 3,Color("ff6457"))
-	for member in state.players: draw_circle(map_pos+Vector2(member.x,member.z)*3.3,5,COLORS[int(member.id)])
+		if not box.taken: draw_circle(map_pos+Vector2(box.x,box.z)*zoom,3.5 if forest else 6,GOLD)
+	for b in state.bugs: draw_circle(map_pos+Vector2(b.x,b.z)*zoom,6 if b.kind==3 else 3,Color("ff6457"))
+	for member in state.players: draw_circle(map_pos+Vector2(member.x,member.z)*zoom,5,COLORS[int(member.id)])
 	draw_rect(quit_rect(),INK)
-	label_at(quit_rect().get_center()+Vector2(0,7),"Exit" if ended else "Confirm?" if asking else "Leave",PAPER,20)
+	var action="Exit" if ended else "Confirm?" if asking else "Leave"
+	if forest and ended and onboard() and not banked: action="Discard?" if asking else "Retry"
+	label_at(quit_rect().get_center()+Vector2(0,7),action,PAPER,20)
 	var rest=Vector2(151,size.y-132)
 	var trigger=Vector2(size.x-155,size.y-136)
 	pad.buttons={"fire":trigger}
@@ -289,13 +408,15 @@ func _draw():
 		draw_arc(trigger,77,0,TAU,48,GOLD,5)
 		label_at(trigger+Vector2(0,8),"FIRE",GOLD,24)
 	var hint="Hold Fire to target nearby bugs" if pad.mobile else "WASD to move    •    Hold left click to fire"
-	if phase=="hold": hint="At least one living scout must be inside at pickup"
+	if forest: hint="Gold • supplies     Green • extraction     White • you" if state.step>150 else hint
+	if forest and phase=="hold": hint="Stay inside the marked ring to save your loot"
+	elif phase=="hold": hint="At least one living scout must be inside at pickup"
 	if my_unit.hp<=0: hint="Downed   •   A teammate can revive you in 2s"
 	if ended: hint="Use Exit to return to the title"
-	if asking: hint="Tap Leave again to exit   •   Match continues"
+	if asking: hint="Confirm to leave   •   Unsaved loot will be lost"
 	label_at(Vector2(x,size.y-60),"RELOADING" if my_unit.reload else "%d / 18   •   Oakheart rifle"%my_unit.ammo,GOLD,20)
 	label_at(Vector2(x,size.y-28),hint)
 	if ended:
 		draw_rect(Rect2(x-256,size.y*.5-60,512,120),INK)
 		label_at(Vector2(x,size.y*.5),goal,GOLD,32)
-		label_at(Vector2(x,size.y*.5+33),"%d squad kills"%state.kills)
+		label_at(Vector2(x,size.y*.5+33),receipt if forest else "%d squad kills"%state.kills)

@@ -2,7 +2,7 @@
 "use strict";
 const H=window.Holdout;
 let session=null;
-const prefix="oakwood-h1-";
+const prefix="oakwood-h2-";
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n%32]).join("");
 const panel=document.createElement("dialog");
 panel.id="oak-squad";
@@ -18,11 +18,13 @@ panel.innerHTML=`<style>
 #oak-squad small{font-size:13px;color:#b9e6eb;display:block;margin:10px 0}
 #oak-squad strong{color:#79ffdb;font-size:26px;letter-spacing:.1em;user-select:text}
 </style>
-<h2>OAKWOOD HOLDOUT</h2>
+<h2>OAKWOOD SQUAD</h2>
 <div id="setup"><p>Online co-op • 2–3 players</p>
+<select id="duration" aria-label="Host mission" style="font:inherit;padding:10px;border-radius:10px">
+<option value="1800">Oakwood • 30 min</option><option value="600">Oakwood • 10 min</option><option value="0">Holdout • 4 min</option></select>
 <button class="gold" id="host">Host squad</button>
-<input id="invite" maxlength="8" placeholder="Room code" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Room code"><button id="join">Join</button>
-<small>Play with friends you trust. PeerJS connects browsers directly and peers may see your network address. No login. Solo gear stays safe.</small></div>
+<br><input id="invite" maxlength="8" placeholder="Room code" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Room code"><button id="join">Join</button>
+<small>Play with friends you trust. PeerJS connects browsers directly and peers may see your network address. No login. Loaner rifles. Solo gear stays safe. In Oakwood, collect two gold caches, then enter a green ring. Only survivors inside at pickup save loot on this device. Holdout awards no gear.</small></div>
 <div id="room" hidden><strong id="code"></strong><button id="copy">Copy code</button><p id="count"></p><button class="gold" id="launch">Start mission</button></div>
 <p id="squad-status" role="status"></p>
 <small>Move with WASD or the left thumb. Hold Fire to shoot nearby bugs. Stay close to revive. Keep the host tab open.</small>
@@ -48,7 +50,7 @@ function showRoom(s){
   el("setup").hidden=true;el("room").hidden=false;
   el("code").textContent=s.code;el("exit").textContent="Leave";
   el("launch").hidden=!s.host;el("launch").disabled=!s.links.size;
-  el("count").textContent=s.host?(1+s.links.size)+" / 3 connected":"Connected • waiting for host";
+  el("count").textContent=s.host?el("duration").selectedOptions[0].text+" • "+(1+s.links.size)+" / 3 connected":"Connected • waiting for host";
   say(s.host?"Send this code to your friends.":"Ready for deployment.");
 }
 function send(c,msg){
@@ -59,9 +61,10 @@ function link(s,c){
   function drop(){
     if(s!==session||seat<0)return;
     s.links.delete(seat);
+    if(!s.host&&["won","lost"].includes(s.state?.phase)){clearInterval(s.clock);return}
     if(!s.host){fail(s,"Host disconnected. Create or join a new room.");return}
     delete s.inputs[seat];
-    if(s.state)s.state.players=s.state.players.filter(p=>p.id!==seat);
+    if(s.state&&!["won","lost"].includes(s.state.phase))s.state.players=s.state.players.filter(p=>p.id!==seat);
     seat=-1;
     if(!s.state)showRoom(s);
     else if(!s.links.size&&!["won","lost"].includes(s.state.phase))fail(s,"Everyone left the squad. Your solo gear is safe.");
@@ -87,7 +90,7 @@ function link(s,c){
       if(Array.isArray(msg)&&msg.length===3&&msg.every((v,i)=>i===2?typeof v==="boolean":Number.isFinite(v)&&Math.abs(v)<=1.01)){
         s.inputs[seat]=msg;s.at[seat]=now;
       }
-    }else if(s.id>0&&H.valid(msg)&&msg.players.some(p=>p.id===s.id)&&(!s.state||msg.step>=s.state.step)){
+    }else if(s.id>0&&!["won","lost"].includes(s.state?.phase)&&H.valid(msg)&&msg.players.some(p=>p.id===s.id)&&(!s.state||(msg.duration===s.state.duration&&msg.step>=s.state.step))){
       if(!s.state){panel.close();document.getElementById("canvas")?.focus()}
       s.state=msg;
     }
@@ -141,12 +144,15 @@ panel.oncancel=e=>{e.preventDefault();close()};
 el("copy").onclick=async()=>{try{await navigator.clipboard.writeText(el("code").textContent);say("Code copied.")}catch{say("Select and copy the code above.")}};
 el("launch").onclick=()=>{
   const s=session;if(!s?.host||!s.links.size||s.state)return;
-  s.state=H.create([0,...s.links.keys()]);panel.close();document.getElementById("canvas")?.focus();
+  s.state=H.create([0,...s.links.keys()],Number(el("duration").value));panel.close();document.getElementById("canvas")?.focus();
 };
 window.OakSquad={
  open(){if(!panel.open&&!session){say("");panel.showModal()}},
  leave:close,
  read(){return session?.state?H.frame(session.state):panel.open?"lobby":""},
+ terrain(json){
+   if(session?.host&&session.state?.duration)Object.defineProperty(session.state,"walls",{value:JSON.parse(json),enumerable:false});
+ },
  seat(){return session?.id??-1},
  drive(x,z,fire){if(session?.state){session.inputs[session.id]=[x,z,fire];session.at[session.id]=performance.now()}}
 };

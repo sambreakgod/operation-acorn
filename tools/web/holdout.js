@@ -5,15 +5,33 @@ const limit=(n,r)=>Math.min(r,Math.max(-r,n));
 const distance=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const stations=[[-12,5],[12,4],[0,-13]];
 const types=["Ant","Spider","Stag","Queen"];
-function create(ids){
+const routes=[[1,63],[-27,49],[18,34],[36,34],[-47,24],[48,-16],[-30,-27],[9,-49],[75,-62],[-69,72],[-55,-55],[26,8]];
+const exits=[[17,59],[-62,0],[54,-50]];
+function create(ids,duration=0){
+  if(duration){
+    const s=create(ids);
+    Object.assign(s,{duration,timer:duration,exit:-1,queen:false,defeated:false,
+      boxes:routes.map(([x,z])=>({x,z,taken:false}))});
+    for(const p of s.players)p.z=69;
+    return s;
+  }
   return {step:0,phase:"recover",timer:240,elapsed:0,boxes:stations.map(([x,z])=>({x,z,taken:false})),
     players:ids.map((id,i)=>({id,x:(i-1)*2,z:9,hp:100,yaw:0,run:false,revive:0,ammo:18,reload:0,delay:0,shots:0,tx:0,tz:0})),
     bugs:[],kills:0,serial:0,next:1};
 }
 function spawn(s,kind){
   const a=(++s.serial)*2.4;
-  s.bugs.push({id:s.serial,kind,x:Math.cos(a)*17,z:Math.sin(a)*17,
+  const live=s.players.filter(p=>p.hp);
+  const target=s.duration&&live.length?live[s.serial%live.length]:{x:0,z:0};
+  s.bugs.push({id:s.serial,kind,x:limit(target.x+Math.cos(a)*17,88),z:limit(target.z+Math.sin(a)*17,88),
     hp:[48,72,120,215*s.players.length][kind],delay:0,yaw:0});
+}
+function move(s,p,dx,dz){
+  const max=s.duration?88:16;
+  const clear=(x,z)=>!s.walls?.some(([a,b,w,h])=>h?Math.abs(a-x)<w&&Math.abs(b-z)<h:(a-x)**2+(b-z)**2<w*w);
+  const x=limit(p.x+dx,max),z=limit(p.z+dz,max);
+  if(clear(x,p.z))p.x=x;
+  if(clear(p.x,z))p.z=z;
 }
 function tick(s,commands){
   if(["lost","won"].includes(s.phase))return;
@@ -29,8 +47,7 @@ function tick(s,commands){
     }
     let [dx,dz,fire]=c;
     const len=Math.max(1,Math.hypot(dx,dz));
-    p.x=limit(p.x+dx/len*dt*6.4,16);
-    p.z=limit(p.z+dz/len*dt*6.4,16);
+    move(s,p,dx/len*dt*6.4,dz/len*dt*6.4);
     p.run=Math.hypot(dx,dz)>.05;
     if(p.run)p.yaw=Math.atan2(-dx,-dz);
     for(const b of s.boxes)if(!b.taken&&distance(p,b)<1.9){
@@ -51,6 +68,20 @@ function tick(s,commands){
     if(mark.hp<=0)s.kills++;
   }
   s.bugs=s.bugs.filter(b=>b.hp>0);
+  if(s.duration){
+    const quick=s.duration===600;
+    const count=s.boxes.filter(b=>b.taken).length;
+    if(!s.queen&&s.elapsed>=(quick?450:1500)){
+      s.queen=true;spawn(s,3);
+    }
+    if(s.queen&&!s.bugs.some(b=>b.kind===3))s.defeated=true;
+    if(count>=2&&s.phase==="recover")s.phase="call";
+    if(s.phase==="call"&&s.timer>=30){
+      s.exit=exits.findIndex(([x,z])=>s.players.some(p=>p.hp&&Math.hypot(p.x-x,p.z-z)<=4));
+      if(s.exit>=0){s.phase="hold";s.timer=30}
+    }
+    if(s.step%40===0)s.bugs=s.bugs.filter(b=>b.kind===3||s.players.some(p=>p.hp&&distance(b,p)<40));
+  }else{
   if(s.phase==="recover"&&s.boxes.every(b=>b.taken)){
     s.phase="queen";spawn(s,3);
   }
@@ -58,10 +89,11 @@ function tick(s,commands){
   if(s.phase==="call"&&s.players.some(p=>p.hp&&Math.hypot(p.x,p.z)<4)){
     s.phase="hold";s.timer=30;
   }
+  }
   if(s.elapsed>=s.next&&s.bugs.length<15){
     spawn(s,s.serial%5===3?2:s.serial%2);
     if(s.players.length===3||s.phase==="hold")spawn(s,0);
-    s.next=s.elapsed+(s.phase==="hold"?1.45:2.25);
+    s.next=s.elapsed+(s.phase==="hold"?1.45:s.duration&&!s.queen?3.8:2.25);
   }
   for(const b of s.bugs){
     let nearest=Infinity,mark=null;
@@ -75,6 +107,11 @@ function tick(s,commands){
     }else if(!b.delay){mark.hp=Math.max(0,mark.hp-[8,9,14,22][b.kind]);b.delay=22}
   }
   if(!s.players.some(p=>p.hp))s.phase="lost";
+  else if(!s.timer&&s.duration){
+    const pad=exits[s.exit];
+    for(const p of s.players)p.boarded=!!(pad&&p.hp&&Math.hypot(p.x-pad[0],p.z-pad[1])<=4);
+    s.phase=s.players.some(p=>p.boarded)?"won":"lost";
+  }
   else if(!s.timer)s.phase=s.phase==="hold"&&s.players.some(p=>p.hp&&Math.hypot(p.x,p.z)<=4)?"won":"lost";
 }
 function frame(s){
@@ -83,10 +120,16 @@ function frame(s){
 function valid(s){
   const num=n=>Number.isFinite(n)&&Math.abs(n)<=100000;
   const unit=p=>p&&["x","z","hp","yaw","id"].every(k=>num(p[k]));
+  if(!s||typeof s!=="object"||!Array.isArray(s.boxes))return false;
+  if(s.duration!==undefined){
+    if(![600,1800].includes(s.duration)||!num(s.elapsed)||typeof s.queen!=="boolean"||typeof s.defeated!=="boolean"||
+       ![-1,0,1,2].includes(s.exit)||(["hold","won"].includes(s.phase)&&s.exit<0)||
+       s.boxes.length!==routes.length||!s.boxes.every((b,i)=>b&&b.x===routes[i][0]&&b.z===routes[i][1]))return false;
+  }else if(s.boxes.length!==3)return false;
   return s&&["recover","queen","call","hold","won","lost"].includes(s.phase)&&num(s.step)&&num(s.timer)&&num(s.kills)&&
-    Array.isArray(s.players)&&s.players.length<=3&&s.players.every(p=>unit(p)&&[0,1,2].includes(p.id)&&typeof p.run==="boolean"&&["delay","revive","shots","tx","tz","ammo","reload"].every(k=>num(p[k])))&&
+    Array.isArray(s.players)&&s.players.length<=3&&new Set(s.players.map(p=>p?.id)).size===s.players.length&&s.players.every(p=>unit(p)&&(!s.duration||s.phase!=="won"||typeof p.boarded==="boolean")&&[0,1,2].includes(p.id)&&typeof p.run==="boolean"&&["delay","revive","shots","tx","tz","ammo","reload"].every(k=>num(p[k])))&&
     Array.isArray(s.bugs)&&s.bugs.length<=17&&s.bugs.every(b=>unit(b)&&!("ammo" in b)&&[0,1,2,3].includes(b.kind))&&
-    Array.isArray(s.boxes)&&s.boxes.length===3&&s.boxes.every(b=>b&&num(b.x)&&num(b.z)&&typeof b.taken==="boolean");
+    Array.isArray(s.boxes)&&s.boxes.every(b=>b&&num(b.x)&&num(b.z)&&typeof b.taken==="boolean");
 }
 root.Holdout={create,tick,frame,valid,types};
 })(globalThis);
