@@ -117,7 +117,7 @@ func run():
 		player.team=int(player.id/2)
 	sq.receive(patrol)
 	sq.animate(.05)
-	await capture("patrol")
+	await capture("overview")
 	assert(sq.bodies.size()==14 and sq.bots)
 	assert(not sq.bird.visible)
 	patrol.players[0].out=true
@@ -151,6 +151,23 @@ func run():
 	game.profile.data.stash=old
 	game.profile.save()
 	sq.cleanup()
+	patrol.phase="standing"
+	patrol.left=7
+	patrol.players[1].x=-2
+	patrol.players[1].z=69
+	for scout in patrol.players:
+		scout.hp=100
+		scout.out=false
+		if scout.bot:
+			scout.x=scout.id-7
+			scout.z=48
+	game.controls.mobile=true
+	sq.start_match(patrol,0)
+	await physics_frame
+	await capture("patrol")
+	assert(game.hud.visible and game.controls.buttons.has_all(["fire","aim","jump"]))
+	sq.finish_match()
+	game.controls.mobile=false
 	game.menus.change("Treehouse")
 	game.menus.change("Crafting")
 	await capture("crafting")

@@ -65,6 +65,7 @@ const AI_LIMIT=25
 const PATROL_INTERVAL=240.0
 var reinforcement=PATROL_INTERVAL
 
+var standing=false
 var story
 
 func start(save_data,audio,entry_level=0,chapter=-1):
@@ -111,6 +112,9 @@ func start(save_data,audio,entry_level=0,chapter=-1):
 	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color=Color("ffde69")
 	spark_mesh.surface_set_material(0,mat)
+	if standing:
+		for beacon in forest.beacons: beacon.hide()
+		return
 	for i in range(1,4): spawn("Rival",Oakwood.at(Oakwood.SPAWNS[i])+Vector3.UP)
 	for group in [
 		["Mantis",-72,71],["Hornet",76,-64],["Ant",4,49],["Spider",-22,48],
@@ -521,6 +525,7 @@ func contextual():
 		elif near.items.size()>1: title+="  +%d"%(near.items.size()-1)
 		prompt="Loot  /  "+title
 		return
+	if standing: return
 	for i in forest.beacons.size():
 		if p.distance_to(forest.beacons[i].position)<=3.96 and clock.can_call():
 			near=null
@@ -597,7 +602,8 @@ func tick(dt,c):
 	player.tick(dt,c)
 	enemies=enemies.filter(func(unit): return is_instance_valid(unit) and not unit.dead)
 	rivals=rivals.filter(func(unit): return is_instance_valid(unit) and not unit.dead)
-	for unit in enemies.duplicate(): unit.tick(dt)
+	if not standing:
+		for unit in enemies.duplicate(): unit.tick(dt)
 	projectiles(dt)
 	player.timing.warn(self)
 	if story: story.tick(self)
@@ -611,6 +617,12 @@ func tick(dt,c):
 			interact()
 		elif not easy and not traversing and near and not near.get("manual",false) and loot_fits and near.drop and near.place in ["Field salvage","Bird delivery"]:
 			sweep_ammo(near)
+	if standing:
+		forest.cycle(clock.sky_time(),player.position)
+		sky.tick(self)
+		forest.pond_fx.tick(player,dt)
+		wildlife.tick(self,dt)
+		return
 	var before=clock.elapsed
 	var inside=false
 	if clock.beacon!=-1:

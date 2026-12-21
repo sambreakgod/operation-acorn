@@ -90,7 +90,12 @@ func _draw():
 			index=i
 	if clock.beacon!=-1: index=clock.beacon
 	var offset=raid.forest.beacons[index].position-player.position
-	if raid.story and not raid.story.ready and clock.beacon==-1:
+	if raid.standing:
+		var zone=raid.squad.state.zone
+		offset=Oakwood.at(Vector2(zone.x,zone.z))-player.position
+		if Oakwood.flat(offset).length()>zone.r and player.ads<.5: guide_arrow(offset,MINT)
+		text_at(Vector2(x,top+31),"LAST TEAM STANDING   •   %d teams"%raid.squad.state.left,GOLD,19,true)
+	elif raid.story and not raid.story.ready and clock.beacon==-1:
 		var goal=raid.story.objective
 		offset=raid.story.point-player.position
 		if raid.levels.layer(player.position)!=raid.levels.layer(raid.story.point):
@@ -469,7 +474,11 @@ func draw_map():
 		var p=center+Oakwood.PLACES[name_]*scale_map
 		draw_circle(p,8,GOLD)
 		text_at(p+Vector2(0,24 if name_=="Mushroom Grove" else -15),name_,CREAM,17,true)
+	if raid.standing:
+		var zone=raid.squad.state.zone
+		draw_arc(center+Vector2(zone.x,zone.z)*scale_map,zone.r*scale_map,0,TAU,96,MINT,3)
 	for i in raid.forest.beacons.size():
+		if raid.standing: break
 		text_at(center+Oakwood.flat(raid.forest.beacons[i].position)*scale_map,"◆ "+raid.vaults.calls[i],MINT,18,true)
 	var point=center+Oakwood.flat(raid.player.position)*scale_map
 	if raid.levels.layer(raid.player.position)==0:
@@ -531,6 +540,13 @@ func minimap(player,clock):
 		if i%6==0:
 			text_at(center+d*93+Vector2(0,6),["N","E","S","W"][i/6],GOLD if i==0 else CREAM,18,true)
 		else: draw_line(center+d*84,center+d*(99 if i%3==0 else 91),Color("b2ddd5"),2)
+	if raid.standing:
+		var zone=raid.squad.state.zone
+		draw_circle(center+(projection*(Vector2(zone.x,zone.z)-origin)).limit_length(74),5,MINT)
+		for unit in raid.squad.state.players:
+			if unit.out or unit.id==raid.squad.me: continue
+			var diff=projection*(Vector2(unit.x,unit.z)-origin)
+			if not unit.bot or diff.length()<45: draw_circle(center+diff.limit_length(74),5,RED if unit.bot else GOLD)
 	var world=raid.levels
 	var level=world.layer(player.position)
 	if level:
@@ -568,6 +584,7 @@ func minimap(player,clock):
 			var delta=projection*(Oakwood.flat(room.base)-origin)
 			if delta.length()<72: text_at(center+delta+Vector2(0,7),"!",RED,21,true)
 		for i in raid.forest.beacons.size():
+			if raid.standing: break
 			if clock.beacon>=0 and i!=clock.beacon: continue
 			var delta=projection*(Oakwood.flat(raid.forest.beacons[i].position)-origin)
 			text_at(center+delta.limit_length(74)+Vector2(0,6),"◆",MINT,18,true)

@@ -46,6 +46,10 @@ function tick(s,commands){
       if(p.revive>=2){p.hp=55;p.revive=0}
       continue;
     }
+    if(s.bots&&!p.bot&&p.y!==undefined){
+      root.Rivals.collect(s,p);
+      continue;
+    }
     let [dx,dz,fire]=c;
     const len=Math.max(1,Math.hypot(dx,dz));
     move(s,p,dx/len*dt*6.4,dz/len*dt*6.4);

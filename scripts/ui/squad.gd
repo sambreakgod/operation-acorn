@@ -29,6 +29,7 @@ func draw_boundary(unit):
 	if gap>0:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("1a75fa29"))
 		var direction=here.direction_to(center)
+		if main.match_active: direction=direction.rotated(lens.global_rotation.y)
 		var tip=size*.5+direction*111
 		var base=tip-direction*28
 		var side=direction.orthogonal()*14
@@ -186,6 +187,7 @@ func collision_map():
 	var walls=[]
 	for obj in forest.get_children():
 		if not obj is StaticBody3D or not obj.get_child_count(): continue
+		if not obj.get_child(0) is CollisionShape3D: continue
 		var shape=obj.get_child(0).shape
 		var p=obj.position
 		var y=Oakwood.height(p.x,p.z)+.58
@@ -255,13 +257,30 @@ func poll(dt):
 	if not waiting: return
 	var raw=bridge.read()
 	if raw=="lobby":
-		if visible: cleanup()
+		if main.match_active: finish_match()
+		elif visible: cleanup()
 		return
 	if not raw:
-		if visible: cleanup()
+		if main.match_active: finish_match()
+		elif visible: cleanup()
 		waiting=false
 		return
 	var snapshot=JSON.parse_string(raw)
+	if snapshot.get("bots",false):
+		if not main.match_active: start_match(snapshot,int(bridge.seat()))
+		if snapshot.step!=last: match_frame(snapshot)
+		if finished():
+			var input=main.controls
+			if input.web_input:
+				var events=input.web_input.drain()
+				if events:
+					for row in JSON.parse_string(events):
+						handle(input.web_event(row,size))
+						if not visible: return
+		else:
+			main.raid.interpolate(dt)
+			queue_redraw()
+		return
 	if not visible:
 		if snapshot.get("rivals",false) and not stake(JSON.parse_string(bridge.selected())):
 			bridge.leave()
@@ -485,6 +504,9 @@ func handle(event):
 			asking=not banked
 			return
 		if asking or state.get("phase") in ["won","lost"]:
+			if main.match_active:
+				leave_match()
+				return
 			bridge.leave()
 			cleanup()
 			waiting=bridge.read()=="lobby"
@@ -530,6 +552,9 @@ func label_at(p,line,c=PAPER,px=18):
 
 func _draw():
 	if not visible or not my_unit: return
+	if main.match_active:
+		draw_match()
+		return
 	var x=size.x*.5
 	var pad=main.controls
 	var phase=state.phase
@@ -678,3 +703,98 @@ func _draw():
 		var summary=receipt if forest else "%d bugs defeated"%state.kills
 		if junior: summary="★  One star for your treehouse!" if phase=="won" else "Your gear is safe. Try another hunt!"
 		label_at(Vector2(x,size.y*.5+33),summary)
+
+func finished():
+	return state.get("phase","") in ["won","lost"]
+
+func start_match(snapshot,slot):
+	me=slot
+	bots=true
+	rivals=true
+	banked=false
+	asking=false
+	last=-1
+	receipt=""
+	notice_until=0
+	main.match_active=true
+	main.home.hide()
+	main.backdrop.hide()
+	main.home.find_children("*","WorldEnvironment",false,false)[0].environment=null
+	arena=preload("res://scripts/game/standing.gd").new()
+	main.add_child(arena)
+	main.raid=arena
+	arena.setup(self,main.profile,snapshot)
+	forest=arena.forest
+	clock=arena.clock
+	lens=arena.player.camera
+	main.hud.raid=arena
+	main.menus.profile=arena.profile
+	if me==0 and bridge: bridge.terrain(JSON.stringify(collision_map()))
+	setup_props(FINDS.size())
+	show()
+	match_frame(snapshot)
+	if not finished(): main.menus.change("")
+
+func match_frame(snapshot):
+	state=snapshot
+	last=state.step
+	for p in state.players:
+		if int(p.id)==me: my_unit=p
+	arena.sync_frame(snapshot)
+	for i in crates.size():
+		crates[i].position=pos(state.boxes[i])
+		crates[i].visible=not state.boxes[i].taken
+	rival_cargo()
+	if finished():
+		main.menus.change("")
+		main.hud.hide()
+		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+		queue_redraw()
+	elif main.menus.state=="":
+		main.hud.visible=my_unit.hp>0
+		main.hud.queue_redraw()
+
+func leave_match():
+	if bridge: bridge.leave()
+	finish_match()
+	waiting=false
+
+func finish_match():
+	var data=arena.profile.data
+	for key in ["options","camera","auto_fire","auto_sprint"]:
+		main.profile.data[key]=data[key]
+	main.profile.save()
+	main.menus.profile=main.profile
+	main.match_active=false
+	main.hud.raid=null
+	main.raid=null
+	cargo.clear()
+	cleanup()
+
+func draw_match():
+	var x=size.x*.5
+	if finished():
+		var title="Victory!" if state.phase=="won" else "Draw" if state.draw else "Team eliminated"
+		draw_rect(Rect2(x-256,size.y*.5-60,512,120),INK)
+		label_at(Vector2(x,size.y*.5),title,GOLD,32)
+		label_at(Vector2(x,size.y*.5+33),receipt)
+		draw_rect(quit_rect(),INK)
+		label_at(quit_rect().get_center()+Vector2(0,7),"Retry" if onboard() and not banked else "Exit")
+		return
+	if main.menus.state!="": return
+	lens=arena.watch_camera if my_unit.out else arena.player.camera
+	draw_boundary(watching())
+	for t in traces:
+		if not lens.is_position_behind(t[0]) and not lens.is_position_behind(t[1]):
+			draw_line(lens.unproject_position(t[0]),lens.unproject_position(t[1]),GOLD,2,true)
+	for p in state.players:
+		if p.id==me or p.out: continue
+		var point=arena.units[int(p.id)].position+Vector3.UP*2.25
+		if lens.is_position_behind(point): continue
+		if p.bot and (point.distance_to(lens.global_position)>23 or arena.blocked(lens.global_position,point)): continue
+		var tag="AI" if p.bot else "PARTNER   %d"%p.hp
+		if not p.hp: tag="DOWN" if p.bot else "REVIVE %d%%"%int(p.revive*50)
+		label_at(lens.unproject_position(point),tag,RED if p.bot else COLORS[0],16)
+	if my_unit.hp<=0:
+		label_at(Vector2(x,70),"Watching your partner" if my_unit.out else "Down   •   Partner can revive you for %ds"%ceili(my_unit.bleed/20.0),GOLD,23)
+	elif state.step<notice_until: label_at(Vector2(x,103),notice)

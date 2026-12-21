@@ -16,6 +16,7 @@ var plinth
 var portrait
 var lens
 var raid
+var match_active=false
 var splash=1.15
 var previous="Title"
 var show_map=false
@@ -141,7 +142,7 @@ func apply_options():
 	AudioServer.set_bus_volume_db(0,linear_to_db(opts.Volume*.01))
 	Engine.max_fps=opts.FPS
 	get_viewport().scaling_3d_scale=clamp(opts.Resolution*.01,.5,1.0)
-	var world=home if home else raid.forest
+	var world=raid.forest if raid else home
 	world.light.shadow_enabled=bool(opts.Shadows)
 	world.detail(opts.Shadows)
 
@@ -188,8 +189,9 @@ func primary():
 	return "Sling"
 
 func mode(page):
+	if match_active and squad.bridge: squad.bridge.pauseSolo(page!="")
 	if page!="Walk": walk.leave(page)
-	if home:
+	if home and not match_active:
 		title_scene(page=="Title")
 		companion.visible=page in ["Walk","Treehouse"]
 		if page=="Treehouse": set_companion()
@@ -243,6 +245,9 @@ func back():
 		_: menus.change("Treehouse")
 
 func abandon():
+	if match_active:
+		squad.leave_match()
+		return
 	menus.change("")
 	raid.end("Abandoned")
 
@@ -255,7 +260,7 @@ func _notification(what):
 		menus.change("Paused")
 
 func _input(event):
-	if squad.waiting:
+	if squad.waiting and (not match_active or squad.finished()):
 		if squad.visible:
 			if controls.web_input and (event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouse): return
 			squad.handle(event)
@@ -306,7 +311,7 @@ func raid_input(event):
 func _physics_process(dt):
 	if squad.waiting:
 		squad.poll(dt)
-		return
+		if not match_active or squad.finished() or squad.my_unit.hp<=0: return
 	if walk.visible:
 		if controls.web_input:
 			var batch=controls.web_input.drain()
@@ -328,19 +333,20 @@ func _physics_process(dt):
 		var climbing=raid.player.climbing
 		var cooldown=raid.player.cooldown
 		raid.tick(dt,cmd)
+		if match_active: raid.send_pose()
 		if raid.hook.active: controls.aiming=false
 		if climbing or raid.player.slide_time>0: controls.crouching=false
 		if raid.player.cooldown>cooldown or raid.player.busy>0: controls.fire_buffer=0
 		hud.queue_redraw()
 
 func _process(dt):
-	if squad.visible: return
+	if squad.visible and not match_active: return
 	time+=dt
 	menus.swipe.tick(dt)
 	if menus.state=="Splash":
 		splash-=dt
 		if splash<=0: menus.change("Title")
-	if home and not walk.visible:
+	if home and not match_active and not walk.visible:
 		portrait.pose(dt)
 		var title=menus.state=="Title"
 		var lobby=menus.state in ["Treehouse","Wardrobe"]

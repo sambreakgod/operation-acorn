@@ -183,3 +183,18 @@ H.tick(storm,{});
 assert.equal(storm.phase,"lost");
 assert(storm.draw&&storm.left===0&&H.valid(JSON.parse(H.frame(storm))));
 console.log("Last Team Standing passed • no extraction, final pair, storm, tie and snapshot checks");
+
+for(const ids of [[0],[0,1]]){
+ const s=OakBots.create(ids,600),id=ids.at(-1),p=s.players[id];
+ OakBots.accept(s,id,["pose",1,.25,63,.57,true,0,false]);
+ H.tick(s,{[id]:[1,0,true]});
+ assert.deepEqual([p.x,p.z,p.y,p.yaw,p.shots],[1,63,.25,.57,0]);
+ assert.equal(s.teams[0],1);
+ OakBots.accept(s,id,["hit",0,200,false]);
+ assert.equal(s.players[0].hp,100);
+ OakBots.accept(s,id,["hit",10,200,false]);
+ assert.equal(p.frags,1);
+ H.tick(s,{});
+ assert(H.valid(JSON.parse(H.frame(s))));
+}
+console.log("Oakwood player poses, aimed hits, friendly fire and cache pickups passed");

@@ -131,11 +131,16 @@ async function run(){
     await host.click("#launch");
     await Promise.all(pages.slice(0,2).map(async p=>{
       await p.waitForFunction(()=>OakSquad.read().startsWith("{"));
-      await p.evaluate(()=>window.bot=setInterval(()=>OakSquad.drive(0,-1,true),80));
+      await p.evaluate(()=>{
+        const id=OakSquad.seat();
+        let z=69;
+        window.bot=setInterval(()=>OakSquad.scout(id?-2:1,.25,z=Math.max(63,z-.4),.57,true,0,false),50);
+        if(id===1)OakSquad.impact(10,200,false);
+      });
       await p.waitForFunction(()=>{
         const s=JSON.parse(OakSquad.read());
         return s.bots&&s.phase==="standing"&&s.left===7&&s.exit===-1&&s.duration===1800&&s.players.length===14&&s.players.filter(p=>p.bot&&p.run).length>=10&&
-          s.players.filter(p=>p.team===0&&p.z<66).length===2&&s.teams[0]===1;
+          s.players.filter(p=>p.team===0&&p.z<66&&p.yaw===.57&&p.y===.25).length===2&&s.teams[0]===1&&s.players.find(p=>p.id===1).frags===1;
       });
     }));
     await pages[1].evaluate(()=>OakSquad.leave());

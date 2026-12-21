@@ -126,6 +126,7 @@ function decide(s,p,ai,route){
   }
 }
 function command(s,p){
+  if(p.snared>s.step)return [0,0,false];
   let brain=brains.get(s);
   if(!brain||brain.walls!==s.walls){
     brain={walls:s.walls,route:navigation(s.walls),units:{}};
@@ -140,6 +141,30 @@ function command(s,p){
   const d=Math.max(.1,dist(p,next));
   return [(next.x-p.x)*ai.speed/d,(next.z-p.z)*ai.speed/d,fire];
 }
+// Private duos share the local physics pose. Hits come from the same
+// projectile, melee and gadget collisions used by the Oakwood controller.
+function accept(s,id,m){
+  if(!s?.bots||s.phase!=="standing"||!Array.isArray(m))return;
+  const p=s.players.find(u=>u.id===id&&!u.bot&&u.hp>0);
+  if(!p)return;
+  if(m[0]==="pose"&&m.length===8){
+    const [,x,y,z,yaw,run,change,dodge]=m;
+    if(![x,y,z,yaw,change].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>88.01||
+       Math.abs(y)>150||Math.abs(yaw)>3.15||typeof run!=="boolean"||typeof dodge!=="boolean")return;
+    Object.assign(p,{x,y,z,yaw,run});
+    p.evading=dodge;
+    if(change<0)Rivals.hurt(p,Math.min(200,-change));
+    if(change>0)p.hp=Math.min(100,p.hp+Math.min(55,change));
+    return;
+  }
+  const [,target,power,snare]=m;
+  if(m[0]!=="hit"||m.length!==4||!Number.isInteger(power)||power<1||power>200||typeof snare!=="boolean")return;
+  const q=s.players.find(v=>v.bot&&v.id===target&&v.hp>0);
+  if(!q||dist(p,q)>112)return;
+  Rivals.hurt(q,power);
+  if(snare)q.snared=s.step+80;
+  if(!q.hp)p.frags++;
+}
 function valid(s){
   if(!s.zone||![s.zone.x,s.zone.z].every(v=>Number.isFinite(v)&&Math.abs(v)<=16)||
     !Number.isFinite(s.zone.r)||s.zone.r<0||s.zone.r>110||s.exit!==-1||s.contested||
@@ -148,7 +173,7 @@ function valid(s){
   if(s.left!==live.size||s.draw!==(s.left===0)||s.phase!==(!live.has(0)?"lost":live.size===1?"won":"standing"))return false;
   if(s.bots!==true||!s.rivals||s.bugs?.length||s.queen)return false;
   return s.players.filter(p=>p.bot).length===12&&s.players.some(p=>p.id===0)&&
-    s.players.every(p=>p.bot===(p.id>=2)&&p.team===Math.floor(p.id/2));
+    s.players.every(p=>(p.y===undefined||Number.isFinite(p.y)&&Math.abs(p.y)<=150)&&p.bot===(p.id>=2)&&p.team===Math.floor(p.id/2));
 }
-root.OakBots={create,command,resolve,valid};
+root.OakBots={accept,create,command,resolve,valid};
 })(globalThis);
