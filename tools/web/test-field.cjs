@@ -17,6 +17,21 @@ for(const [mode,count] of Object.entries({solo:13,duo:7,hard:7,versus:14,raid:6,
  for(let i=0;i<110;i++)Holdout.tick(s,{});
  assert(Holdout.valid(JSON.parse(Holdout.frame(s))));
 }
+const fly=create("duo");
+Field.accept(fly,0,["markDrop",90]);
+Field.accept(fly,0,["markDrop",160]);
+Field.accept(fly,0,["markDrop",321]);
+Field.accept(fly,0,["markDrop",2.5]);
+for(let i=0;i<159;i++)Holdout.tick(fly,{});
+assert(fly.players[0].airborne);
+Holdout.tick(fly,{});
+assert(!fly.players[0].airborne&&fly.players[0].y===34&&Math.hypot(fly.players[0].x,fly.players[0].z)<.001);
+assert(fly.players[1].airborne);
+for(let i=0;i<160;i++)Holdout.tick(fly,{});
+assert(!fly.players[1].airborne);
+const early=create("solo");
+Field.accept(early,0,["drop"]);
+assert.equal(early.players[0].y,34);
 const s=create("raid"),[p,q]=s.players;
 Object.assign(p,{x:17,z:59,y:0});
 Field.accept(s,0,["call",0]);

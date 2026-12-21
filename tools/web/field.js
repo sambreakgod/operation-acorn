@@ -86,7 +86,7 @@ function flight(s,p){
  if(p.airborne){
   const t=clamp(s.elapsed/16,0,1)*228-114;
   p.x=t*s.flight.x;p.z=t*s.flight.z;p.y=34;
-  if(s.step>= (p.bot?p.drop:320)){p.airborne=false;p.glide=1}
+  if(s.step>= (p.bot?p.drop:(p.jumpAt??320))){p.airborne=false;p.glide=1}
   return true;
  }
  if(p.bot&&p.glide){
@@ -198,7 +198,13 @@ function accept(s,id,m){
    (p.gun===n||p.kit.includes(n)||p.bag.some(t=>t===n||loot[t]===n)||n===(s.raid?"Rifle":"Pistol"))){
   p.gun=n;return;
  }
- if(op==="drop"&&p.airborne){p.airborne=false;p.glide=1;return}
+ if(op==="markDrop"&&p.airborne&&Number.isInteger(n)&&n>=1&&n<=320){
+  p.jumpAt=Math.max(n,s.step+1);return;
+ }
+ if(op==="drop"&&p.airborne){
+  if(!s.step)flight(s,p);
+  p.airborne=false;p.glide=1;return;
+ }
  if(p.airborne)return;
  if(op==="armour"&&Number.isInteger(n)&&n>=0&&n<=140){p.armour=n;return}
  if(op==="break"&&Number.isInteger(n)&&n>=0&&n<hazards.length&&!s.broken.includes(n)){

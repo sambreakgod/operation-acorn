@@ -121,6 +121,18 @@ func run():
 	sq.receive(patrol)
 	sq.animate(.05)
 	await capture("overview")
+	var planner=preload("res://scripts/ui/eagle_map.gd").new()
+	planner.target=245
+	var preview=planner.draw.bind(sq)
+	var previous=sq.state
+	sq.state=previous.duplicate(true)
+	sq.state.merge({"map":0,"flight":{"x":.8,"z":-.6},"step":72,"elapsed":3.6},true)
+	sq.draw.connect(preview)
+	sq.queue_redraw()
+	await capture("eagle")
+	sq.draw.disconnect(preview)
+	sq.state=previous
+	sq.queue_redraw()
 	assert(sq.bodies.size()==14 and sq.bots)
 	assert(not sq.bird.visible)
 	patrol.players[0].out=true

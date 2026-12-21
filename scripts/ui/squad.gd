@@ -829,6 +829,9 @@ func draw_match():
 		label_at(quit_rect().get_center()+Vector2(0,7),"Retry" if onboard() and not banked else "Exit")
 		return
 	if main.menus.state!="": return
+	if arena.riding:
+		arena.drop_map.draw(self)
+		return
 	lens=arena.watch_camera if my_unit.out or my_unit.get("boarded",false) else arena.player.camera
 	if not arena.evacuation: draw_boundary(watching())
 	if arena.field: draw_field()
@@ -965,6 +968,8 @@ func field_input(event):
 		elif not host_lock and (key or menu_button(3).has_point(event.position)):
 			leave_match()
 		return true
+	if arena.riding:
+		return arena.drop_map.handle(self,event)
 	if watching_end and ((click and ping_box(-1).has_point(event.position)) or (key and event.keycode==KEY_P)):
 		watching_end=false
 		return true

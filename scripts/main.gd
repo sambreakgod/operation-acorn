@@ -179,7 +179,7 @@ func mode(page):
 	hud.visible=page=="" or show_map or hud.layout.editing
 	menus.visible=not hud.visible and page!="Walk"
 	if page=="Walk": walk.enter()
-	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if page=="" and not controls.mobile else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if page=="" and not controls.mobile and not (match_active and raid.riding) else Input.MOUSE_MODE_VISIBLE
 
 func back():
 	if menus.state=="Salvage":

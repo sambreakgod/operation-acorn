@@ -3,6 +3,7 @@ class MockRoom:
 	var snapshot
 	var sent=[]
 	var hits=[]
+	var orders=[]
 	var slot=0
 	func read(): return JSON.stringify(snapshot)
 	func seat(): return slot
@@ -10,7 +11,7 @@ class MockRoom:
 	func scout(x,y,z,yaw,run,change,dodge): sent.append([x,y,z,yaw,run,change,dodge])
 	func impact(id,power,snare,_head=false): hits.append([id,power,snare])
 	func pauseSolo(_value): pass
-	func command(_name,_n=0,_b=0): pass
+	func command(op,n=0,_b=0): orders.append([op,n])
 	func selected(): return "[]"
 	func leave(): pass
 
@@ -37,6 +38,28 @@ func run():
 		var r=game.raid
 		assert(r.field and r.evacuation==s.raid)
 		assert(r.world.targets.size()==16)
+		assert(r.riding==(not s.raid))
+		if r.riding:
+			room.orders.clear()
+			var touch=InputEventScreenTouch.new()
+			touch.pressed=true
+			touch.position=r.drop_map.board(sq.size).get_center()
+			game.raid_input(touch)
+			assert(room.orders==[["markDrop",160]])
+			var click=InputEventMouseButton.new()
+			click.pressed=true
+			click.button_index=MOUSE_BUTTON_LEFT
+			click.position=r.drop_map.jump_button(sq.size).get_center()
+			game.raid_input(click)
+			assert(room.orders.back()[0]=="drop" and pad.fingers.is_empty())
+			s.players[0].airborne=false
+			s.players[0].y=34
+			s.step+=1
+			for frame in 5: await physics_frame
+			assert(not r.riding and r.release_time>0 and r.player.gliding)
+			assert(r.drop_bird.position.y>r.player.position.y+3)
+			for frame in 72: await physics_frame
+			assert(not is_instance_valid(r.drop_bird) and r.player.gliding)
 		s.broken=[5,12,14]
 		s.cones=[{"id":14,"x":-34,"z":-22,"y":0}]
 		s.players[0].airborne=false

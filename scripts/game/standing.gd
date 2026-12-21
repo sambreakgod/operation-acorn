@@ -10,6 +10,8 @@ var previous_hp=0.0
 var watch_camera
 var field=false
 var evacuation=false
+var drop_map=preload("res://scripts/ui/eagle_map.gd").new()
+var release_time=0.0
 var drop_bird
 var riding=false
 var landing=false
@@ -85,7 +87,7 @@ func setup(owner_squad,source,snapshot):
 	player.view(0)
 	watch_camera=Camera3D.new()
 	add_child(watch_camera)
-	message("Find supplies and call any open exit" if evacuation else "Jump off the eagle   •   Steer your leaf   •   Avoid the Swarm")
+	message("Find supplies and call any open exit" if evacuation else "Steer your leaf   •   Avoid the Swarm")
 
 func damage(target,amount,from,friendly,headshot=false,weapon_id=""):
 	if not friendly or target.dead or not target.has_meta("seat"): return
@@ -263,7 +265,10 @@ func field_frame(s,mine):
 		if not mine.airborne:
 			riding=false
 			landing=true
-			drop_bird.queue_free()
+			release_time=1.15
+			squad.main.controls.reset()
+			if not squad.main.controls.mobile and squad.main.menus.state=="":
+				Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 			player.velocity=Vector3(s.flight.x,-2,s.flight.z)*4
 			sound.play("rush")
 	if mine.get("hurtAt",-1)>previous_hits:
@@ -323,8 +328,7 @@ func tick(dt,c):
 	if field and world.ride(self,dt,c): return
 	if field and riding:
 		drop_bird.flap(dt)
-		prompt="Jump   •   Choose landing"
-		if c.has("use") or c.has("jump") or c.jump_held: squad.bridge.command("drop")
+		if c.has("use") or c.has("jump"): drop_map.jump(squad)
 		return
 	if landing:
 		if player.is_on_floor() or player.climbing: landing=false
@@ -333,6 +337,15 @@ func tick(dt,c):
 			player.stamina=player.traits[3]
 	if field and squad.my_unit.get("snared",0)>squad.state.step: c.move=Vector2.ZERO
 	super.tick(dt,c)
+	if release_time>0:
+		# Follow the real descent while the eagle carries on along its route.
+		release_time=maxf(0,release_time-dt)
+		drop_bird.flap(dt)
+		drop_bird.position-=drop_bird.basis.z*14.25*dt
+		var weight=smoothstep(0,1.15,release_time)
+		player.camera.position=player.camera.position.lerp(Vector3(3.4,3.1,7.7),weight)
+		player.camera.rotation=player.camera.rotation.lerp(Vector3(-.19,.39,0),weight)
+		if release_time==0: drop_bird.queue_free()
 	if field:
 		world.bounce(self)
 		location=world.MAPS[int(squad.state.map)]
