@@ -12,6 +12,10 @@ const random=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const limit=root.OakBots.limit;
 const blastTicks=8;
+// One optional cosmetic value on the existing pose packet. Four action bits,
+// eight phase bits. Old peers send no value and keep ordinary locomotion.
+const motionStep=Symbol();
+const validMotion=n=>Number.isInteger(n)&&n>=256&&n<4096;
 const blastPoint=b=>b&&[b.x,b.y,b.z].every(Number.isFinite)&&
  Math.max(Math.abs(b.x),Math.abs(b.z))<=limit&&Math.abs(b.y)<=120;
 const cell=n=>Math.round(clamp(n,-limit,limit))+limit;
@@ -342,12 +346,14 @@ function accept(s,id,m){
  }
  if(op==="call"&&s.raid)return call(s,p,n);
  if(op==="pose"){
-  const [,x,y,z,yaw,run,change,dodge]=m;
+  const [,x,y,z,yaw,run,change,dodge,motion]=m;
   if(![x,y,z,yaw,change].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>limit+.01||Math.abs(y)>120||Math.abs(yaw)>3.15||typeof run!=="boolean"||typeof dodge!=="boolean")return;
   p.walk+=Math.min(1,flat(p,{x,z}));
   if(y>p.y+.02&&y<p.y+.25&&!p.climbing){p.climbs++;p.climbing=true}
   if(y<=p.y)p.climbing=false;
   Object.assign(p,{x,y,z,yaw,run,evading:dodge});
+  if(validMotion(motion)){p.motion=motion;p[motionStep]=s.step}
+  else delete p.motion;
   // Local fall and status damage already account for the player's vest.
   if(change<0){
    p.hp=Math.max(0,p.hp+Math.max(-200,change));
@@ -454,6 +460,7 @@ function before(s){
  for(const p of s.players){
   if(p.confirms&&s.step-p[receiptStep]>12)delete p.confirms;
   if(p.blast&&s.step-p.blast.at>=blastTicks)delete p.blast;
+  if(p.motion&&(!live(p)||s.step-(p[motionStep]??-7)>6))delete p.motion;
  }
  s.elapsed=s.step/20;s.timer=Math.max(0,s.duration-s.elapsed);
  s.feed=s.feed.filter(f=>f.until>s.step);s.pings=s.pings.filter(f=>f.until>s.step);
@@ -550,6 +557,7 @@ function valid(s,unit){
    typeof p.bot==="boolean"&&typeof p.run==="boolean"&&typeof p.airborne==="boolean"&&
    (p.blast===undefined||(!p.bot&&blastPoint(p.blast)&&Number.isSafeInteger(p.blast.at)&&
     p.blast.at>=0&&p.blast.at<=s.step&&s.step-p.blast.at<blastTicks))&&
+   (p.motion===undefined||(!p.bot&&validMotion(p.motion)))&&
    (p.shotGun===undefined||p.shotGun==="Sling"||typeof p.shotGun==="string"&&Object.hasOwn(R.guns,p.shotGun))&&
    (p.reloadingAt===undefined||(Number.isInteger(p.reloadingAt)&&p.reloadingAt>=0&&p.reloadingAt<=s.step))&&
    (p.ty===undefined||Number.isFinite(p.ty))&&Number.isFinite(p.reload)&&

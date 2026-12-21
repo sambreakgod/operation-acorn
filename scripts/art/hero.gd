@@ -129,29 +129,19 @@ static func ear(m,fur,s):
 		var p=Vector3((.09-.063*i)*s,.025,.003)
 		lock(m,p,p+Vector3(.058*s,.186,-.026),p+Vector3((.098-.035*i)*s,.234+.062*i,.028),.053,.056,fur.darkened(.1*i))
 
-static func foot(m,fur,s):
-	m.oval(Vector3(0,-.095,.022),Vector3(.155,.212,.162),fur)
-	m.beam(Vector3(0,-.135,0),Vector3(.021*s,-.396,0),.127,.078,fur)
-	m.oval(Vector3(.027*s,-.37,-.065),Vector3(.121,.091,.202),fur)
-	for j in [-1,0,1]:
-		m.oval(Vector3(s*(.041+j*.081),-.393,-.191+.033*abs(j)),Vector3(.062,.067,.115),fur.lightened(.086),8,5)
-
-static func arms(m,fur,relaxed):
+# A single baked pair for the wardrobe and unarmed townsfolk.
+static func relaxed_arms(m,fur):
 	for s in [-1,1]:
 		var joint=Vector3(.282*s,.938,-.012)
 		var elbow=Vector3(.409*s,.746,-.043)
 		var palm=Vector3(.473*s,.528,-.098)
-		if not relaxed:
-			joint-=Vector3(.25,.926,-.35)
-			elbow=Vector3(.405*s-.25,-.018,.126 if s==1 else -.137)
-			palm=Vector3(.02,-.032,-.1 if s==1 else -.435)
 		m.beam(joint,elbow,.104,.082,fur)
 		m.oval(elbow,Vector3.ONE*.087,fur)
 		m.beam(elbow,palm,.09,.056,fur)
 		m.oval(palm,Vector3(.084,.104,.086),fur)
 		for i in [-1,0,1]:
-			var digit=Vector3(.033*s,-.062,.044*i) if relaxed else Vector3(-.05*s,.049*i,-.047)
-			m.oval(palm+digit,Vector3(.041,.064,.038) if relaxed else Vector3(.065,.035,.045),fur.lightened(.092),7,4)
+			var digit=Vector3(.033*s,-.062,.044*i)
+			m.oval(palm+digit,Vector3(.041,.064,.038),fur.lightened(.092),7,4)
 		m.oval(palm+Vector3(-.069*s,.012,.016),Vector3(.045,.058,.049),fur,8,4)
 
 # Partial rings leave a natural V opening down the chest instead of

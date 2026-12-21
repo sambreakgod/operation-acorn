@@ -359,6 +359,7 @@ function pulse(s){
     s.frame=s.links.size?H.frame(s.state):null;
     for(const c of s.links.values())send(c,s.frame);
   }else if(s.state.field&&s.pose){
+    if(now-s.poseAt>300)s.pose.length=8;
     report(s.pose);
     s.pose[6]=0;
   }else if(s.links.has(0))send(s.links.get(0),JSON.stringify(s.inputs[s.id]||[0,0,false]));
@@ -465,10 +466,11 @@ window.OakSquad={
    const s=session;
    if(s?.bots&&s.host)s.paused=value&&!s.links.size;
  },
- scout(x,y,z,yaw,run,change,dodge){
+ scout(x,y,z,yaw,run,change,dodge,motion=0){
    const s=session;if(!s?.state?.field)return;
    const round=n=>Math.round(n*1000)/1000;
    s.pose=["pose",round(x),round(y),round(z),round(yaw),run,round(change+(s.pose?.[6]||0)),dodge];
+   if(motion){s.pose.push(motion);s.poseAt=performance.now()}
    if(s.host){report(s.pose);s.pose[6]=0}
  },
  impact(target,power,snare,head=false){report(["hit",target,power,snare,head])},

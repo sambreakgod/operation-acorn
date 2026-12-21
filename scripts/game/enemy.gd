@@ -476,9 +476,18 @@ func tick(dt):
 			if kind=="Fox": cue="paws"
 			var gain=.14 if raid.blocked(center(),raid.player.position+Vector3.UP) else .46
 			raid.sound.at(cue,center(),gain)
-	if rival and tactics.treated>0: mode="heal"
-	elif rival and tactics.reload_left>0: mode="reload"
-	if position.distance_squared_to(raid.player.position)<1600: visual.pose(dt,speed,mode)
+	if position.distance_squared_to(raid.player.position)<1600:
+		if rival:
+			visual.travel=basis.inverse()*get_real_velocity()
+			visual.ground_up=basis.inverse()*get_floor_normal() if is_on_floor() else Vector3.UP
+			speed=visual.travel.slide(Vector3.UP).length()
+			if tactics.treated>0: mode="heal"
+			elif tactics.reload_left>0:
+				mode="reload"
+				visual.progress=clampf(1.-tactics.reload_left/Catalog.GUNS[weapon].reload,0.,1.)
+			elif not is_on_floor() and absf(visual.travel.y)>1.: mode="air"
+			elif speed>5.5 and mode=="idle": mode="sprint"
+		visual.pose(dt,speed,mode)
 
 func bite():
 	if not is_instance_valid(target) or target.hp<=0: return

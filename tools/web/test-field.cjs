@@ -239,6 +239,8 @@ console.log("PASS 24 extra cases, manual gun pickup, range, capacity, cover, con
   const player=world.players[id],victim=world.players[(id+1)%12];
   Field.accept(world,id,["detonate",JSON.stringify([player.x,player.y??0,player.z])]);
   assert.equal(player.blast.at,world.step);
+  Field.accept(world,id,["pose",player.x,player.y??0,player.z,.1,true,0,false,4095]);
+  assert.equal(player.motion,4095);
   for(let i=0;i<12;i++)Field.hit(world,player,victim,1);
   assert.equal(player.confirms.length,10);
  }
@@ -309,3 +311,25 @@ console.log("PASS remote shot and reload cadence, crate ownership, silent drop a
  send("[120,99,-120]");assert.equal(p.blast.at,8);
 }
 console.log("PASS cosmetic grenade relay, range, cooldown, frame validation and expiry");
+
+{
+ const s=create("duo"),[p]=s.players;
+ const pose=["pose",0,5,-8,0,true,0,false];
+ const send=motion=>Field.accept(s,p.id,[...pose,motion]);
+ send(256);assert.equal(p.motion,undefined);
+ p.airborne=false;
+ const hp=p.hp;
+ send(7*256+128);
+ assert.equal(p.hp,hp);assert.equal(p.evading,false);
+ const frame=JSON.parse(Holdout.frame(s));
+ assert(Holdout.valid(frame));assert.equal(frame.players[0].motion,1920);
+ for(const bad of [null,{},false,"256",255,4096,600.5,-1,Infinity]){
+  send(bad);assert.equal(p.motion,undefined);
+  frame.players[0].motion=bad;assert(!Holdout.valid(frame));
+ }
+ send(256);Field.accept(s,p.id,pose);
+ assert.equal(p.motion,undefined);
+ send(4095);s.step=7;Field.before(s);assert.equal(p.motion,undefined);
+ send(256);p.hp=0;Field.before(s);assert.equal(p.motion,undefined);
+}
+console.log("PASS optional animation phase, legacy poses, range, expiry and damage isolation");

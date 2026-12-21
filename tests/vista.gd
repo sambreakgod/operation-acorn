@@ -258,6 +258,7 @@ func run():
 	lens.look_at(hit.position+Vector3.UP*.11)
 	await capture("bark")
 	r.fx.tick(4.)
+	await action_views(r,lens)
 	lens.global_position=Vector3(12,11,-92)
 	lens.look_at(Vector3(0,9,-115))
 	w.cycle(240,lens.global_position)
@@ -276,6 +277,50 @@ func run():
 	game.queue_free()
 	await process_frame
 	quit()
+
+# Drive the actual rig on a clear branch. These images check silhouettes,
+# hand contacts and folded gear without having to pause a live match by hand.
+func action_views(r,lens):
+	var set_piece=Node3D.new()
+	r.add_child(set_piece)
+	set_piece.position=Vector3(0,4,69)
+	var log_mesh=Carve.new()
+	log_mesh.beam(Vector3(-5,-.78,0),Vector3(5,-.78,0),.79,.79,"78452b",16)
+	log_mesh.beam(Vector3(-5,-.56,.42),Vector3(5,-.56,.42),.21,.21,"95643b")
+	log_mesh.beam(Vector3(-3.12,-1,0),Vector3(-3.12,4,0),.49,.49,"8c5c33",12)
+	log_mesh.attach(set_piece)
+	var rigs=[]
+	for i in 3:
+		var actor=load("res://scenes/squirrel.tscn").instantiate()
+		set_piece.add_child(actor)
+		actor.build(["Grey","Red","Fox"][i],["Rifle","Scatter","Blaster"][i])
+		actor.position.x=2.34*(i-1)
+		actor.rotation.y=2.03 if i==0 else 2.32
+		rigs.append(actor)
+	lens.fov=36
+	lens.position=set_piece.position+Vector3(0,1.97,6.35)
+	lens.look_at(set_piece.position+Vector3(0,1.32,0))
+	for i in 42:
+		rigs[0].travel=Vector3.UP*3.5
+		rigs[0].pose(1./60.,3.5,"climb")
+		rigs[1].travel=Vector3.FORWARD*8.5
+		rigs[1].pose(1./60.,8.5,"sprint")
+		rigs[2].progress=i/84.
+		rigs[2].pose(1./60.,0.,"reload")
+	rigs[0].position.y=.48
+	await capture("stride")
+	rigs[0].position.y=0.
+	for i in 12:
+		rigs[0].travel=Vector3(0,2,-4)
+		rigs[0].pose(1./60.,4.,"air")
+		rigs[1].phase=i/23.
+		rigs[1].pose(1./60.,6.,"roll")
+		rigs[2].phase=i/18.
+		rigs[2].pose(1./60.,0.,"land")
+	rigs[0].position.y=.83
+	await capture("tuck")
+	lens.fov=58
+	set_piece.queue_free()
 
 func capture(id):
 	for i in 4: await process_frame
