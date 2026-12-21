@@ -407,7 +407,7 @@ el("launch").onclick=()=>{
   if(el("launch").disabled)return;
   if(s.duration)s.state=Field.create([0,...s.links.keys()],s.duration,s.bots?(s.public?"versus":"duo"):s.rivals?"raid":"coop",s.roster,s.bots?Number(el("wood").value):0);
   else s.state=(s.junior?Adventures:H).create([0,...s.links.keys()],s.duration);
-  
+
   if(s.public)s.peer.disconnect();
   panel.close();document.getElementById("canvas")?.focus();
 };

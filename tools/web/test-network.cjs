@@ -135,7 +135,7 @@ async function run(){
         const id=OakSquad.seat();
         OakSquad.command("drop");let z=69;
         window.bot=setInterval(()=>OakSquad.scout(id?-2:1,.25,z=Math.max(63,z-.4),.57,true,0,false),50);
-        
+
       });
       await p.waitForFunction(()=>{
         const s=JSON.parse(OakSquad.read());
