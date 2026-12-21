@@ -12,11 +12,16 @@ static func combat(hud,raid,mid):
 			var trail=raid.chip/unit.max_hp if unit==raid.last_victim and raid.health_time>0 else current
 			if point.y>106 and point.y<hud.size.y-100:
 				var title=unit.kind.to_upper() if unit.keeper<0 else "GUARDIAN"
+				if unit.cargo: title="CARRIER"
 				var tint=hud.GOLD if unit.keeper>=0 else hud.RED
 				hud.text_at(point-Vector2(0,7),title+"   "+str(ceili(unit.hp)),hud.CREAM,16,true)
 				hud.plate(point-Vector2(57,2),Vector2(114,12))
 				hud.draw_rect(Rect2(point-Vector2(55,0),Vector2(110*clampf(trail,0,1),8)),hud.CREAM)
 				hud.draw_rect(Rect2(point-Vector2(55,0),Vector2(110*current,8)),tint)
+				if unit.armour.hp>0:
+					hud.draw_rect(Rect2(point+Vector2(-55,10),Vector2(110*unit.armour.hp/unit.armour.max_hp,5)),hud.MINT)
+	if raid.armour_time>0:
+		hud.text_at(mid+Vector2(0,63),"SHELL BROKEN" if raid.cracked else "SHELL HIT",hud.MINT,17,true)
 	if raid.kill_time>0:
 		var point=mid+Vector2(0,-91-9*smoothstep(.0,.24,raid.kill_time))
 		var line=raid.elimination

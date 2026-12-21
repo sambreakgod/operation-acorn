@@ -46,6 +46,11 @@ func build(species,weapon,style=Wardrobe.DEFAULT):
 	m.block(Vector3(0,.57,-.339),Vector3(.15,.1,.035),GOLD)
 	m.block(Vector3(0,.82,.32),Vector3(.59,.64,.32),canvas)
 	m.block(Vector3(0,.76,.48),Vector3(.46,.34,.14),"4ebc88")
+	# Stitch the backpack flap in the selected uniform trim.
+	for s in [-1,1]:
+		for j in 5:
+			m.block(Vector3(s*.204,.641+j*.057,.559),Vector3(.013,.034,.014),colors[1])
+		m.beam(Vector3(s*.27,1.07,.29),Vector3(s*.44,.94,.19),.077,.01,colors[2],6)
 	m.block(Vector3(0,.85,.55),Vector3(.5,.105,.055),BELT)
 	m.beam(Vector3(-.37,1.11,.37),Vector3(.37,1.11,.37),.12,.12,"86d74c",12)
 	for i in [-1,1]:
@@ -79,6 +84,9 @@ func build(species,weapon,style=Wardrobe.DEFAULT):
 	m.oval(Vector3.ZERO,Vector3(.44,.403,.392),fur,16,10)
 	for i in [-1,1]:
 		m.oval(Vector3(i*.23,-.108,-.13),Vector3(.235,.176,.234),fur.lightened(.13),12)
+		for j in 3:
+			var cheek=Vector3(.329*i,-.032-.065*j,-.185)
+			m.beam(cheek,cheek+Vector3((.16-.015*j)*i,.054-j*.041,.048),.075,.002,fur.lightened(.21-.05*j),5)
 		m.oval(Vector3(i*.105,-.11,-.317),Vector3(.18,.132,.16),CREAM,12)
 		m.oval(Vector3(i*.213,.012,-.315),Vector3(.119,.152,.082),INK,12,8,.17*i)
 		m.oval(Vector3(i*.226,-.007,-.354),Vector3(.075,.096,.05),"8e4a22")
@@ -172,9 +180,14 @@ func brush(m):
 				if pattern=="Blaze" and j%10<3: tone=Color(CREAM).darkened(.13-streak)
 				if pattern=="Freckles" and (i*3+j)%7==0: tone=Color("ffcb60")
 				m.quad(last[j],last[k],ring[k],ring[j],tone)
-				if i<3 or i>9 or j%2!=i%2: continue
+				if i<3 or i>9: continue
+				if j%2!=i%2:
+					var strand=ring[j]+(ring[j]-spine[i])*.18+tangent*widths[i]*.62
+					m.tri(last[j],strand,ring[k],tone.lightened(.14))
+					m.tri(last[j],ring[j],strand,tone.darkened(.1))
+					continue
 				var ridge=(ring[j]+ring[k])*.5-spine[i]
-				var point=spine[i]+ridge*1.25+tangent*widths[i]*(.42+.26*cos(j*9+i))
+				var point=spine[i]+ridge*1.34+tangent*widths[i]*(.42+.26*cos(j*9+i))
 				m.tri(last[j],last[k],point,tone.lightened(.08))
 				m.tri(last[j],point,ring[j],tone)
 				m.tri(last[k],ring[k],point,tone.darkened(.14))
@@ -242,7 +255,7 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	if mode=="slide": body.rotation.x=lerpf(body.rotation.x,.45,minf(dt*19,1))
 	if mode=="kick": body.rotation.x=lerp(body.rotation.x,.6,min(1,dt*20))
 	tail.rotation.y=lerp(tail.rotation.y,wave*.092+sin(stride-.7)*run*.16+lean*.7,min(1,dt*11))
-	tail.rotation.z=.044*sin(clock*2.3)+step*.065
+	tail.rotation.z=.058*sin(clock*2.3)+step*.084+lean*.18
 	body.rotation.z=lerp(body.rotation.z,step*.053+lean*.14,min(1,dt*12))
 	tail.rotation.x=lerp(tail.rotation.x,.07*wave+run*.42+bound*(.19+.1*cos(stride*2))+(.47 if mode=="air" else 0.0),min(1,dt*9))
 	for i in 2:

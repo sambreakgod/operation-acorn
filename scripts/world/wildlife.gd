@@ -1,10 +1,12 @@
 extends RefCounted
 const Art=preload("res://scripts/art/neighbours.gd")
+var meadow=preload("res://scripts/art/meadow.gd").new()
 var residents=[]
 var meshes={}
 var tick_time=0.0
 
 func populate(world):
+	meadow.build(world)
 	for kind in ["Rabbit","Hedgehog","Frog","Robin"]: meshes[kind]=Art.build(kind)
 	for row in [
 		["Rabbit",-2.1,64],["Robin",2.4,62],["Hedgehog",3,66],["Robin",-9,53],
@@ -43,6 +45,7 @@ func scatter(source,radius):
 		a.pause=0
 
 func tick(raid,dt):
+	meadow.tick(raid,dt)
 	tick_time+=dt
 	if tick_time<.033: return
 	dt=tick_time

@@ -27,6 +27,7 @@ void vertex() {
 	world = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
 	if (foliage) {
 		VERTEX.x += sin(2.1*TIME + world.z + world.x*.61)*(.11+.25*gust)*clamp(VERTEX.y,0.0,1.0);
+		VERTEX.z += cos(1.7*TIME + world.x*.56 + world.z*.44)*(.09+.19*gust)*clamp(VERTEX.y,0.0,1.0);
 	}
 }
 

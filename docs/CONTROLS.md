@@ -123,3 +123,7 @@ Run along a treetop bridge under a golden loop and press Jump once. On touch the
 Tap Crouch while sprinting to slide. Simple touch shows **Slide** during a grounded sprint with enough stamina. Steer to bank or jump to exit if the ceiling is clear. When airborne beside a climbable wall, tap Jump to kick sideways without turning the camera.
 
 Approach a red X and use the hatchet, shoot the boards or throw an acorn grenade. Only the smaller marked crates drop loot.
+
+## Take cover
+
+In Simple touch mode, face a low barrier and tap **Cover** when it appears. Aim to rise over the edge and release aim to duck again. Tap **Stand** to leave cover. On desktop hold Ctrl by the barrier and use right click to peek. Stay still while aiming for roughly 0.37 seconds to steady your weapon. Getting hit interrupts the bonus.

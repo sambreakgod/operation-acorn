@@ -6,6 +6,7 @@ From the repository root with the standard Godot 4.7.2 executable on PATH, run t
 
 ```sh
 godot --headless --import
+godot --headless --fixed-fps 60 -s tests/living.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/wild.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/deep.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/wardrobe.gd -- --test-profile
@@ -182,3 +183,9 @@ On a phone, try walking into a low crate with open ground beyond it, then approa
 The wild suite uses an isolated profile. It tests a swing on the actual Sky Landing bridge, then moves the player to an isolated platform for repeatable combat. It checks 31 conditions including the automatic launch and landing, axe and sling damage, single crate rewards, grenade destruction, flanking, retreat, telegraphs, cover blocking all three miniboss specials, exclusive loot and the Thorncaster's snare.
 
 For a manual pass, approach the treetop loop from both directions and turn the camera mid-swing. Test an early release and a hands-off launch. Try the contextual Slide button while sprinting on a phone. Head to the floor for the hunt, move out of the warning ring, then extract with the weapon and pack it again.
+
+## Living Woodland
+
+The living suite checks 29 conditions with a dedicated profile. Tests cover save migration, invalid locker contents, coin limits, persistence, write failure, gear loss, extra delivery scheduling, convoy movement, armour, windfall warning and damage, the underground wave, extraction defence and mobile cover recovery. The woodland alarm test counts new responders individually because the time jump can also start a convoy.
+
+For manual verification, open the lockers at phone width, swap kits and change trim. Visit the deck and inspect the rack. Run both a floor raid and a tunnel raid. Check the gold flag, shell break, dodge countdown, event sounds and the eagle pickup on a physical phone.

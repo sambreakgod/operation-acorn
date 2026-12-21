@@ -34,10 +34,10 @@ func enter():
 	if not visiting:
 		feet=Vector2(0,2.6)
 		visiting=true
-	if not is_instance_valid(deck) or deck.get_parent()!=main.home:
-		deck=Deck.new()
-		main.home.add_child(deck)
-		deck.build(main.profile.data.rooms)
+	if is_instance_valid(deck): deck.queue_free()
+	deck=Deck.new()
+	main.home.add_child(deck)
+	deck.build(main.profile.data.rooms,main.profile.data)
 	for node in main.scenery:
 		if node is Node3D and node!=main.home.light: node.hide()
 	main.home.env.fog_enabled=false

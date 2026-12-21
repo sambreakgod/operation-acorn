@@ -78,8 +78,9 @@ static func cluster(kind,caps=null):
 				m.oval(tip+Vector3(.29,.292,0).rotated(Vector3.UP,j*1.047)*h,Vector3.ONE*h*.062,"ffe8cb",5,3)
 		elif kind==1:
 			m.beam(p,tip,.013,.009,"56bd43",4)
+			m.oval(tip+Vector3.UP*.033,Vector3(.052,.041,.052),"ffb722",5,3)
 			for j in 5:
-				m.tri(tip,tip+Vector3(.123,.054,0).rotated(Vector3.UP,j*1.256),tip+Vector3(.113,.026,0).rotated(Vector3.UP,j*1.256+.87),"fff4d4" if i%2 else "ff73a6")
+				m.tri(tip,tip+Vector3(.174,.054,0).rotated(Vector3.UP,j*1.256),tip+Vector3(.159,.043,0).rotated(Vector3.UP,j*1.256+.87),["fff4d4","ff6196","ac77ff"][i%3])
 		elif kind==2:
 			var d=Vector3.RIGHT.rotated(Vector3.UP,i*1.65)
 			var elbow=p+(d+Vector3.UP)*h*.45
