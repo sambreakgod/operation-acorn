@@ -139,10 +139,13 @@ func construct(id):
 	if id not in Facilities.PLANS or id in data.rooms or active: return false
 	var plan=Facilities.PLANS[id]
 	if data.coins<plan[0] or data.stash.get(plan[1],0)<plan[2]: return false
+	var prior=data.duplicate(true)
 	data.coins-=plan[0]
 	Catalog.add(data.stash,plan[1],-plan[2])
 	data.rooms.append(id)
-	return save()
+	if save(): return true
+	data=prior
+	return false
 
 func buy(id):
 	if id=="Pouch upgrade":
@@ -201,7 +204,7 @@ func deploy():
 	bag.merge({"Sling":1,"Pebbles":30,"Dressing":2 if "Medical room" in data.rooms else 1})
 	secure={}
 	active=true
-	report={"treasures":[],"kills":0,"xp":0,"found":{},"reason":"","time":0}
+	report={"vaults":0,"treasures":[],"kills":0,"xp":0,"found":{},"reason":"","time":0}
 	return true
 
 func update_jobs():

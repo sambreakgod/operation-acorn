@@ -147,3 +147,39 @@ func build(id):
 			for x in [-.26,.26]: m.beam(Vector3.RIGHT*x,Vector3.RIGHT*x*1.13,.16,.16,"57ffe2")
 			m.block(Vector3.DOWN*.16,Vector3(.34,.12,.19),gold)
 	return m.bake()
+
+# Preserve the chest's collision and all loot state while replacing the closed lid.
+func open_chest(entry):
+	if entry.drop or entry.has("lid"): return
+	var chest=Carve.new()
+	chest.block(Vector3.UP*.32,Vector3(1.15,.64,.83),"167877")
+	chest.block(Vector3.UP*.644,Vector3(.98,.022,.7),"352336")
+	for side in [-1,1]:
+		chest.block(Vector3(side*.39,.34,0),Vector3(.11,.68,.91),"ff9126")
+		chest.oval(Vector3(side*.21,.65,.06),Vector3(.19,.12,.17),"ffcf46")
+	entry.object.mesh=chest.bake()
+	var lid=Carve.new()
+	lid.block(Vector3.BACK*.44,Vector3(1.19,.117,.872),"19bea7")
+	lid.block(Vector3(0,.07,.44),Vector3(.26,.024,.26),"ffbe39",Vector3(0,.785,0))
+	entry.lid=lid.attach(entry.object,Vector3(0,.71,-.436))
+	entry.lid.create_tween().tween_property(entry.lid,"rotation:x",-1.84,.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func inspect_mesh(id):
+	if id in PRIZES or id in Catalog.GUNS or id in ["Helmet","Pack","Vest","Sight","Medkit","Acorn grenade","Bark plate"]: return build(id)
+	var m=Carve.new()
+	if id=="Acorns":
+		preload("res://scripts/art/forest_gear.gd").nut(m,Vector3.ZERO,.4)
+	elif id in ["Amber","Royal resin","Royal jelly","Battery","Antidote"]:
+		var col={"Amber":"ff9623","Battery":"29aeef","Antidote":"60e599"}.get(id,"ce76ff")
+		m.beam(Vector3.DOWN*.38,Vector3.UP*.32,.27,.27,col,10)
+		for s in [-1,1]:
+			m.beam(Vector3.UP*.32*s,Vector3.UP*.41*s,.29,.29,"65302a",10)
+		m.beam(Vector3.UP*.41,Vector3.UP*.52,.14,.11,"eeb54e")
+		m.block(Vector3(.08,0,.27),Vector3(.055,.49,.025),"fff9ca")
+	else:
+		var col=Catalog.color(id)
+		m.block(Vector3.ZERO,Vector3(.72,.43,.44),"9a4c2b")
+		for s in [-1,1]:
+			m.block(Vector3(.23*s,0,0),Vector3(.07,.46,.48),col)
+			m.oval(Vector3(0,0,s*.24),Vector3(.108,.11,.03),"ffc929")
+	return m.bake()

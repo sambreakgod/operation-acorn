@@ -186,7 +186,9 @@ func shoot(p):
 
 func tick(dt):
 	arrange()
+	deck.deliver(dt,main.time)
 	deck.vendor.pose(dt)
+	deck.vendor.gun.hide()
 	deck.owl.flap(dt*.42)
 	var friend=main.companion
 	friend.visible=mode=="walk"

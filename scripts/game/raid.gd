@@ -6,6 +6,7 @@ var profile
 var sound
 var clock=RaidClock.new()
 var gear=preload("res://scripts/game/field_gear.gd").new()
+var vaults=preload("res://scripts/world/strongrooms.gd").new()
 var events=preload("res://scripts/game/field_events.gd").new()
 var course=preload("res://scripts/world/canopy_run.gd").new()
 var wildlife=preload("res://scripts/world/wildlife.gd").new()
@@ -75,6 +76,8 @@ func start(save_data,audio,entry_level=0):
 	treasures.build(forest,levels)
 	barricades.build(forest)
 	vines.build(forest)
+	vaults.build(forest)
+	if "Courier loft" in profile.data.rooms: vaults.deadline+=90
 	stealth.build(forest)
 	hook.build(self)
 	forest.prepare_camera_cover()
@@ -371,10 +374,16 @@ func take_all(entry,dst,only=""):
 	if entry.items.is_empty():
 		entry.object.queue_free()
 		forest.caches.erase(entry)
-	elif moved: forest.displays.refresh(entry)
+	elif moved:
+		forest.displays.open_chest(entry)
+		forest.displays.refresh(entry)
 	return moved
 
 func interact():
+	if vaults.focus:
+		vaults.interact(self)
+		prompt=""
+		return
 	if gate and player.position.distance_to(gate.p)<2.6:
 		levels.ride(self,gate)
 		gate=null
@@ -411,8 +420,9 @@ func interact():
 		prompt=""
 	elif exit_index!=-1 and clock.call_bird(exit_index):
 		var p=forest.beacons[exit_index].position
+		vaults.defend_village(self,p)
 		noise(p,18 if easy else 38)
-		if not easy and enemies.size()<ambient_limit() and not enemies.any(func(unit): return not unit.dead and unit.position.distance_to(p)<18):
+		if not easy and exit_index<Oakwood.EXITS.size() and enemies.size()<ambient_limit() and not enemies.any(func(unit): return not unit.dead and unit.position.distance_to(p)<18):
 			var flank=Oakwood.flat(p)+Vector2(8,-12)
 			spawn("Ant",Oakwood.at(flank)+Vector3.UP*.46).investigate(p)
 		bird=preload("res://scenes/bird.tscn").instantiate()
@@ -424,7 +434,7 @@ func interact():
 
 func auto_pickup():
 	if not easy or not near or near.get("manual",false) or not loot_fits: return false
-	if near.place in ["Alarm lockbox","Dropped kit"]: return false
+	if near.get("vault",false) or near.place in ["Alarm lockbox","Dropped kit"]: return false
 	# Let a scout stop at the edge and inspect a fallen enemy before collecting.
 	return near.place!="Field salvage" or near.get("collecting",false) or near.items.has("Pack") or player.position.distance_to(near.object.position)<=1.6
 
@@ -434,6 +444,9 @@ func contextual():
 	prompt=""
 	var p=player.position
 	loot_fits=false
+	gate=null
+	prompt=vaults.prompt(p)
+	if prompt!="": return
 	gate=levels.nearest(p)
 	if gate and p.distance_to(gate.p)<2.6:
 		prompt="Lift to "+levels.LABEL[gate.target]
@@ -459,9 +472,10 @@ func contextual():
 			best=rank
 			loot_fits=fits
 	if near and loot_fits and near.place!="Dropped kit":
+		if near.get("vault",false): forest.displays.open_chest(near)
 		var item=treasures.NAMES[near.treasure] if near.has("treasure") else near.get("featured","")
 		var title=Catalog.title(item) if item!="" else Catalog.title(near.items.keys()[0])
-		if near.place=="Alarm lockbox": title=near.place
+		if near.place=="Alarm lockbox" or near.get("vault",false): title=near.place
 		elif near.items.size()>1: title+="  +%d"%(near.items.size()-1)
 		prompt="Loot  /  "+title
 		return
@@ -469,7 +483,7 @@ func contextual():
 		if p.distance_to(forest.beacons[i].position)<=3.96 and clock.can_call():
 			near=null
 			exit_index=i
-			prompt="Call "+Oakwood.CALLSIGNS[i]+"   /   30 s"
+			prompt="Call "+vaults.calls[i]+("   /   Predator risk" if i>=Oakwood.EXITS.size() else "   /   30 s")
 			return
 	if near: prompt="Recover dropped kit" if loot_fits else "Bag full  /  Free space"
 
@@ -568,6 +582,7 @@ func tick(dt,c):
 		message("Missed pickup   /   Call again")
 	milestones(before)
 	events.tick(self,dt)
+	vaults.tick(self)
 	course.tick(self,dt)
 	forest.cycle(clock.sky_time(),player.position)
 	sky.tick(self)

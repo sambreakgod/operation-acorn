@@ -24,6 +24,8 @@ var feedback=""
 var help
 var title_font=FontVariation.new()
 var heavy=FontVariation.new()
+var inspecting=false
+var inspected=""
 var rotating=false
 var scrolls={}
 var swipe=preload("res://scripts/ui/list_swipe.gd").new()
@@ -271,7 +273,7 @@ func field_tips():
 		["Goldleaf leap","Climb the tree to the right of spawn. Jump from the gold arrows."],
 		["Cross a wall","Sprint and jump alongside a wall. Jump again to kick away."],
 		["Move & fight","Sprint and crouch to slide. Aim from a crouch behind low cover to peek."],
-		["Break into a cellar","Find a red ! on the map. Enter from the south and expect an alarm."],
+		["Village vault","Get a market key (K). Follow V down the ramp, past the alarm chest."],
 		["Build a weapon","Extract a plan in your pack. Open Workshop → Weapon blueprints."]]
 	for i in rows.size():
 		var y=144+i*63
@@ -605,7 +607,7 @@ func construction():
 	for i in Facilities.PLANS.size():
 		var id=Facilities.PLANS.keys()[i]
 		var plan=Facilities.PLANS[id]
-		var y=154+i*106
+		var y=144+i*89
 		label(id.to_upper(),84,y,720,21,GOLD,heavy)
 		label(plan[3],84,y+37,740,17)
 		if id in profile.data.rooms: label("Built",983,y+15,190,19,FAINT,heavy)
@@ -696,9 +698,15 @@ func results():
 	label("RETURNED TO STORAGE" if report.reason=="Extracted" else "POUCH RECOVERED   /   UNSECURED GEAR LOST",86,318,1000,18,FAINT,heavy)
 	if report.has("bonus"): label("All three treasures   +%d acorns"%report.bonus,86,288,925,18,GOLD,heavy)
 	var stacks=[]
-	for id in report.found: stacks.append(Catalog.title(id)+" ×"+str(report.found[id]))
-	var l=label("     •     ".join(stacks) if stacks else "No items recovered",86,366,1070,20,PAPER)
-	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	for id in Salvage.ordered(report.found): stacks.append(Catalog.title(id)+" ×"+str(report.found[id]))
+	label("Acorns returned   %d       /       Gear resale   %d       /       Vaults opened   %d"%[report.found.get("Acorns",0)+report.get("bonus",0),Salvage.value(report.found)-report.found.get("Acorns",0),report.get("vaults",0)],86,357,1060,20,GOLD,heavy)
+	var list=list_box("haul",86,405,1094,169)
+	if not stacks: stacks.append("No items recovered")
+	for line in stacks:
+		var item=Label.new()
+		item.text=line
+		item.add_theme_font_size_override("font_size",19)
+		list.add_child(item)
 	if not profile.save_error: button("Play again   •   Free kit",87,602,340,replay)
 	button("Gear room",482,602,316,open_room)
 	button("Return to treehouse    ›",838,602,354,main.return_home,true)

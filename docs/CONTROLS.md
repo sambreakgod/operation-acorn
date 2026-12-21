@@ -144,3 +144,9 @@ Select **Bag → Search nearby** within 3.2 metres of accessible loot. Tap a row
 | Silent strike | F from behind | Tap Silent | Left shoulder |
 
 Aim with a ranged weapon at a clear climbable surface within 24 metres. A gold ring means the hook is ready. Normal jumping still works without the ring. Grappling costs 18 stamina and is disabled during the timed Canopy Run. The seven fixed swing loops still work with Jump alone.
+
+## Village raids
+
+Open the forest floor map with M or tap the minimap. **K** marks a raid-only key. **V** marks the matching door once you hold that key. Use E, the controller's X button or the touch Use button at both. A gold ring highlights the village with bonus loot. Even after the countdown you can still unlock the room.
+
+In **Bag → Search nearby**, quick pickup takes a stack on tap. Choose **Inspect items** to browse without picking anything up. The yellow Take button collects the displayed quantity. Close the bag to leave the rest where it is.

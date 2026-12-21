@@ -22,6 +22,7 @@ func populate(world):
 		animal.rotation.y=2.93
 		animal.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		animal.visibility_range_end=32
+		animal.visibility_range_begin=1.56
 		var size_={"Rabbit":.74,"Hedgehog":.7,"Robin":.52,"Frog":.56}[kind]
 		animal.scale=Vector3.ONE*size_
 		var row_={"kind":kind,"node":animal,"home":pos,"dir":Vector3.ZERO,"fear":0.0,"phase":randf()*5,"pause":randf_range(1,4),"size":size_}
@@ -31,6 +32,7 @@ func populate(world):
 				var m=Carve.new()
 				m.oval(Vector3(.34*s,0,0),Vector3(.52,.07,.27),"593b51")
 				wings.append(m.attach(animal,Vector3(.28*s,.57,.14)))
+				wings.back().visibility_range_begin=1.56
 				wings.back().hide()
 			row_.wings=wings
 		residents.append(row_)

@@ -37,3 +37,5 @@ Replace synthesised pulses in `scripts/game/sound.gd` with original or licensed 
 ## Woodland Survival
 
 Replace the procedural fox, viper and owl with rigged models including windup, attack, recovery and hit reactions. Keep their warning timing and scale. Replace synthesised growls, hisses, hoots, wing beats and movement with original field recordings or licensed samples. Regenerate the current compressed sound bank with `godot --headless -s tools/bake_audio.gd` when changing the synthesiser.
+
+Replace the shared parcel previews with distinct ammunition, medical and crafting models. Produce rigged delivery animations for deck couriers and a detailed lock and key sequence for village doors.

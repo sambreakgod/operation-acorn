@@ -207,3 +207,7 @@ One Mesa llvmpipe virtual-display comparison before and after the audio and envi
 ## Wild Frontier
 
 Run `godot --headless --fixed-fps 60 -s tests/frontier.gd -- --test-profile` after import. The fixture uses a raised platform for deterministic hook, sight, awareness and weather checks. It also covers automatic burst reset and reload animation timing. For a manual check, aim up the Great Oak from its south side and steer sideways during the pull. Check that the rope stays visible and Jump becomes Let go. Test hiding near the south entrance with a red-berry bush. Physical phone touch ergonomics and sustained performance still need device testing.
+
+## Into the Wild
+
+After import, run `godot --headless --fixed-fps 60 -s tests/into.gd -- --test-profile`. The 33 checks cover fox patrol, both key and door pairs, movement through doors, inspection and single transfers, village calls, a missed pickup, saved loot, construction, a second deployment, dusk rewards and a failed raid. The fixture moves to each interaction point and advances the bird clock directly. Verify continuous routes and physical device controls separately.

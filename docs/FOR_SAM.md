@@ -214,3 +214,11 @@ Bring your gear back to a bird beacon. Keep moving during the countdown and retu
 2. With a ranged weapon selected, look up at the side of a big trunk from a few squirrel lengths away. Aim until you see a gold circle and **Hook**. Tap **Hook** or press Space. Steer sideways while the rope pulls you, then tap **Let go** or press Space again. The hook comes free with every raid.
 3. Try crouching behind an unaware ant. When you see **Silent**, tap the axe or press F. If the ant turns around first, expect a normal fight.
 4. For a closer view, take a Sight from Rusty Red or the Workshop into a raid. Aim at a target to see the distance in metres.
+
+## Try Into the Wild
+
+1. Start a forest floor raid. Tap the minimap or press M. Head towards the **K** with a gold ring, in either Honeybell or Clover End. The first bonus lasts three minutes.
+2. Walk up to the spinning key and tap **Use** or press E. The **K** changes to **V**. Walk north down the ramp. Go around the alarm chest if you want to avoid calling its guards.
+3. Use the teal door with the gold keyhole. Walk through and open **Bag → Search nearby → Inspect items**. Tap rows to preview the goods, then take what you want. The displayed value estimates what traders will pay. You keep the items until you sell them.
+4. Head back up the ramp. A new green diamond appears south of the market. Calling there can attract a predator. Stay inside the ring for pickup after 30 seconds, or travel to another beacon before calling.
+5. Back home, open **Upgrades** and spend one stored amber and 90 acorns on the **Courier loft**. Walk the deck to see the new loft and second courier. Future raids give you an extra 90 seconds for the opening rush.

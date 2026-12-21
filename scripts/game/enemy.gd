@@ -19,6 +19,7 @@ var distant
 var cooldown=0.0
 var charge=0.0
 var windup=0.0
+var route_index=0
 var heading=Vector3.ZERO
 var summon=5.0
 var gear={}
@@ -180,6 +181,8 @@ func choose_target():
 	if cargo: return
 	var closest=cfg[3]*aggression*(1.52 if raid.clock.elapsed>=raid.clock.night and not rival else 1.0)
 	if memory>0: closest*=1.31
+	if kind in ["Fox","Owl"] and not seen and raid.player.sprinting and position.distance_to(raid.player.position)<21*raid.sky.hearing():
+		investigate(raid.player.position)
 	target=null
 	var options=[raid.player]
 	if rival: options.append_array(raid.enemies)
@@ -213,11 +216,16 @@ func choose_target():
 			# Keep the vault warden on the tunnel floor and reverse at each portal.
 			goal=Vector3(82,-5,patrol_end*11)
 			if position.distance_to(goal)<1: patrol_end*=-1
+		elif kind in ["Fox","Owl"] and (patrol<=0 or position.distance_to(goal)<2):
+			var trail=[Vector2(31,26),Vector2(18,35),Vector2(28,49),Vector2(41,62),Vector2(53,54),Vector2(57,36)]
+			if kind=="Owl": trail=[Vector2(-43,53),Vector2(-8,42),Vector2(45,53),Vector2(23,-11),Vector2(-32,-31)]
+			goal=Oakwood.at(trail[route_index%trail.size()])
+			route_index+=1
+			patrol=15
 		elif patrol<=0:
 			patrol=randf_range(2,6)
 			goal=home+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*(randf_range(8,14) if elite else randf_range(.6,6.8))
 			if kind=="Spider": goal=home
-			if kind=="Fox": goal=home+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*12
 	pack.plan(self)
 
 func shockwave():
@@ -278,7 +286,7 @@ func tick(dt):
 	var distance=dir.length()
 	dir=dir.normalized()
 	var speed=cfg[1]*(1.43 if boss and hp<570 else 1.0)
-	if not seen and memory<=0 and not rival: speed*=.68 if elite else .38
+	if not seen and memory<=0 and not rival: speed*=.68 if elite or kind in ["Fox","Owl"] else .38
 	if kind=="Centipede":
 		speed*=1.48 if hp<cfg[0]*.45 else 1.0
 		if distance>2.5: dir=dir.rotated(Vector3.UP,sin(raid.clock.elapsed*4)*.24)

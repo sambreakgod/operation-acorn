@@ -72,10 +72,10 @@ static func height(x,z):
 	for center in DENS.values():
 		var dx=abs(x-center.x)
 		var dz=z-center.y
-		if dx<7 and dz> -7 and dz<17:
+		if dx<7 and dz> -13 and dz<17:
 			var ramp=smoothstep(6,17,dz)
 			var floor_y=lerpf(-5.0,base,ramp)
-			return lerpf(floor_y,base,smoothstep(3,7,maxf(dx,-dz)))
+			return lerpf(floor_y,base,smoothstep(3,7,maxf(dx,-dz-6)))
 	var a=abs(x+38)
 	var b=abs(z+30)
 	var tunnels=max(min(5-a,20-b),min(5-b,20-a))
@@ -290,7 +290,7 @@ func field_sites():
 func clear(p,r):
 	if p.x>63-r and p.x<95+r and absf(p.y)<32+r: return false
 	for den in DENS.values():
-		if abs(p.x-den.x)<9+r and p.y>den.y-7-r and p.y<den.y+28+r: return false
+		if abs(p.x-den.x)<9+r and p.y>den.y-13-r and p.y<den.y+28+r: return false
 	if abs(p.x-10)<r+2.45 and p.y>37 and p.y<74: return false
 	if p.distance_to(PLACES["Ant Colony"])<23 or p.distance_to(PLACES["The Pond"])<15: return false
 	for q in PLACES.values()+EXITS+SPAWNS:
