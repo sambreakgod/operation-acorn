@@ -157,3 +157,14 @@ All 102 checks passed on Godot 4.7.2 for Linux. Tests include choosing the treet
 The existing suite, alive, quick, flow, parkour, woodland, arsenal, simple_touch and routes runs passed. All three web touch replays passed. Inspected 900 × 410 renders of deployment and all three play areas and maps. Physical phone performance, extended combat balance and travel along every bridge edge are unverified.
 
 Run `godot --headless --fixed-fps 60 -s tests/swipe.gd -- --test-profile` to check menu scrolling. The 11 checks pass synthetic pointer events through the viewport and cover vertical movement, direction lock, momentum, braking, competing touches, cancellation, taps, offset restoration, horizontal transfers, mouse dragging and safe scrolling over trade and drop controls. Physical touch feel remains unverified.
+
+## Camera clearance
+
+Run `godot --headless --fixed-fps 60 -s tests/clear_view.gd -- --test-profile`. The 114 checks cover orbit clearance at the Great Oak, underground rails and Sky Landing, both shoulders, all camera distances, initial overlaps, return from cover, aiming and shot obstruction. The test checks collision and material settings. The paired images below are separate 900 × 410 Godot renders on Linux.
+
+| Position | Before | After |
+|---|---|---|
+| Great Oak, facing away from the trunk | ![Bark occlusion](images/root-before.png) | ![Cleared forest view](images/root-after.png) |
+| Underground, back against the stone | ![Wall occlusion](images/wall-before.png) | ![View across the rails](images/wall-after.png) |
+
+For a phone check, back up against a trunk and rotate through both shoulders. The view should move in and return smoothly as you turn. At very close range the character hides to keep the crosshair clear. Check the ground beneath your feet and aim directly into the trunk to confirm that solid cover remains visible. Repeat beside a tunnel pillar and under a bridge. Device-specific rendering and performance still need verification.

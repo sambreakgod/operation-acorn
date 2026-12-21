@@ -121,7 +121,7 @@ func init(owner_raid,save_data):
 	add_child(camera)
 	camera.add_child(sights)
 	var ball=SphereShape3D.new()
-	ball.radius=.21
+	ball.radius=.29
 	camera_probe.shape=ball
 	camera_probe.collision_mask=1
 	view(0.0)
@@ -593,14 +593,33 @@ func view(dt):
 	var arm=camera.basis*Vector3(offset*shoulder_room,.68-.62*grip_view,length)*(1-ads)
 	camera_probe.transform=Transform3D(Basis.IDENTITY,to_global(pivot))
 	camera_probe.motion=global_basis*arm
-	var safe=get_world_3d().direct_space_state.cast_motion(camera_probe)
+	var space=get_world_3d().direct_space_state
+	var safe=space.cast_motion(camera_probe)
 	var limit=safe[0] if safe.size() else 1.0
+	# Shape casts ignore initial overlaps, for example under a low beam.
+	# Keep the lens on the player's side even in that case.
+	var origin=camera_probe.transform.origin
+	if arm.length_squared()>.001:
+		var hit=raid.ray(origin,origin+camera_probe.motion)
+		if hit: limit=minf(limit,maxf(0,origin.distance_to(hit.position)-.16)/arm.length())
 	# Retract immediately at walls, ease back out once the obstruction clears.
 	camera_arm=minf(limit,lerpf(camera_arm,1,1-exp(-9*dt)))
 	camera.position=pivot+arm*camera_arm
-	model.visible=camera.position.distance_to(pivot)>1.14 and ads<.62
+	update_clearance(pivot)
+	model.visible=camera.position.distance_to(pivot)>1.55 and ads<.62
 	camera.fov=66+5.0*pace_view*(1-zoom)*profile.data.options.Shake-(41 if weapon=="Precision" and not hatchet else 23)*ads
 	sights.present(camera,weapon,profile.bag,smoothstep(.55,1,ads),model.kick)
+
+func update_clearance(pivot):
+	# Carved bark and stone extend beyond their simplified physics shapes.
+	# Clear that excess too, unless actual cover is in front of the eyes.
+	var eye=to_global(pivot)
+	var forward=-camera.global_basis.z
+	var depth=maxf(0,(eye-camera.global_position).dot(forward))
+	var front=raid.ray(eye,eye+forward*1.45)
+	var margin=lerpf(1.18,.08,smoothstep(.3,2.1,depth))
+	if front: margin=-.12
+	raid.forest.camera_clearance(depth+margin,global_position.y)
 
 func leave_sights():
 	aiming=false

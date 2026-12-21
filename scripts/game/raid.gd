@@ -59,6 +59,7 @@ func start(save_data,audio,entry_level=0):
 	add_child(forest)
 	forest.setup(false)
 	levels.build(forest)
+	forest.prepare_camera_cover()
 	var spawn_point=Oakwood.at(Oakwood.SPAWNS[0])
 	if entry_level in [1,2]:
 		var south=levels.center(7)

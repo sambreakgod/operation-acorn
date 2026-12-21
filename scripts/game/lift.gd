@@ -78,6 +78,7 @@ func frame(raid,dt):
 	if hit: orbit=orbit.normalized()*maxf(.5,focus.distance_to(hit.position)-.32)
 	p.camera.global_position=focus+orbit
 	p.camera.look_at(focus)
+	raid.forest.camera_clearance(orbit.length()-.25,p.global_position.y)
 	p.camera.fov=lerpf(53,68,t)
 	for i in feathers.size():
 		var f=feathers[i]
