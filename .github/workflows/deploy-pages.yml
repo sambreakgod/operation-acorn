@@ -1,0 +1,65 @@
+name: Deploy Operation Acorn
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install Godot and web templates
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -eu
+          base=https://github.com/godotengine/godot/releases/download/4.7.2-stable
+          editor=Godot_v4.7.2-stable_linux.x86_64
+          templates=Godot_v4.7.2-stable_export_templates.tpz
+          for file in "$editor.zip" "$templates" SHA512-SUMS.txt; do
+            curl -fsSL --retry 3 "$base/$file" -o "$file"
+          done
+          for file in "$editor.zip" "$templates"; do
+            grep -F "$file" SHA512-SUMS.txt | sha512sum --check
+          done
+          unzip -q "$editor.zip"
+          chmod +x "$editor"
+          echo "GODOT=$PWD/$editor" >> "$GITHUB_ENV"
+          dest="$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          mkdir -p "$dest"
+          unzip -jq "$templates" 'templates/web*.zip' -d "$dest"
+      - name: Export and check Oakwood
+        run: |
+          python3 tools/web/build.py
+          cd build/web
+          for file in index.html index.js engine.bin oakwood-*.pck; do test -s "$file"; done
+          gzip -t engine.bin
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/deploy-pages@v4
+        id: publish
