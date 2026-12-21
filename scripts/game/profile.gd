@@ -18,7 +18,17 @@ var report = {}
 var save_error = false
 
 func capacity(items):
-	return Catalog.SPECIES[data.species][0]+data.skills.Scavenging+(9 if items.has("Pack") else 0)
+	return Catalog.SPECIES[data.species][0]+data.skills.Scavenging+(Catalog.PACK_BONUS if items.has("Pack") else 0)
+
+# Round only at the capacity boundary so decimal ammo stacks fit exactly.
+const WEIGHT_EPSILON=.000001
+
+func pickup_count(id,count):
+	var mass=Catalog.ITEMS[id][0]
+	if mass==0: return count
+	var room=capacity(bag)-Catalog.mass(bag)
+	if id=="Pack" and not bag.has(id): room+=Catalog.PACK_BONUS
+	return clampi(floori((room+WEIGHT_EPSILON)/mass),0,count)
 
 func move_item(src,dst,id,n=1):
 	if n<=0 or src.get(id,0)<n or is_same(src,dst):
@@ -27,10 +37,11 @@ func move_item(src,dst,id,n=1):
 	Catalog.add(trial,id,n)
 	if is_same(dst,secure) and (id in Catalog.PLANS or trial.size()>data.pouch or trial[id]>1 or Catalog.ITEMS[id][1]==0):
 		return false
-	if not is_same(dst,data.stash) and Catalog.mass(trial)>capacity(trial):
+	if not is_same(dst,data.stash) and Catalog.mass(trial)>capacity(trial)+WEIGHT_EPSILON:
 		return false
-	if id=="Pack" and src[id]==n and not is_same(src,data.stash) and Catalog.mass(src)-n>capacity({}):
-		return false
+	if id=="Pack" and src[id]==n and (is_same(src,bag) or is_same(src,data.kit)):
+		if Catalog.mass(src)-n*Catalog.ITEMS[id][0]>capacity({})+WEIGHT_EPSILON:
+			return false
 	Catalog.add(src,id,-n)
 	Catalog.add(dst,id,n)
 	return true
@@ -54,7 +65,7 @@ func workshop(id,action):
 			if kit.has(id): return "Already fitted"
 			if not stash.has(id): return "Craft or find this part first"
 			Catalog.add(kit,id)
-			if Catalog.mass(kit)>capacity(kit): return "Kit too heavy"
+			if Catalog.mass(kit)>capacity(kit)+WEIGHT_EPSILON: return "Kit too heavy"
 			Catalog.add(stash,id,-1)
 		"remove":
 			if not kit.has(id): return "No part fitted"
@@ -126,7 +137,7 @@ func claim(job):
 	return save()
 
 func deploy():
-	if active or Catalog.mass(data.kit)>capacity(data.kit): return false
+	if active or Catalog.mass(data.kit)>capacity(data.kit)+WEIGHT_EPSILON: return false
 	bag = data.kit
 	data.kit={}
 	if not save():

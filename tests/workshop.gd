@@ -37,7 +37,7 @@ func run():
 	p.move_item(p.bag,p.secure,"Sight")
 	verify(p.finish("Death",42) and p.data.stash=={"Sight":1},"pouch kept and rest lost")
 	verify(loaded.deploy() and loaded.finish("Extracted",40) and loaded.data.stash.size()==5,"extract all")
-	loaded.data.kit={"Scrap":23}
+	loaded.data.kit={"Battery":loaded.capacity({})}
 	verify(loaded.workshop("Sight","pack")!="" and loaded.data.stash.Sight==1,"respect capacity")
 	loaded.data.kit={}
 	verify(loaded.workshop("Sight","pack")=="" and loaded.workshop("Sight","remove")=="" and loaded.data.stash.Sight==1,"remove")

@@ -420,7 +420,7 @@ func inventory():
 		elif raid:
 			var group=HBoxContainer.new()
 			a.add_child(group)
-			row(group,left,id,line+("   •   Held" if id==main.raid.player.weapon else ""),transfer.bind(left,right,id,1))
+			row(group,left,id,line+("   •   Held" if id==main.raid.player.weapon else ("   •   Worn +18 kg" if id=="Pack" else "")),transfer.bind(left,right,id,1))
 			group.get_child(0).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			if id in Catalog.GUNS or id in Catalog.MEDS:
 				var act=Button.new()
