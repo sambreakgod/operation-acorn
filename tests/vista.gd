@@ -12,6 +12,20 @@ func run():
 	root.add_child(game)
 	game.menus.change("Title")
 	await capture("title")
+	var sq=game.squad
+	sq.enter(0)
+	var sample={"step":1,"phase":"recover","timer":212,"kills":4,"players":[],"bugs":[{"id":1,"x":-3,"z":-1,"yaw":0,"kind":2,"hp":120}], "boxes":[{"x":5,"z":3,"taken":false},{"x":-12,"z":5,"taken":false},{"x":0,"z":-13,"taken":false}]}
+	for i in 3:
+		sample.players.append({"id":i,"x":i*3-2,"z":8-i*2,"hp":100,"yaw":0,"run":false,"shots":0,"tx":0,"tz":0,"ammo":18,"delay":0,"reload":0,"revive":0})
+	sq.receive(sample)
+	sq.animate(.05)
+	await capture("squad")
+	sample.phase="hold"
+	sample.timer=5
+	sample.step=2
+	sq.receive(sample)
+	sq.animate(.05)
+	sq.cleanup()
 	game.menus.change("Treehouse")
 	game.menus.change("Crafting")
 	await capture("crafting")

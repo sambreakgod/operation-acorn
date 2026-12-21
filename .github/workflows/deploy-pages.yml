@@ -44,7 +44,14 @@ jobs:
           cd build/web
           for file in index.html index.js engine.bin oakwood-*.pck; do test -s "$file"; done
           gzip -t engine.bin
-      - name: Render the title, trail, sunset and night sky
+      - name: Check squad extraction and browser connections
+        run: |
+          node tools/web/test-squad.cjs
+          npm install --prefix "$RUNNER_TEMP/check" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1 peer@1.0.2
+          export NODE_PATH="$RUNNER_TEMP/check/node_modules"
+          node tools/web/test-network.cjs
+          node tools/web/test-network.cjs --cloud || echo "::warning::Public signaling unavailable on this runner"
+      - name: Render the title, squad, trail, sunset and night sky
         timeout-minutes: 4
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
@@ -52,7 +59,7 @@ jobs:
           set -eo pipefail
           xvfb-run -a "$GODOT" --audio-driver Dummy --resolution 960x540 --fixed-fps 60 -s tests/vista.gd -- --test-profile 2>&1 | tee "$RUNNER_TEMP/vista.log"
           if grep -E 'SHADER ERROR|SCRIPT ERROR|Shader compilation failed' "$RUNNER_TEMP/vista.log"; then exit 1; fi
-          for view in title trail ridge stars; do test -s "$RUNNER_TEMP/oakwood-$view.jpg"; done
+          for view in title squad trail ridge stars; do test -s "$RUNNER_TEMP/oakwood-$view.jpg"; done
       - uses: actions/upload-artifact@v4
         with:
           name: Oakwood-views

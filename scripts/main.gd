@@ -7,6 +7,7 @@ var menus=Menus.new()
 var hud=Visor.new()
 var home
 var companion
+var squad=preload("res://scripts/ui/squad.gd").new()
 var walk=preload("res://scripts/ui/walk.gd").new()
 const Glade=preload("res://scripts/ui/glade.gd")
 var scenery=[]
@@ -39,6 +40,9 @@ func _ready():
 	menus.profile=profile
 	canvas.add_child(menus)
 	menus.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	squad.main=self
+	canvas.add_child(squad)
+	squad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menus.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	menus.change("Splash")
 	get_viewport().size_changed.connect(safe_area)
@@ -235,6 +239,12 @@ func _notification(what):
 		menus.change("Paused")
 
 func _input(event):
+	if squad.waiting:
+		if squad.visible:
+			if controls.web_input and (event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouse): return
+			squad.handle(event)
+		get_viewport().set_input_as_handled()
+		return
 	if walk.visible:
 		if controls.web_input and (event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouse): return
 		walk.handle(event)
@@ -278,6 +288,9 @@ func raid_input(event):
 			break
 
 func _physics_process(dt):
+	if squad.waiting:
+		squad.poll(dt)
+		return
 	if walk.visible:
 		if controls.web_input:
 			var batch=controls.web_input.drain()
@@ -305,6 +318,7 @@ func _physics_process(dt):
 		hud.queue_redraw()
 
 func _process(dt):
+	if squad.visible: return
 	time+=dt
 	menus.swipe.tick(dt)
 	if menus.state=="Splash":

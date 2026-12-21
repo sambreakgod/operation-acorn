@@ -241,7 +241,10 @@ func start_page():
 	first=big_button("PLAY OAKWOOD    ›",93,411,480,87,play_from_title,true)
 	big_button("Treehouse",93,524,233,68,change.bind("Treehouse"))
 	big_button("How to play",340,524,233,68,change.bind("How to play"))
-	big_button("Story Mode",93,642,480,58,story_menu)
+	if OS.has_feature("web") or "--test-profile" in OS.get_cmdline_user_args():
+		big_button("Story Mode",93,642,233,58,story_menu)
+		big_button("Online squad",340,642,233,58,main.squad.lobby)
+	else: big_button("Story Mode",93,642,480,58,story_menu)
 	big_button("Settings",1054+frame.position.x,34,175,59,change.bind("Settings"))
 	if not OS.has_feature("web") and not main.controls.mobile:
 		big_button("Quit",1105+frame.position.x,610,124,59,main.quit_game)

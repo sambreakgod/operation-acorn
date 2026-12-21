@@ -32,6 +32,16 @@ def build():
         pack.rename(folder / name)
         loader = (HERE / "mobile.html").read_text(encoding="utf-8")
         loader += "<script>\n" + (HERE / "touch.js").read_text(encoding="utf-8") + "</script>\n"
+        with tempfile.TemporaryDirectory() as deps:
+            subprocess.run(["npm", "install", "--prefix", deps, "--ignore-scripts",
+                            "--no-audit", "--no-fund", "peerjs@1.5.5"], check=True)
+            peer = Path(deps) / "node_modules" / "peerjs"
+            shutil.copy2(peer / "dist/peerjs.min.js", folder / "peerjs-1.5.5.min.js")
+            notice = next(f for f in peer.iterdir() if f.name.lower().startswith("license"))
+            shutil.copy2(notice, folder / "PeerJS-LICENSE.txt")
+        loader += '<script src="peerjs-1.5.5.min.js"></script>\n'
+        for src in ("holdout.js", "squad.js"):
+            loader += "<script>\n" + (HERE / src).read_text(encoding="utf-8") + "</script>\n"
         loader = loader.replace("WASM_BYTES", str(wasm.stat().st_size))
         with wasm.open("rb") as src, gzip.open(folder / "engine.bin", "wb", 6) as dst:
             shutil.copyfileobj(src, dst)
