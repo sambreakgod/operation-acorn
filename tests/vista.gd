@@ -232,10 +232,27 @@ func run():
 	await capture("sound-cues")
 	r.profile.data.sound_cues=false
 	game.hud.hide()
+	# Sample the actual battle batches at a fixed age while simulation is paused.
+	r.fx.tick(4.)
+	p.model.equip("Rifle")
+	r.fx.muzzle(p.model.flare.global_position,Vector3.FORWARD,"Rifle")
+	r.fx.explode(Oakwood.at(Vector2(1.8,63)),5.2)
+	r.fx.tick(.14)
+	await capture("blast")
+	r.fx.tick(4.)
 	r.add_child(lens)
 	lens.current=true
 	lens.far=650
 	lens.fov=58
+	var cover=Oakwood.at(Vector2(-4,61))+Vector3.UP
+	var hit=r.ray(cover+Vector3.BACK,cover)
+	assert(hit and hit.collider.get_meta("surface")=="wood")
+	r.fx.impact(hit.position,hit.normal,hit.collider)
+	r.fx.tick(.11)
+	lens.global_position=hit.position+Vector3(.9,.42,1.53)
+	lens.look_at(hit.position+Vector3.UP*.11)
+	await capture("bark")
+	r.fx.tick(4.)
 	lens.global_position=Vector3(12,11,-92)
 	lens.look_at(Vector3(0,9,-115))
 	w.cycle(240,lens.global_position)

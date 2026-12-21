@@ -84,16 +84,8 @@ func remove(item):
 
 func detonate(raid,point):
 	raid.sound.play("boom")
-	var ring=Carve.new()
-	for i in 24:
-		var d=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/24)
-		var tip=d.rotated(Vector3.UP,TAU/24)
-		ring.beam(d,tip,.029,.012,"ffb629",5)
-		ring.oval(d*.83+Vector3.UP*(.03+.058*(i%5)),Vector3(.044,.082,.04),"964b24" if i%2 else "df7e2d",6,3)
-	var shell=ring.attach(raid,point+Vector3.UP*.1)
-	var burst=raid.create_tween()
-	burst.tween_property(shell,"scale",Vector3.ONE*5.2,.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	burst.tween_callback(shell.queue_free)
+	if raid.standing and raid.field and raid.squad.bridge:
+		raid.squad.bridge.command("detonate",JSON.stringify([point.x,point.y,point.z]))
 	raid.noise(point,40)
 	raid.wildlife.scatter(point,40)
 	raid.flash.position=point
@@ -104,9 +96,3 @@ func detonate(raid,point):
 	var delta=p.position+Vector3.UP*.8-point
 	if delta.length()<5.2 and not raid.blocked(point,p.position+Vector3.UP*.8):
 		p.hurt(54*(1-delta.length()/5.2),point)
-	for i in 18:
-		var dir=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/18)+Vector3.UP*randf_range(.06,.95)
-		var spark=raid.tracer(point,dir,.85)
-		var tw=raid.create_tween()
-		tw.tween_property(spark,"position",point+dir*randf_range(2.2,4.7),.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_callback(raid.recycle.bind(spark))

@@ -39,7 +39,7 @@ func build(w):
 		if i%3==0: w.plant(q,r)
 		else:
 			w.put(rock,w.at(q),Vector3.ONE*r,55)
-			w.solid(w.at(q),Vector2(r,1.5*r))
+			w.solid(w.at(q),Vector2(r,1.5*r),true,"stone")
 			w.obstacles.append([q,r])
 	for i in SITES.size():
 		var title=SITES.keys()[i]
@@ -101,7 +101,7 @@ func landmark(w,m,p,i):
 				var hue=["2be1ef","7874ff","f373e2"][j%3]
 				m.beam(a-Vector3.UP,b,.91,.74,hue,5,.36)
 				m.beam(b,b+Vector3.UP*1.64,.74,.01,"c5ffff",5,.43)
-				w.solid(a.lerp(b,.5),Vector2(.82,b.y-a.y))
+				w.solid(a.lerp(b,.5),Vector2(.82,b.y-a.y),true,"stone")
 		2:
 			for s in [-1,1]:
 				for t in [-1,1]:
@@ -119,7 +119,7 @@ func landmark(w,m,p,i):
 				var h=1.7+1.6*sin(PI*j/10)
 				m.oval(p+Vector3.UP*(j*.85),Vector3(h,1,h),GOLD if j%2 else "e78b18",16,6)
 			m.oval(p+Vector3(-2.96,3,0),Vector3(.32,1.36,1.14),"412019")
-			w.solid(p+Vector3.UP*4,Vector2(3,9))
+			w.solid(p+Vector3.UP*4,Vector2(3,9),true,"leaf")
 		4:
 			for j in [-1,0,1]:
 				var r=3.7 if j==0 else 1.8
@@ -128,7 +128,7 @@ func landmark(w,m,p,i):
 					var b=a+Vector3.RIGHT.rotated(Vector3.UP,k*TAU/9)*r*.55
 					m.oval(b,Vector3(.55,.9,.54)*r,"ff7214" if k%2 else "ed5213",10,6)
 				m.beam(a,a+Vector3(.6,r*1.34,.3),.52,.27,"40852b")
-				w.solid(a,Vector2(r,r*1.68))
+				w.solid(a,Vector2(r,r*1.68),true,"leaf")
 		5:
 			for j in 5:
 				var h=1.35+j*1.3
@@ -137,24 +137,24 @@ func landmark(w,m,p,i):
 				m.oval(a+Vector3.UP*h,Vector3(2,.57,2),"da1b34",14)
 				for k in 6:
 					m.oval(a+Vector3.UP*(h+.49)+Vector3.RIGHT.rotated(Vector3.UP,k*PI/3),Vector3(.27,.1,.27),"fffacb",6,4)
-				w.solid(a+Vector3.UP*h*.5,Vector2(.62,h))
-				w.solid(a+Vector3.UP*h,Vector2(2,.88))
+				w.solid(a+Vector3.UP*h*.5,Vector2(.62,h),true,"leaf")
+				w.solid(a+Vector3.UP*h,Vector2(2,.88),true,"leaf")
 		6:
 			for j in [-1,1]:
 				var a=p+Vector3.BACK*3.6*j
 				m.beam(a-Vector3.UP,a+Vector3.UP*7,2,1.9,"7a685c",10)
-				w.solid(a+Vector3.UP*3,Vector2(2,8))
+				w.solid(a+Vector3.UP*3,Vector2(2,8),true,"stone")
 				for k in 8:
 					m.block(a+Vector3.UP*7.5+Vector3.RIGHT.rotated(Vector3.UP,k*PI/4)*1.5,Vector3.ONE,"bd9874")
 			m.block(p+Vector3.UP*5,Vector3(2,1,6),"af7952")
-			w.solid(p+Vector3.UP*5,Vector3(2,1,6))
+			w.solid(p+Vector3.UP*5,Vector3(2,1,6),true,"stone")
 		7:
 			for j in [-1,1]:
 				var a=p+Vector3.RIGHT*3*j
 				for s in [-1,1]:
 					m.block(a+Vector3(s*1.2,1.6,0),Vector3(.18,4.8,5),TEAL if j==1 else "ef6925",Vector3(0,0,s*.58))
 				m.beam(a+Vector3(0,3.56,-3),a+Vector3(0,3.56,3),.15,.15,WOOD)
-				w.solid(a+Vector3.UP*1.5,Vector3(3.8,3.7,5))
+				w.solid(a+Vector3.UP*1.5,Vector3(3.8,3.7,5),true,"leaf")
 
 func launch(scout):
 	if maxf(absf(scout.position.x),absf(scout.position.z))<100: return

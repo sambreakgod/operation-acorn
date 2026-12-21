@@ -4,6 +4,7 @@ extends Node3D
 signal settled
 var profile
 var sound
+var fx=preload("res://scripts/art/combat_fx.gd").new()
 var audio_cues=preload("res://scripts/game/audio_cues.gd").new(self)
 var clock=RaidClock.new()
 var gear=preload("res://scripts/game/field_gear.gd").new()
@@ -74,6 +75,7 @@ func start(save_data,audio,entry_level=0,chapter=-1):
 	easy=profile.data.easy
 	clock=RaidClock.new(chapter>=0 or profile.data.quick)
 	sound=audio
+	add_child(fx)
 	add_child(forest)
 	forest.setup(false)
 	levels.build(forest)
@@ -251,14 +253,7 @@ func tracer_paint(style):
 	return impact_paints[style]
 
 func burst(point,style=""):
-	for i in (8 if style!="" else 5):
-		var dir=Vector3(randf()-.5,randf()-.5,randf()-.5).normalized()
-		var mote=tracer(point,dir,.16)
-		if style!="": mote.material_override=tracer_paint(style)
-		var tw=create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-		tw.tween_property(mote,"position",point+dir*(.57 if style!="" else .39),.14 if style!="" else .095)
-		tw.parallel().tween_property(mote,"scale",Vector3.ONE*.002,.14 if style!="" else .095)
-		tw.tween_callback(recycle.bind(mote))
+	fx.burst(point,style)
 
 func pellet_direction(dir,spread,i,total,phase):
 	if i==0: return dir
@@ -275,7 +270,14 @@ func volley(unit,origin,point,w,spread):
 		flash.reset_physics_interpolation()
 		flash.light_color=Color("6cfafa" if w.ammo=="Cells" else "ffb054")
 		flash.light_energy=.6 if w.ammo in ["Pebbles","Arrows"] else 4.1
-	burst(origin+dir*.54)
+	# The projectile still travels from the simulation muzzle. Keep smoke
+	# at the visible barrel and out of the first-person sight picture.
+	if unit==player or unit.rival:
+		var model=player.model if unit==player else unit.visual
+		if model and model.is_visible_in_tree():
+			var tip=model.flare
+			fx.muzzle(tip.global_position if tip and tip.is_inside_tree() else origin+dir*.54,dir,unit.weapon)
+	else: burst(origin+dir*.54,"bdf962")
 	var color="ff593b" if unit!=player else {"Cells":"57faff","Arrows":"9aff84","Cap":"ff9c32","Cones":"ffc486"}.get(w.ammo,"ffde69")
 	var paint=tracer_paint(color)
 	for i in w.pellets:
@@ -315,11 +317,14 @@ func projectiles(dt):
 				else: tint="52ffcf"
 			elif target is Enemy and not target.dead:
 				var headshot=impact.position.y-target.position.y>target.mid*1.42
-				if not standing: tint="88efff" if target.armour.hp>0 and not headshot else ("fff7ac" if headshot else "ff9355")
+				if not bullet.friendly: tint="88efff" if target.armour.hp>0 and not headshot else ("fff7ac" if headshot else "ff9355")
 				var amount=bullet.power*(1.72 if headshot else 1.0)*clamp(1.15-bullet.distance*.008,.51,1)
 				damage(target,amount,bullet.start,bullet.friendly,headshot,bullet.get("weapon",""))
 			Relics.strike(self,bullet,impact.position+impact.normal*.06,target)
-			burst(impact.position+impact.normal*.05,tint)
+			if target is StaticBody3D:
+				fx.impact(impact.position,impact.normal,target)
+			elif target==player or tint!="":
+				burst(impact.position+impact.normal*.05,tint)
 			if bullet.blast>0:
 				splash(bullet,impact.position+impact.normal*.08,target)
 		if impact or bullet.distance>108:
@@ -329,8 +334,7 @@ func projectiles(dt):
 
 func splash(bullet,point,direct):
 	barricades.blast(self,point,bullet.blast,bullet.power,direct)
-	for i in 6:
-		burst(point+Vector3.RIGHT.rotated(Vector3.UP,i*PI/3)*bullet.blast*.38)
+	fx.explode(point,bullet.blast,bullet.get("weapon","") in ["Cannon","Blaster"] or bullet.get("effect","")=="pulse")
 	for unit in enemies:
 		if not is_instance_valid(unit) or unit.dead or unit==direct: continue
 		var dist=point.distance_to(unit.center())
@@ -350,7 +354,11 @@ func record_hit(target,before,total,armour,broke,headshot,result):
 		if broke or armour_time<=0 or not cracked:
 			cracked=broke
 			armour_time=.68 if broke else .32
-		if broke: burst(target.center()+Vector3.UP*target.mid,"64eeff")
+	# Shared matches confirm hits on the host, sometimes several frames later.
+	var hit_point=target.center()
+	hit_point+=hit_point.direction_to(player.camera.global_position)*minf(.5,target.mid*.6)
+	if headshot: hit_point.y+=target.mid*.65
+	burst(hit_point,"64eeff" if armour>0 else ("fff7ac" if headshot else "ff9355"))
 
 func damage(target,amount,from,friendly,headshot=false,weapon_id=""):
 	if target.dead: return
@@ -612,6 +620,7 @@ func end(reason):
 		flight.begin(self)
 
 func tick(dt,c):
+	fx.tick(dt)
 	if outcome!="":
 		ending-=dt
 		if outcome=="Extracted":
