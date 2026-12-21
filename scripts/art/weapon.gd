@@ -1,5 +1,7 @@
 extends RefCounted
-const GOLD="ffd324"
+const Craft=preload("res://scripts/art/woodcraft.gd")
+const Forest=preload("res://scripts/art/forest_gear.gd")
+const GOLD="ffb426"
 const INK="452619"
 const BELT="6a3530"
 const CREAM="ffe7a8"
@@ -14,12 +16,12 @@ static var fitted={}
 static var flashes={}
 
 static func mesh_for(id,gear):
-	if gear.is_empty():
-		if not stock.has(id): stock[id]=build(id,gear).bake()
-		return stock[id]
 	var key=id
 	for part in Catalog.PARTS:
 		if gear.has(part): key+="|"+part
+	if key==id:
+		if not stock.has(id): stock[id]=build(id,gear).bake()
+		return stock[id]
 	if not fitted.has(key):
 		if fitted.size()>=12: fitted.erase(fitted.keys()[0])
 		fitted[key]=build(id,gear).bake()
@@ -65,30 +67,56 @@ static func build(id,gear):
 		for j in 3:
 			var band=Vector3(0,.023,-.142-j*.115)
 			m.beam(band,band+Vector3.FORWARD*.024,.074,.074,GOLD)
+		for i in 4:
+			var band=Vector3(0,-.16+i*.041,-.1-i*.002)
+			m.beam(band,band+Vector3.UP*.037,.067,.065,"ec3621" if i%2 else "ae221c")
 	if id=="Bow":
 		for side in [-1,1]:
-			var joint=Vector3(0,side*.44,-.49)
-			var tip=Vector3(0,side*.68,-.28)
-			m.beam(Vector3(0,0,-.44),joint,.038,.026,"914a23")
-			m.beam(joint,tip,.027,.017,"c88c49")
-			m.beam(tip,Vector3(0,.056,-.08),.008,.007,CREAM,4)
-		m.beam(Vector3(0,.056,-.09),Vector3(0,.056,-.88),.017,.016,BELT)
-		m.beam(Vector3(0,.056,-.79),Vector3(0,.056,-.94),.061,.001,INK,4)
+			var prev=Vector3(0,0,-.44)
+			for i in range(1,7):
+				var t=i/6.0
+				var next=Vector3(0,side*t*.68,-.44-.073*sin(t*PI)+.161*t*t)
+				m.beam(prev,next,.048-.019*t,.044-.019*t,"a64e22")
+				if i in [2,4,6]:
+					m.beam(prev,prev.lerp(next,.31),.059-.018*t,.059-.018*t,CREAM if i==6 else "9fc92a")
+				prev=next
+			m.beam(prev,Vector3(0,.056,-.08),.008,.007,CREAM,5)
+			Forest.leaf(m,prev,prev+Vector3(.018,.08*side,-.237),Vector3(0,.073,.018),"87c932")
+			var tail=Vector3(0,.056,-.235)
+			Forest.leaf(m,tail,tail+Vector3(0,.083*side,.167),Vector3(.025,.057,0),"a9cf22")
+		m.beam(Vector3(0,.056,-.072),Vector3(0,.056,-.91),.022,.019,INK)
+		Craft.pinecone(m,Vector3(0,.056,-.755),.111,.078)
+		Craft.tube(m,Vector3(0,.056,-.859),[[0,.048],[.072,.105,"fa3226"],[.093,.104,"ff7061"],[.066,.085,"c62221"],[.032,0,"9f1820"]])
 	elif id=="Sling":
 		for side in [-1,1]:
-			var tip=Vector3(side*.147,.31,-.45)
-			m.oval(tip,Vector3.ONE*.039,GOLD,7,4)
-			m.beam(Vector3(0,.01,-.426),tip,.045,.029,"94522f")
-			m.beam(tip,Vector3(0,.19,-.09),.014,.011,GOLD)
-		m.oval(Vector3(0,.187,-.09),Vector3.ONE*.07,"44454b")
+			var fork=Vector3(side*.122,.154,-.45)
+			var tip=Vector3(side*.18,.358,-.45)
+			m.beam(Vector3(0,.01,-.426),fork,.068,.049,"914022")
+			m.beam(fork,tip,.052,.045,"c1662c")
+			m.beam(fork.lerp(tip,.46),fork.lerp(tip,.86),.058,.06,"df311c")
+			var eye=fork.lerp(tip,.65)+Vector3.BACK*.048
+			m.oval(eye,Vector3.ONE*.036,GOLD,7,4)
+			m.beam(eye,Vector3(side*.064,.19,-.09),.019,.015,"ffb419")
+		var base=Vector3(.083,.119,-.444)
+		Forest.leaf(m,base,base+Vector3(.196,.07,-.05),Vector3(.02,.055,.009),"9aca25")
+		m.oval(Vector3(0,.182,-.068),Vector3(.113,.077,.067),BELT,9,5)
+		m.oval(Vector3(0,.211,-.109),Vector3.ONE*.07,"f8ae39",8,4)
 	else:
-		preload("res://scripts/art/woodcraft.gd").gun(m,id,LENGTH[id])
+		Craft.gun(m,id,LENGTH[id])
 	var handmade=id in ["Bow","Sling"]
 	if gear.has("Sight"):
-		var p=Vector3(.085 if handmade else 0,.206 if handmade else .37,-.29)
-		m.beam(p+Vector3.DOWN*(.206 if handmade else .16),p,.042,.042,INK)
-		m.beam(p+Vector3.BACK*.106,p+Vector3.FORWARD*.106,.082,.08,"8e512e",12)
-		m.beam(p+Vector3.BACK*.11,p+Vector3.BACK*.114,.06,.06,"abffff",12)
+		# The rifles already have a telescope. Upgrade its eyepiece in place.
+		if id in ["Precision","Rifle"]:
+			var p=Vector3(0,.317,.042) if id=="Precision" else Vector3(0,.308,-.119)
+			Craft.tube(m,p,[[-.054,0],[-.054,.073,"6affff"],[-.053,.101,"10afac"],[.028,.101,GOLD],[.031,.072,"20a8a3"]])
+		else:
+			# Tall ornamentation leaves room for an offset sight on the far side.
+			var raised=id in ["Launcher","Royal","Cannon"]
+			var p=Vector3(.085 if handmade else 0,.206 if handmade else .359,-.175)
+			if raised:
+				p.x=.202
+				m.beam(Vector3(0,.197,-.278),Vector3(.202,.211,-.278),.038,.038,BELT)
+			Craft.scope(m,p,.273,.082)
 	if gear.has("Grip"):
 		for i in 5:
 			var p=Vector3(0,-.16+i*.04,-.104)
@@ -100,7 +128,7 @@ static func build(id,gear):
 	if gear.has("Moss wrap"):
 		for i in 4:
 			var p=Vector3(0,.077 if handmade else .12,-.335-i*.036)
-			var radius=.085 if handmade else .121
+			var radius=.097 if handmade else (.221 if id in ["Scatter","Tactical"] else .162)
 			m.beam(p,p+Vector3.FORWARD*.036,radius,radius,"85bf3c" if i%2 else "488d42",10)
 	if gear.has("Royal resin"):
 		for side in [-1,1]:

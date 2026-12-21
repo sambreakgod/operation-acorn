@@ -8,26 +8,38 @@ var blink=0.0
 var focus=0.0
 var surprise=0.0
 
+const Hero=preload("res://scripts/art/hero.gd")
 func build(head):
-	var m=Carve.new()
-	var whisk=Carve.new()
+	eyes=Hero.piece(head,"eyes",draw_eyes)
+	whiskers=Hero.piece(head,"whiskers",draw_whiskers)
+	whiskers.visibility_range_end=12.
+	whiskers.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	eyes.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for s in [-1,1]:
-		m.oval(Vector3(s*.213,.012,-.315),Vector3(.142,.163,.088),"301512",14,9,.17*s)
-		m.oval(Vector3(s*.212,.009,-.332),Vector3(.129,.147,.086),"fff9e8",16,9)
-		m.oval(Vector3(s*.187,.007,-.387),Vector3(.089,.109,.051),"a74912",14)
-		m.oval(Vector3(s*.183,.012,-.41),Vector3(.073,.098,.035),"191326",14)
-		m.oval(Vector3(s*.163,.058,-.441),Vector3(.033,.039,.014),"fffdf4")
-		m.oval(Vector3(s*.215,-.033,-.44),Vector3(.015,.017,.007),"ffe7a8",6,4)
-		var brow=Carve.new()
-		brow.beam(Vector3(-s*.098,0,-.042),Vector3(s*.013,.018,.001),.025,.032,"361811",7)
-		brow.beam(Vector3(s*.013,.018,.001),Vector3(s*.107,.008,.064),.032,.006,"361811",7)
-		brows.append(brow.attach(head,Vector3(s*.21,.159,-.345)))
+		brows.append(Hero.piece(head,["brow",s],draw_brow.bind(s),Vector3(s*.194,.151,-.394)))
+		brows.back().cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		brows.back().visibility_range_end=26.
+
+static func draw_eyes(m):
+	for s in [-1,1]:
+		m.oval(Vector3(s*.193,.036,-.335),Vector3(.154,.159,.108),"381619",14,9,.22*s)
+		m.oval(Vector3(s*.193,.032,-.348),Vector3(.142,.146,.103),"fff8ea",16,9,.22*s)
+		m.oval(Vector3(s*.157,.026,-.411),Vector3(.086,.11,.051),"582415",14)
+		m.oval(Vector3(s*.157,.022,-.421),Vector3(.079,.103,.05),Color("db710ca0"),14)
+		m.oval(Vector3(s*.149,.041,-.448),Vector3(.064,.085,.034),Color("21101ba0"),14)
+		m.oval(Vector3(s*.142-.018,.079,-.479),Vector3(.028,.03,.012),"fffdf4",9,5)
+		m.oval(Vector3(s*.164+.014,.002,-.477),Vector3(.011,.014,.006),"ffe7a8",6,4)
+
+static func draw_brow(m,s):
+	Hero.lock(m,Vector3(-s*.113,-.026,-.052),Vector3(s*.006,.047,-.032),Vector3(s*.15,-.034,.126),.041,.047,Color("36181738"))
+	m.oval(Vector3(-s*.11,-.024,-.052),Vector3(.022,.026,.023),"421e1a",7,4)
+
+static func draw_whiskers(m):
+	for s in [-1,1]:
 		for j in 3:
-			var root=Vector3(s*.21,-.112-.019*j,-.394)
-			whisk.beam(root,root+Vector3(s*(.34-j*.03),.085-j*.068,.022),.006,.001,"572638",4)
-			whisk.oval(Vector3(s*(.135+j*.028),-.114-.017*(j%2),-.476+.017*j),Vector3.ONE*.009,"ad6c3d",6,3)
-	eyes=m.attach(head)
-	whiskers=whisk.attach(head)
+			var root=Vector3(s*.313,-.106-.036*j,-.383)
+			m.beam(root,root+Vector3(s*(.276-j*.028),.071-j*.049,.047),.0037,.0004,"753e32",4)
+			m.oval(Vector3(s*(.118+j*.022),-.102-.018*(j%2),-.50+.008*j),Vector3.ONE*.007,"af6b46",6,3)
 
 func pose(dt,t,mode,sting):
 	var phase=fposmod(t,8.4)
@@ -39,5 +51,5 @@ func pose(dt,t,mode,sting):
 	whiskers.rotation.z=.022*sin(6*t)+.014*cos(17*t)
 	for i in 2:
 		var s=2*i-1
-		brows[i].rotation.z=s*(.14+.32*focus-.28*sting-.26*surprise+.1*sin(t*2+i))
-		brows[i].position.y=.16-.025*focus+.028*surprise+.011*blink+.009*sin(t*2.1+i)
+		brows[i].rotation.z=s*(.31+.23*focus-.29*sting-.44*surprise+.083*sin(t*2+i))
+		brows[i].position.y=.146-.029*focus+.046*surprise+.011*blink+.009*sin(t*2.1+i)

@@ -1,4 +1,5 @@
 extends RefCounted
+const Forest=preload("res://scripts/art/forest_gear.gd")
 
 # Two-paw oak haft, cord grip and a flared, ground scrap-steel edge.
 static func build():
@@ -10,9 +11,18 @@ static func build():
 	for z in [.04,-.565,-.865,-1.16]:
 		var p=Vector3(.02,-.03,z)
 		m.beam(p,p+Vector3.FORWARD*.044,.085,.085,"ffbb27")
-	m.block(Vector3(.02,.005,-1.03),Vector3(.21,.29,.23),"303553")
+	m.block(Vector3(.02,.005,-1.03),Vector3(.21,.29,.23),"164955")
+	m.block(Vector3(.02,.139,-1.03),Vector3(.223,.041,.236),"ffaf24")
+	var collar=Vector3(.02,-.03,-.873)
+	m.beam(collar,collar+Vector3.BACK*.085,.084,.077,"ae3920")
 	for side in [-1,1]:
-		m.oval(Vector3(.129*side+.02,.01,-1.03),Vector3(.027,.068,.068),"ffcb33",8,4)
+		var boss=Vector3(.109*side+.02,.01,-1.03)
+		m.oval(boss,Vector3(.027,.083,.083),"ffbf31",10,4)
+		m.oval(boss+Vector3.RIGHT*side*.022,Vector3(.017,.047,.047),"21e0d9",8,4)
+		var root=collar+Vector3(.062*side,.043,0)
+		Forest.leaf(m,root,root+Vector3(.074*side,.113,.158),Vector3(.028*side,.037,-.055),"94c634")
+		var inlay=Vector3(.02+.075*side,-.271,-.938)
+		Forest.leaf(m,inlay,inlay+Vector3(.019*side,.086,-.187),Vector3(.012*side,.036,.014),"ffd051")
 	# Bevel both faces to a narrow curved edge.
 	var rows=[]
 	for section in [[-.09,.094,.12],[-.29,.061,.19],[-.353,.039,.24],[-.43,.006,.26]]:

@@ -144,7 +144,9 @@ func init(owner_raid,save_data):
 	view(0.0)
 	camera.current=true
 	camera.near=.028
-	camera.far=150
+	# The star dome is 310 metres away. Tree and ground-cover detail still
+	# use their own short visibility ranges on both quality settings.
+	camera.far=500
 
 # Rounds in the magazine remain part of the owned stack until fired.
 func sync():
@@ -355,6 +357,7 @@ func tick(dt,c):
 	model.sneaking=raid.stealth.quiet
 	axe_near=c.get("simple_touch",false) and not hatchet and not climbing and raid.axe_target()!=null
 	sail.visible=gliding
+	model.glide(gliding,dt)
 	if gliding: sail.rotation.z=clampf(-local_speed.x*.05,-.35,.35)
 	model.axe_ready=hatchet
 	if activity=="strike":

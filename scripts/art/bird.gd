@@ -1,4 +1,5 @@
 extends Node3D
+const F=preload("res://scripts/art/fauna.gd")
 var wings=[]
 var time=0.0
 var talons=[]
@@ -6,29 +7,31 @@ var grip=0.0
 
 func _ready():
 	var m=Carve.new()
-	m.oval(Vector3.ZERO,Vector3(.85,.84,1.54),"58272a",14)
-	m.oval(Vector3(0,-.23,-.44),Vector3(.76,.68,1.13),"b95c29")
-	m.oval(Vector3(0,.45,-1.15),Vector3(.744,.733,.74),"fff9de",14)
-	m.beam(Vector3(0,.32,-1.69),Vector3(0,.29,-2.37),.316,.092,"ffb12d")
-	m.beam(Vector3(0,.29,-2.37),Vector3(0,.01,-2.32),.098,.006,"cb6922")
+	m.oval(Vector3.ZERO,Vector3(.85,.84,1.54),"58272a",14,8)
+	m.oval(Vector3(0,-.23,-.44),Vector3(.76,.68,1.13),"ab522b",12,8)
+	m.oval(Vector3(0,.45,-1.15),Vector3(.774,.757,.74),"fff9de",16,10)
+	F.sweep(m,[Vector3(0,.29,-1.671),Vector3(0,.319,-1.973),Vector3(0,.29,-2.241),
+		Vector3(0,.16,-2.392),Vector3(0,-.031,-2.34)],[.248,.28,.192,.116,0],"ffb121",10)
+	m.beam(Vector3(0,.168,-1.752),Vector3(0,.112,-2.283),.226,.047,"e47a16")
 	for i in range(-3,4):
-		m.beam(Vector3.ZERO,Vector3(i*.229,-.1,2.61-abs(i)*.163),.19,.126,"483039")
+		var end=Vector3(i*.229,-.1,2.61-abs(i)*.163)
+		F.feather(m,Vector3(0,.042,.562),end,.241,"ffdda4")
+		F.feather(m,Vector3(0,.081,.588),end*.898,.246,"483039")
+	harness(m)
 	for s in [-1,1]:
-		m.oval(Vector3(.402*s,.54,-1.702),Vector3(.131,.152,.139),"211621")
-		m.beam(Vector3(.21*s,.631,-1.799),Vector3(.651*s,.841,-1.41),.131,.071,"dbc499")
-		for j in 5:
-			var nape=Vector3(s*(.27+j*.083),.34+j*.065,-1.15)
-			m.beam(nape,nape+Vector3(.17*s,-.28,.66-j*.062),.22,.012,"fff5cd" if j%2 else "ffe5ae",6)
-		m.oval(Vector3(.424*s,.579,-1.819),Vector3.ONE*.035,"ffffff",6,4)
-		# Layered mantle plumage, golden irises and a dark hooked beak seam.
-		m.oval(Vector3(.406*s,.533,-1.746),Vector3(.126,.127,.106),"f9ac21",10,6)
-		m.oval(Vector3(.406*s,.537,-1.813),Vector3(.078,.095,.059),"20152a",10,6)
-		m.oval(Vector3(.382*s,.575,-1.865),Vector3.ONE*.028,"ffffff",7,4)
-		m.beam(Vector3(s*.255,.214,-1.759),Vector3(s*.074,.224,-2.38),.031,.009,"7d381b",5)
-		for j in 8:
-			var angle=(j-3.5)*.34
-			var collar=Vector3(s*.66*cos(angle),.31+.59*sin(angle),-1.28)
-			m.beam(collar,collar+Vector3(s*.19,-.36,.49),.16,.018,"ffedbd" if j%2 else "ffda95",6)
+		var eye=Vector3(.408*s,.541,-1.723)
+		F.eye(m,eye,.172,s,"ffad1f")
+		F.brow(m,eye,.183,s,"75412a")
+		F.brow(m,eye+Vector3(0,.039,-.008),.191,s,"fff7db")
+		m.oval(Vector3(.188*s,.438,-2.108),Vector3(.038,.031,.052),"7d381b",7,4)
+		m.beam(Vector3(s*.267,.199,-1.859),Vector3(s*.114,.137,-2.344),.034,.013,"723221",6)
+		for j in 9:
+			var a=(j-4)*.357
+			var nape=Vector3(.62*s*cos(a),.411+.63*sin(a),-1.151)
+			var offset=Vector3(.263*s*cos(a),.247*sin(a)-.151,.682+.086*(j%2))
+			F.sweep(m,[nape,nape+offset*.441,nape+offset],[.211,.186,0],"fff7db" if j%2 else "ffe5ae")
+			var base=nape+Vector3(0,-.04,-.238)
+			m.beam(base,base+offset+Vector3.DOWN*.199,.171,.004,"ffefc3",7)
 		var ankle=Vector3(.49*s,-1.13,-.18)
 		m.beam(Vector3(.39*s,0,0),ankle,.175,.117,"ffac28")
 		m.oval(ankle,Vector3(.17,.11,.14),"ffa419")
@@ -40,23 +43,36 @@ func _ready():
 				claw.beam(joint,Vector3(j*.106,-.31,direction*.049),.055,.005,"301e35")
 			talons.append(claw.attach(self,ankle))
 		var wing=Carve.new()
-		wing.oval(Vector3(s*1.39,.1,0),Vector3(1.783,.276,.947),"614036",12)
+		wing.oval(Vector3(s*1.39,.1,0),Vector3(1.783,.276,.947),"67342e",14,8)
 		for i in 13:
-			var root=Vector3(s*(.16+.198*i),0,.21)
-			var end=Vector3(s*(.38+.342*i),-.13,1.59-i*.125)
-			wing.beam(root,end,.252,.076,"312330" if i%2 else "49303a")
-			wing.beam(root,end*.72+Vector3.UP*.158,.24,.093,"b77545")
-		for j in 8:
-			var start=Vector3(s*(.91+j*.365),.04,-.27)
-			var tip=start+Vector3(s*(.55+j*.068),-.119,.93-.094*j)
-			wing.beam(start,tip,.25,.038,"fff1bc" if j%2 else "f7b04e",7)
+			var base=Vector3(s*(.174+.184*i),.01,.16-.046*i)
+			var end=Vector3(s*(.381+.344*i),-.178+.002*i*i,1.617-.141*i)
+			F.feather(wing,base,end,.262,"302034" if i%2 else "512b36")
+			F.feather(wing,base+Vector3.UP*.089,end*.827+Vector3.UP*.073,.241,"b87141" if i%2 else "d48a46")
+			F.feather(wing,base+Vector3.UP*.174,end*.723+Vector3.UP*.198,.22,"773129" if i%2 else "91462c")
 		for j in 10:
-			var x=.65+j*.29
-			var stripe=Vector3(s*x,-.13,-.46+.05*x)
-			wing.beam(stripe,stripe+Vector3(.28*s,-.07,.89),.142,.018,"f5bc65" if j%2 else "d68746",6)
+			var x=.56+j*.297
+			var stripe=Vector3(s*x,-.112,-.542+.063*x)
+			F.feather(wing,stripe,stripe+Vector3((.218+.04*j)*s,-.154,1.318-.075*j),.189,
+				"e5a05b" if j%2 else "bb6935")
 		wings.append(wing.attach(self,Vector3(s*.38,.24,0)))
 	m.attach(self)
 	clasp(0)
+
+func harness(m):
+	for s in [-1,1]:
+		var strap=[Vector3(0,-.537,-1.435),Vector3(.478*s,-.393,-1.31),
+			Vector3(.72*s,-.224,-.908),Vector3(.793*s,.23,-.387),Vector3(.389*s,.734,.063)]
+		F.sweep(m,strap,[.109,.116,.119,.128,.101],"532731",8)
+		for j in 4:
+			var stud=strap[0].lerp(strap[1],.25*j)+Vector3.DOWN*.066+Vector3.FORWARD*.072
+			m.oval(stud,Vector3.ONE*.031,"fac359",6,4)
+	var pin=Vector3(0,-.536,-1.477)
+	m.oval(pin,Vector3(.215,.218,.096),"ffbc34",12,6)
+	m.oval(pin+Vector3.FORWARD*.042,Vector3(.172,.178,.079),"743726",12,6)
+	m.oval(pin+Vector3(0,-.034,-.118),Vector3(.082,.104,.048),"ffa322")
+	m.oval(pin+Vector3(0,.028,-.125),Vector3(.112,.054,.064),"ffec8c")
+	m.beam(pin+Vector3(0,.044,-.124),pin+Vector3(.034,.136,-.115),.024,.014,"ffce62",6)
 
 func clasp(amount):
 	grip=clampf(amount,0,1)

@@ -8,10 +8,10 @@ static func apiary(w,site):
 		m.beam(base+Vector3.DOWN*2,base+Vector3.UP*6,.27,.18,"75382a")
 		m.beam(base+Vector3.UP*5,base+Vector3.UP*5-Vector3.RIGHT*s*2,.19,.14,"773129")
 		var hive=base+Vector3.UP*3.5-Vector3.RIGHT*s*1.6
-		for j in 7:
-			var width=1.07-.062*pow(j-3,2)
-			m.oval(hive+Vector3.UP*(j-3)*.36,Vector3(width,.45,width),"ffac28" if j%2 else "ffce41",10,4)
-		m.oval(hive+Vector3.BACK,Vector3(.35,.39,.14),"633224")
+		preload("res://scripts/art/landmark_props.gd").hive(m,hive,1.077)
+		for j in 4:
+			var leaf=base+Vector3(s*(-2.08+.32*j),5.22,.17*j)
+			m.oval(leaf,Vector3(.472,.184,.33),"97c428" if j%2 else "58a535",7,4,s*.35)
 		for j in 9:
 			var bee=hive+Vector3.RIGHT.rotated(Vector3.UP,j*2.4)*1.53+Vector3.UP*sin(j*3.6)
 			m.oval(bee,Vector3(.13,.09,.08),"ffb019",6,3)
@@ -27,20 +27,7 @@ static func village(w,site):
 			m.beam(foot,base,.32,.27,"73372c")
 			w.solid(site+foot+base.y*.5*Vector3.UP,Vector2(.32,base.y))
 			m.beam(base-Vector3.UP*.25,base,2.5,2.54,"88412c",12)
-			m.beam(base,base+Vector3.UP*2.65,1.94,1.68,"ffd993",12)
-			for j in 8:
-				var d=Vector3.RIGHT.rotated(Vector3.UP,j*PI/4)
-				var q=base+d*1.8+Vector3.UP*1.35
-				m.oval(q,Vector3(.55,.68,.55),"7f3627",8,4)
-				m.oval(q+d*.12,Vector3(.51,.54,.51),"ffea77",8,4)
-				m.beam(base+d*2.42,base+d*2.42+Vector3.UP*.8,.082,.07,"733124")
-				m.beam(base+d*2.42+Vector3.UP*.74,base+d.rotated(Vector3.UP,PI/4)*2.42+Vector3.UP*.74,.056,.056,"ca8142")
-			var cap=base+Vector3.UP*2.6
-			for j in 3:
-				m.beam(cap,cap+Vector3.UP*.76,2.56-.57*j,1.65-.57*j,"e34845" if s*t==1 else "159d9d",10)
-				cap+=Vector3.UP*.69
-			m.beam(cap,cap+Vector3(.54,1,0),.24,.15,"824227")
-			m.oval(cap+Vector3(-.58,.7,0),Vector3(.97,.28,.42),"9fc72f",8,4,-.32)
+			preload("res://scripts/art/landmark_houses.gd").lodge(m,base,s*t!=1)
 			w.solid(site+base+Vector3.UP*1.56,Vector2(2.04,3.12))
 			w.solid(site+base-Vector3.UP*.13,Vector2(2.51,.26))
 	m.attach(w,site,86)

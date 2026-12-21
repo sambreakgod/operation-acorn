@@ -59,6 +59,7 @@ func setup(owner_squad,source,snapshot):
 		kit.bag[Catalog.GUNS[me.gun].ammo]=60 if evacuation else 24
 	levels.breakable=field
 	start(kit,squad.main.sfx)
+	if not evacuation: forest.set_autumn(true)
 	player.position=Oakwood.at(Vector2(-2*squad.me,69))+Vector3.UP*.35
 	if field:
 		clock.duration=snapshot.duration
@@ -158,7 +159,7 @@ func sync_frame(snapshot):
 		var hostile=u.team!=mine.team
 		if not units.has(id):
 			if hostile:
-				var rival=spawn("Rival",squad.pos(u))
+				var rival=spawn("Rival",squad.pos(u),u.get("name","") if u.get("bot",false) else "")
 				rival.set_meta("seat",id)
 				rival.max_hp=100
 				rival.visual.equip(u.gun)

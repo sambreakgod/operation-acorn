@@ -146,10 +146,10 @@ func start(save_data,audio,entry_level=0,chapter=-1):
 func ambient_limit():
 	return AI_LIMIT-(treasures.NAMES.size()-treasures.guards.size())-int(not is_instance_valid(queen))
 
-func spawn(kind,p):
+func spawn(kind,p,rival_name=""):
 	var unit=Enemy.new()
 	add_child(unit)
-	unit.spawn(self,kind,p)
+	unit.spawn(self,kind,p,rival_name)
 	unit.reset_physics_interpolation()
 	if kind=="Centipede": warden=unit
 	enemies.append(unit)

@@ -57,7 +57,7 @@ var max_hp=0.0
 var segments
 var dart_warning=0.0
 
-func spawn(world,id,p):
+func spawn(world,id,p,rival_name=""):
 	raid=world
 	patrol_slot=raid.enemies.size()%3
 	position=p
@@ -90,7 +90,15 @@ func spawn(world,id,p):
 		tactics.magazine=Catalog.GUNS[weapon].mag
 		gear={weapon:1,"Bandage":1}
 		gear[Catalog.GUNS[weapon].ammo]=24
-		visual.build(["Fox","Black","Grey"].pick_random(),weapon)
+		var cast=preload("res://scripts/art/cast.gd")
+		if not raid.standing:
+			# Rotate the offline cast between outings without changing the AI.
+			var slot=raid.rivals.size()+int(raid.profile.data.winter.raids)
+			rival_name=cast.RIVALS[slot%cast.RIVALS.size()]
+		if rival_name in cast.RIVALS:
+			cast.dress(visual,rival_name,weapon)
+		else:
+			visual.build(["Fox","Black","Grey"].pick_random(),weapon)
 	else:
 		visual=preload("res://scripts/art/predator.gd").new() if id in CALLS else preload("res://scenes/insect.tscn").instantiate()
 		add_child(visual)
@@ -126,8 +134,10 @@ func spawn(world,id,p):
 		# Keep a readable silhouette for long shots without drawing every limb.
 		var proxy=Carve.new()
 		if rival:
-			proxy.oval(Vector3.UP*.81,Vector3(.38,.56,.32),"50603a",6,4)
+			proxy.oval(Vector3.UP*.81,Vector3(.38,.56,.32),visual.uniform[0],6,4)
 			proxy.oval(Vector3.UP*1.4,Vector3(.44,.44,.42),visual.fur,7,4)
+			for s in [-1,1]:
+				proxy.beam(Vector3(.27*s,1.66,0),Vector3(.42*s,2.09,0),.15,.006,visual.fur,4)
 			proxy.oval(Vector3(-.48,1,.78),Vector3(.4,.89,.46),visual.fur,6,4)
 		else:
 			proxy.oval(Vector3.UP*.48,Vector3(.55,.44,.71),cfg[6],7,4)

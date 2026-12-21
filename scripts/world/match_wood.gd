@@ -1,6 +1,7 @@
 extends RefCounted
 # Match-only scenery is deterministic on both peers. All positions are local
 # to the same Oakwood root. A flare is keyed by pad, never by player.
+const Props=preload("res://scripts/art/landmark_props.gd")
 const MAPS=["Oakwood","Amber Ridge","Frost Hollow"]
 var springs=[]
 var notices={}
@@ -47,12 +48,7 @@ func build(r,s):
 	for i in 8:
 		var d=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/8+index*.34)
 		var p=Oakwood.at(Oakwood.flat(d)*(26+i%3*14))
-		var cap=Carve.new()
-		cap.beam(Vector3.ZERO,Vector3.UP*.74,.32,.19,"fff0b8")
-		cap.oval(Vector3.UP*.76,Vector3(1.34,.47,1.34),tint)
-		for j in 6:
-			cap.oval(Vector3.RIGHT.rotated(Vector3.UP,j*TAU/6)*.76+Vector3.UP*1.13,Vector3(.16,.05,.16),"fffbea")
-		cap.attach(w,p,58)
+		Props.spring(w,p,tint)
 		springs.append(p)
 		if not index: continue
 		# Raised stepping stones on the ridge, staggered ice walls in the hollow.
@@ -66,20 +62,20 @@ func build(r,s):
 			at.y+=dims.y*.5-.2
 			m.attach(w,at)
 			w.solid(at,dims)
+	var supports=Carve.new()
 	for p in [Vector2(8,40),Vector2(-21,48),Vector2(39,-22),Vector2(-42,19),Vector2(1,-52)]:
 		var base=Oakwood.at(p)
 		var item=Carve.new()
 		var hive=targets.size()%2==0
-		for j in 6:
-			var rad=.38+.32*sin(PI*j/5.0)
-			item.oval(Vector3.UP*j*.18,Vector3(rad,.21,rad),"ffc125" if hive else "963f1b")
-		item.oval(Vector3(0,.5,.62),Vector3(.17,.17,.12),"482027")
+		Props.hazard(item,hive)
 		var anchor=base+Vector3.UP*(2.9 if hive else 5.1)
+		Props.support(supports,anchor,base)
 		var body=w.solid(anchor,Vector2(.68,1.4),false)
 		body.set_meta("hazard",targets.size())
 		var mesh=item.attach(body,Vector3.DOWN*.45)
 		label(mesh,"Hive" if hive else "Heavy acorn",Color("ffe49c"),1.6)
 		targets.append(body)
+	supports.attach(w)
 	for loop in r.vines.loops:
 		var knot=w.solid(loop.base+Vector3.UP*5.9,Vector2(.33,.76),false)
 		knot.set_meta("hazard",targets.size())
@@ -111,6 +107,7 @@ func build(r,s):
 			var axle=Vector3(.72*end,.22,.88*side)
 			wagon.beam(axle,axle+Vector3.BACK*.17*side,.23,.23,"332538",10)
 			wagon.oval(axle+Vector3.BACK*.17*side,Vector3(.09,.09,.06),"82ffe2",6,4)
+	Props.load_cart(wagon)
 	cart=wagon.attach(w,Vector3(-47,-20,57))
 	label(cart,"Ore cart   •   Use to ride",Color("ffe49c"),1.67)
 	for at in [Vector2(-35,-22),Vector2(24,32)]:
@@ -186,7 +183,7 @@ func event_mesh(kind):
 				for k in 3: m.oval(p+Vector3.BACK*k*.35,Vector3(.22,.23,.31),"842437")
 		"Picnic":
 			m.block(Vector3.ZERO,Vector3(6,.11,4),"ff4730")
-			for j in 6: m.block(Vector3(j-2.5,.08,0),Vector3(.25,.05,4),"fff0b9")
+			Props.picnic(m)
 		_:
 			for j in 24:
 				var rad=12 if kind=="Pest control" else 5

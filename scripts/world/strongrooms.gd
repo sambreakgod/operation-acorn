@@ -44,6 +44,7 @@ func build(w):
 		var rear=base+Vector3(0,1.64,-8.65)
 		m.block(rear,Vector3(6,3.65,.4),TEAL)
 		w.solid(rear,Vector3(6,3.65,.4))
+		preload("res://scripts/art/landmark_houses.gd").vault(m,face)
 		m.attach(w,Vector3.ZERO,0).material_override=w.weather
 		var door=w.solid(face+Vector3.UP*1.65,Vector3(2.44,3.7,.37),false)
 		var panel=Carve.new()
@@ -52,7 +53,11 @@ func build(w):
 		for j in [-1,1]:
 			panel.block(Vector3(0,j*1.23,.22),Vector3(2.4,.18,.13),GOLD)
 			for x in [-1,1]: panel.oval(Vector3(x*.93,j*1.23,.31),Vector3.ONE*.08,WOOD)
-		panel.oval(Vector3.BACK*.26,Vector3(.57,.57,.09),GOLD,14)
+		panel.beam(Vector3.BACK*.223,Vector3.BACK*.281,.69,.67,WOOD,16)
+		panel.beam(Vector3.BACK*.276,Vector3.BACK*.35,.595,.543,GOLD,16)
+		for j in 8:
+			var pin=Vector3.RIGHT.rotated(Vector3.BACK,TAU*j/8)*.453
+			panel.oval(pin+Vector3.BACK*.356,Vector3(.046,.046,.031),"ffef95",6,4)
 		panel.oval(Vector3(0,.12,.36),Vector3(.14,.14,.05),WOOD)
 		panel.block(Vector3(0,-.1,.37),Vector3(.12,.4,.07),WOOD)
 		panel.attach(door)

@@ -5,7 +5,7 @@ extends MeshInstance3D
 const INK="422317"
 const BARK="773c20"
 const Forest=preload("res://scripts/art/forest_gear.gd")
-const EDGE="92725c"
+const Craft=preload("res://scripts/art/woodcraft.gd")
 const BRASS="ffc242"
 const WOOD="a64d29"
 const MINT="57ffe2"
@@ -41,13 +41,9 @@ func present(camera,id,gear,blend,kick):
 	position=Vector3(0,-half_height*3.6*(1-blend),unit*.065*kick)
 
 func ring(m,radius,depth,tint):
-	for i in 40:
-		var a=Vector2.from_angle(i*TAU/40)*radius
-		var b=Vector2.from_angle((i+1)*TAU/40)*radius
-		var start=Vector3(a.x,a.y,-depth)
-		var finish=Vector3(b.x,b.y,-depth)
-		m.beam(start,finish,.026,.026,INK,6)
-		m.beam(start+Vector3.BACK*.025,finish+Vector3.BACK*.025,.006,.006,tint,5)
+	Craft.tube(m,Vector3.FORWARD*depth,[[0,radius+.027],[-.023,radius+.014,INK],
+		[-.025,radius+.006,BRASS],[-.025,radius-.006,tint],[-.023,radius-.02,INK],
+		[.028,radius-.027,INK],[.028,radius+.027,BARK],[0,radius+.027,INK]],36)
 	m.block(Vector3(0,-radius-.095,-depth),Vector3(.19,.19,.09),BARK)
 
 func sling(m):
@@ -58,11 +54,11 @@ func sling(m):
 	for side in [-1,1]:
 		var fork=Vector3(side*.58,.27,-2.4)
 		m.beam(Vector3(0,-.77,-2.3),fork,.155,.082,"ce7035")
-		m.beam(fork-Vector3(side*.095,.17,0),fork,.113,.105,INK)
+		m.beam(fork-Vector3(side*.095,.17,0),fork,.113,.105,"e93821")
 		m.oval(fork,Vector3.ONE*.115,BRASS)
 		m.beam(fork,Vector3(side*.13,-.35,-.98),.033,.04,BRASS)
 	m.oval(Vector3(0,-.4,-1),Vector3(.23,.17,.12),"653631")
-	m.oval(Vector3(0,-.32,-1.04),Vector3.ONE*.155,EDGE)
+	m.oval(Vector3(0,-.32,-1.04),Vector3.ONE*.155,"ffa936")
 
 func bow(m):
 	for side in [-1,1]:
@@ -71,7 +67,11 @@ func bow(m):
 		m.beam(end,Vector3(0,-.34,-.95),.013,.012,"ffe8ac")
 		m.beam(Vector3(.38,side*.28,-2.2),Vector3(.39,side*.36,-2.2),.13,.13,BRASS)
 	m.beam(Vector3(0,-.38,-.9),Vector3(0,-.26,-3),.047,.037,"f0ae52")
-	m.beam(Vector3(0,-.26,-2.92),Vector3(0,-.135,-3.38),.12,.001,BARK,4)
+	m.beam(Vector3(0,-.26,-2.92),Vector3(0,-.216,-3.26),.062,.117,"df2f19",10)
+	m.beam(Vector3(0,-.216,-3.26),Vector3(0,-.209,-3.32),.128,.131,"ff6b42",10)
+	for s in [-1,1]:
+		var p=Vector3(.41,.58*s,-2.19)
+		m.beam(p,p+Vector3.UP*.167*s,.129,.127,"92b72b")
 
 func barrel(m,id):
 	if id=="Precision":
@@ -83,35 +83,47 @@ func barrel(m,id):
 			m.block(Vector3(.82*side,0,-1.23),Vector3(.05,.25,.176),BRASS)
 			Forest.leaf(m,Vector3(.69*side,-.32,-1.21),Vector3(1.04*side,-.18,-1.23),Vector3(.046*side,.104,0),"9dcf32")
 		return
-	var palette=preload("res://scripts/art/woodcraft.gd").WOODS[id]
+	var palette=Craft.WOODS[id]
 	var accent=palette[2]
 	var length=2.18 if id=="Pistol" else 3.48
 	var base=Vector3(0,-.57,-.89)
-	m.beam(base,Vector3(0,-.5,-length),.346,.226,palette[0],12)
-	# Growth rings around the exposed cut end of the branch.
-	for i in 6:
-		var end=base+Vector3.BACK*i*.006
-		var radius=.283-i*.044
-		m.beam(end,end+Vector3.BACK*.006,radius,radius,[palette[1],"eda557"][i%2],12)
-	for j in 10:
-		var d=Vector3.RIGHT.rotated(Vector3.BACK,j*TAU/10)
-		m.beam(base+d*.34,Vector3(0,-.5,-length)+d*.217,.012,.004,palette[1],5)
-	for i in 5:
-		var t=i/5.0
-		var pos=base.lerp(Vector3(0,-.5,-length),t+.1)
-		var radius=.365-t*.13
-		m.beam(pos,pos+Vector3.FORWARD*.051,radius,radius,accent if id in ["Cannon","Blaster"] else ("c79041" if i%2 else "86af36"),12)
+	var front=Vector3(0,-.5,-length)
+	m.beam(base,front,.346,.226,palette[0],12)
+	for i in 3:
+		var p=base.lerp(front,.13+.29*i)
+		var r=.373-i*.039
+		m.beam(p,p+Vector3.FORWARD*.124,r,r,palette[1] if i==1 else BRASS,12)
+	# Raised trim on the round back plate under the notch.
+	Craft.tube(m,base,[[-.014,0],[-.014,.228,palette[1]],[-.011,.25,BRASS],
+		[-.012,.275,"ffbf32"],[-.004,.293,WOOD],[.009,.31,palette[0]]],16)
 	for side in [-1,1]:
 		var p=Vector3(.218*side,-.62,-.92)
-		Forest.leaf(m,p,p+Vector3(.357*side,.26,-.06),Vector3(.076*side,-.019,.123),accent)
-		Forest.leaf(m,p,p+Vector3(.304*side,-.13,-.04),Vector3(.057*side,.096,.095),"7dbb2c")
 		m.beam(p,p+Vector3(.132*side,-.56,.052),.097,.134,palette[0])
+		match id:
+			"Royal","Rifle","Pistol":
+				Forest.leaf(m,p,p+Vector3(.324*side,.24,-.06),Vector3(.061*side,-.073,.061),BRASS)
+			"Scatter":
+				var offset=Vector3(.236*side,-.033,0)
+				m.beam(base+offset,front+offset,.147,.139,palette[1],10)
+				m.beam(base+offset,base+offset+Vector3.BACK*.039,.153,.151,BRASS,10)
+			"Tactical":
+				for i in 5:
+					m.oval(p+Vector3(.138*side,.195-.084*i,-.134),Vector3(.083,.075,.103),"c52180" if i%2 else "83175b",7,4)
+			"Thorn":
+				for i in 3:
+					var v=p+Vector3(.117*side,.208*i,-.45*i)
+					m.beam(v,v+Vector3(side*.182,.101,-.134),.082,.006,"ffdf91",7)
+			"Cannon":
+				var cap=p+Vector3(.167*side,.318,-.217)
+				m.beam(p,cap,.071,.054,"ffe7b4")
+				m.oval(cap,Vector3(.143,.088,.128),palette[1],9,4)
+				m.oval(cap+Vector3.UP*.072,Vector3(.041,.026,.052),"ffe9b7",7,4)
+			"Blaster":
+				var tip=Vector3(.486*side,-.204,-1.571)
+				m.beam(p,tip,.035,.022,BRASS)
+				m.oval(tip,Vector3.ONE*.079,accent,8,4)
 	if id in ["Pistol","Royal","Launcher"]:
-		Forest.nut(m,base+Vector3.BACK*.061,.089,palette[1])
-	elif id=="Scatter":
-		for i in 3:
-			for side in [-1,1]:
-				m.oval(Vector3(side*.29,-.69-i*.087,-.87),Vector3(.097,.084,.13),"bc602a" if i%2 else BARK,7,4)
+		Forest.nut(m,base+Vector3.BACK*.061,.097,"ffbe20",BRASS)
 	elif id in ["Blaster","Cannon"]:
 		m.oval(base+Vector3.BACK*.06,Vector3(.108,.114,.097),accent)
 	if not optic:

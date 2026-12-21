@@ -37,6 +37,8 @@ func run():
 		for n in 4: await physics_frame
 		var r=game.raid
 		assert(r.field and r.evacuation==s.raid)
+		assert(r.forest.autumn==(not s.raid))
+		assert((r.forest.bark.get_shader_parameter("autumn")==true)==r.forest.autumn)
 		assert(r.world.targets.size()==16)
 		assert(r.riding==(not s.raid))
 		if r.riding:

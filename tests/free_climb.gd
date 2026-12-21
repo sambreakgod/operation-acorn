@@ -120,11 +120,11 @@ func run():
 	for i in 4: await physics_frame
 	check(not player.climbing,"drop from hold")
 	Input.action_release("crouch")
-	await place(Oakwood.at(Vector2(0,98.03))+Vector3.UP*.34,PI)
+	await place(Oakwood.at(Vector2(0,Oakwood.LIMIT+.03))+Vector3.UP*.34,PI)
 	Input.action_press("forward")
 	Input.action_press("jump")
 	for i in 36: await physics_frame
-	check(not player.climbing and player.position.z<98.5,"perimeter remains closed")
+	check(not player.climbing and player.position.z<Oakwood.LIMIT+.5,"perimeter remains closed")
 	Input.action_release("forward")
 	Input.action_release("jump")
 	print(passed," passed / ",errors," failed")
