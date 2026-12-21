@@ -236,12 +236,6 @@ func _draw():
 		for side in [-1,1]:
 			var root=mid+Vector2(0,18)
 			draw_colored_polygon(PackedVector2Array([root,root+Vector2(side*72,-41)*heat,root+Vector2(side*36,-4)*heat,root+Vector2(side*95,12)*heat,root+Vector2(0,19)]),tint)
-	if player.hit>0:
-		var ring_color=GOLD if raid.critical else RED
-		ring_color.a=player.hit/.16
-		for i in 4:
-			var a=PI*.5*i
-			draw_arc(mid,19+(.16-player.hit)*116,a+.48,a+1.09,10,ring_color,3,true)
 	if raid.hook.ready or raid.hook.active:
 		var grab="JUMP  •  HOOK" if raid.hook.ready else "JUMP  •  RELEASE"
 		var prompt_pos=mid if raid.hook.ready else mid+Vector2(0,122)
@@ -259,21 +253,19 @@ func _draw():
 				for j in range(1,5):
 					var tick=mid+axis*side*radius*j/5
 					draw_line(tick-axis.orthogonal()*5,tick+axis.orthogonal()*5,INK,2,true)
-	for i in 4:
-		if player.ads>.85 and player.hit<=0: break
-		var v=Vector2.RIGHT.rotated(i*PI/2+(PI/4 if player.hit>0 else 0.0))
+	if player.hit>0:
+		Encounters.impact(self,raid,mid)
+	elif player.ads<=.85:
 		var radius=5+(1-player.zoom)*5+player.bloom*13+minf(5,player.velocity.slide(Vector3.UP).length()*.6)
-		draw_line(mid+v*radius,mid+v*(radius+7),Color("452f20"),4)
-		draw_line(mid+v*radius,mid+v*(radius+7),RED if player.hit>0 else CREAM,2)
+		for i in 4:
+			var v=Vector2.RIGHT.rotated(i*PI/2)
+			draw_line(mid+v*radius,mid+v*(radius+7),Color("452f20"),4)
+			draw_line(mid+v*radius,mid+v*(radius+7),CREAM,2)
 	if player.ads>.85: draw_circle(mid,4,INK)
 	draw_circle(mid,2.5 if player.ads>.85 else 1.85,GOLD)
-	if player.on_target:
+	if player.on_target and player.hit<=0:
 		draw_arc(mid,19,-PI*.5,TAU*player.lock_time/.14-PI*.5,40,RED,3,true)
-	if raid.damage_time>0 and not player.camera.is_position_behind(raid.damage_point):
-		var hit_pos=player.camera.unproject_position(raid.damage_point)
-		hit_pos+=Vector2(78,-6-(.54-raid.damage_time)*65)
-		var tint=GOLD if raid.critical else CREAM
-		text_at(hit_pos,("◆ " if raid.critical else "")+str(raid.damage_sum),tint,23,true)
+	if not raid.feedback.numbers.is_empty(): Encounters.damage_numbers(self,raid,mid)
 	if player.busy>0 and player.action_duration>0:
 		var progress=clampf(1-player.busy/player.action_duration,0,1)
 		draw_arc(mid,26,0,TAU,48,INK,5,true)

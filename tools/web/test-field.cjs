@@ -177,3 +177,72 @@ for(const mode of ["solo","duo","hard","versus","raid","coop"]){
  assert(Holdout.valid(JSON.parse(Holdout.frame(world))));
 }
 console.log("PASS 24 extra cases, manual gun pickup, range, capacity, cover, contention and bot looting");
+
+{
+ const world=create("duo"),[shooter,mate,foe]=world.players;
+ Object.assign(shooter,{airborne:false,x:0,y:0,z:0});
+ Object.assign(mate,{airborne:false,x:1,y:0,z:0});
+ Object.assign(foe,{airborne:false,x:2,y:0,z:0,armour:20});
+ const shoot=(u,power,head=false)=>Field.accept(world,shooter.id,["hit",u.id,power,false,head]);
+ shoot(mate,20);
+ for(const change of [{x:113},{y:54},{evading:true},{airborne:true}]){
+  Object.assign(foe,change);shoot(foe,20,true);
+  Object.assign(foe,{x:2,y:0,evading:false,airborne:false});
+ }
+ assert.equal(shooter.confirms,undefined);
+ assert.equal(shooter.damage,0);
+ for(let i=0;i<8;i++)shoot(foe,16,i===7);
+ const prior=JSON.parse(Holdout.frame(world));
+ const hits=prior.players[0].confirms;
+ assert(Holdout.valid(prior));
+ assert.equal(hits.length,8);
+ assert.equal(hits.reduce((n,r)=>n+r.amount,0),120);
+ assert.equal(hits[0].armour,16);
+ assert.equal(hits[1].armour,4);
+ assert.deepEqual(hits.filter(r=>r.broke),[hits[1]]);
+ assert.deepEqual(hits[7],{seq:8,target:foe.id,amount:8,armour:0,broke:false,head:true,result:"down"});
+ shoot(foe,40);
+ assert.deepEqual(shooter.confirms,hits);
+ Rivals.eliminate(world,foe);Field.resolve(world);Field.resolve(world);
+ assert.equal(shooter.kills,1);
+ assert.deepEqual(shooter.confirms.slice(8),[{seq:9,target:foe.id,amount:0,armour:0,broke:false,head:false,result:"kill"}]);
+ assert.deepEqual(shooter.confirms.slice(0,8),hits);
+ const frame=JSON.parse(Holdout.frame(world));
+ assert(Holdout.valid(frame));
+ const first=frame.players[0].confirms[0];
+ for(const bad of [{seq:2},{amount:201},{target:0},{result:"win"},{head:1},{armour:99}]){
+  frame.players[0].confirms[0]={...first,...bad};
+  assert(!Holdout.valid(frame));
+ }
+ world.step+=13;Field.before(world);
+ assert.equal(shooter.confirms,undefined);
+ const next=world.players[3];
+ Object.assign(next,{x:2,y:0,z:0,airborne:false});
+ shoot(next,10);
+ assert(shooter.confirms[0].seq>9);
+ Field.hit(world,next,shooter,1);
+ assert.equal(next.confirms,undefined);
+}
+{
+ const world=create("coop"),[shooter]=world.players,bug=world.bugs[0];
+ Object.assign(shooter,{x:bug.x,y:bug.y,z:bug.z});
+ Field.accept(world,0,["hit",-bug.id,200,false,true]);
+ Field.accept(world,0,["hit",-bug.id,200,false,true]);
+ assert.deepEqual(shooter.confirms,[{seq:1,target:-bug.id,amount:bug.max,armour:0,broke:false,head:true,result:"kill"}]);
+ Field.resolve(world);
+ assert(Holdout.valid(JSON.parse(Holdout.frame(world))));
+}
+{
+ const ids=Array.from({length:12},(_,i)=>i);
+ const world=Field.create(ids,1800,"raid",ids.map(id=>({team:id%4,kit:["Rifle","Vest","Helmet","Pack"]})));
+ for(const id of ids){
+  const player=world.players[id],victim=world.players[(id+1)%12];
+  for(let i=0;i<12;i++)Field.hit(world,player,victim,1);
+  assert.equal(player.confirms.length,10);
+ }
+ const wire=Holdout.frame(world);
+ assert(wire.length<26000);
+ assert(Holdout.valid(JSON.parse(wire)));
+ assert(world.players.reduce((n,u)=>n+(u.confirms?.length||0),0)<=60);
+}
+console.log("PASS host-confirmed hits, plate breaks, pellets, finish credit, bug kills and bounded network frames");

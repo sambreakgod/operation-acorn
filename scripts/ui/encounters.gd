@@ -1,36 +1,102 @@
 extends RefCounted
 
+const CYAN=Color("70edff")
+
+static func impact(hud,raid,mid):
+	var feedback=raid.feedback
+	var cue=feedback.marker
+	var t=raid.player.hit/feedback.MARK_TIME
+	var col=hud.CREAM
+	match cue:
+		"armour","break": col=CYAN
+		"headshot","down": col=hud.GOLD
+		"kill": col=hud.RED
+	var fade=smoothstep(0,.42,t)
+	var edge=Color(hud.INK,fade)
+	col.a=fade
+	var gap=7+5*t*t
+	var length=14 if cue in ["break","kill"] else 9
+	for i in 4:
+		var axis=Vector2.RIGHT.rotated(PI*.5*i+PI*.25)
+		var a=mid+axis*gap
+		var b=a+axis*length
+		hud.draw_line(a,b,edge,6,true)
+		hud.draw_line(a,b,col,3,true)
+		if cue in ["break","kill"]:
+			var tip=b+axis*(5+(1-t)*10)
+			hud.draw_line(tip,tip+axis*5,edge,5,true)
+			hud.draw_line(tip,tip+axis*5,col,2,true)
+	if cue in ["headshot","down"]:
+		var p=mid+Vector2.UP*19 if cue=="headshot" else mid+Vector2.DOWN*19
+		var v=6 if cue=="headshot" else -6
+		var arrow=PackedVector2Array([p+Vector2(-7,v),p,p+Vector2(7,v)])
+		hud.draw_polyline(arrow,edge,6,true)
+		hud.draw_polyline(arrow,col,3,true)
+
+static func damage_numbers(hud,raid,mid):
+	var cam=raid.player.camera
+	var occupied=[]
+	# Keep the newest hit nearest the target. Shift overlapping splash hits.
+	for i in range(raid.feedback.numbers.size()-1,-1,-1):
+		var hit=raid.feedback.numbers[i]
+		if cam.is_position_behind(hit.point): continue
+		var p=cam.unproject_position(hit.point)
+		if not Rect2(Vector2.ZERO,hud.size).has_point(p): continue
+		var age=raid.feedback.LIFETIME-hit.time
+		var px=22+roundi(5*(1-smoothstep(0,.10,age)))
+		var line=("◆ " if hit.head else "")+str(maxi(1,roundi(hit.total)))
+		var width=hud.numerals.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+		p.x+=-74-width if p.x>hud.size.x-160 else 74
+		p.y-=age*58
+		if absf(p.x+width*.5-mid.x)<48 and absf(p.y-mid.y)<46: p.x=mid.x+74
+		for box in occupied:
+			if box.intersects(Rect2(p-Vector2(3,px),Vector2(width+6,px+6))): p.y=box.position.y-6
+		if p.y<px or p.x<0 or p.x+width>hud.size.x: continue
+		occupied.append(Rect2(p-Vector2(3,px),Vector2(width+6,px+6)))
+		var col=hud.GOLD if hit.head else (CYAN if hit.armour>0 else hud.CREAM)
+		col.a=smoothstep(0,.18,hit.time)
+		hud.draw_string_outline(hud.numerals,p,line,HORIZONTAL_ALIGNMENT_LEFT,-1,px,5,Color(hud.INK,col.a))
+		hud.draw_string(hud.numerals,p,line,HORIZONTAL_ALIGNMENT_LEFT,-1,px,col)
+
 static func combat(hud,raid,mid):
 	timing_cues(hud,raid.player,mid)
 	var unit=raid.player.under_sight
 	if not is_instance_valid(unit) and raid.health_time>0: unit=raid.last_victim
 	var cam=raid.player.camera
-	if is_instance_valid(unit) and not unit.dead and not unit.boss and not unit.elite:
+	if is_instance_valid(unit) and unit.visible and unit.hp>0 and not unit.dead and not unit.boss and not unit.elite:
 		var center=unit.center()
 		if center.distance_squared_to(cam.global_position)<48*48 and not cam.is_position_behind(center) and not raid.blocked(cam.global_position,center):
 			var point=cam.unproject_position(center+Vector3.UP*unit.mid)+Vector2(0,-35)
+			# The squad overlay already prints nearby player names at this height.
+			var tag=unit.position+Vector3.UP*2.25
+			var named=raid.standing and unit.rival and tag.distance_to(cam.global_position)<=23 and not raid.blocked(cam.global_position,tag)
+			if named: point=cam.unproject_position(tag)+Vector2(0,9)
 			var current=clampf(unit.hp/unit.max_hp,0,1)
 			var trail=raid.chip/unit.max_hp if unit==raid.last_victim and raid.health_time>0 else current
 			if point.y>106 and point.y<hud.size.y-100:
 				var title=unit.kind.to_upper() if unit.keeper<0 else "GUARDIAN"
 				if unit.cargo: title="CARRIER"
 				var tint=hud.GOLD if unit.keeper>=0 else hud.RED
-				hud.text_at(point-Vector2(0,7),title+"   "+str(ceili(unit.hp)),hud.CREAM,16,true)
+				if named: hud.text_at(point+Vector2(62,9),str(ceili(unit.hp)),hud.CREAM,15)
+				else: hud.text_at(point-Vector2(0,7),title+"   "+str(ceili(unit.hp)),hud.CREAM,16,true)
 				hud.plate(point-Vector2(57,2),Vector2(114,12))
 				hud.draw_rect(Rect2(point-Vector2(55,0),Vector2(110*clampf(trail,0,1),8)),hud.CREAM)
 				hud.draw_rect(Rect2(point-Vector2(55,0),Vector2(110*current,8)),tint)
 				if unit.armour.hp>0:
-					hud.draw_rect(Rect2(point+Vector2(-55,10),Vector2(110*unit.armour.hp/unit.armour.max_hp,5)),hud.MINT)
-	if raid.armour_time>0:
-		hud.text_at(mid+Vector2(0,63),"SHELL BROKEN" if raid.cracked else "SHELL HIT",hud.MINT,17,true)
+					hud.draw_rect(Rect2(point+Vector2(-55,10),Vector2(110*unit.armour.hp/unit.armour.max_hp,5)),CYAN)
+	if raid.armour_time>0 and not raid.hook.ready:
+		var kind="ARMOUR" if raid.standing else "SHELL"
+		hud.text_at(mid+Vector2(0,60),kind+(" BROKEN" if raid.cracked else " HIT"),CYAN,17,true)
 	if raid.kill_time>0:
 		var point=mid+Vector2(0,-91-9*smoothstep(.0,.24,raid.kill_time))
 		var line=raid.elimination
-		if raid.streak>1: line+="    ×"+str(raid.streak)
-		var w=hud.font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+38
+		if raid.streak>1 and not raid.downed: line+="    ×"+str(raid.streak)
+		var tint=hud.GOLD if raid.downed or not raid.standing else hud.RED
+		var px=hud.fit_size(line,18,minf(440,hud.size.x-60))
+		var w=hud.font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+38
 		hud.plate(point-Vector2(w*.5,26),Vector2(w,38))
-		hud.draw_rect(Rect2(point-Vector2(w*.5,26),Vector2(4,38)),hud.GOLD)
-		hud.text_at(point,line,hud.GOLD,18,true)
+		hud.draw_rect(Rect2(point-Vector2(w*.5,26),Vector2(4,38)),tint)
+		hud.text_at(point,line,tint,px,true)
 
 static func marker(hud,point,level,r):
 	var col=Color(hud.raid.treasures.TINT[level])

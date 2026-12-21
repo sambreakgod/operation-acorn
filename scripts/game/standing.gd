@@ -22,6 +22,7 @@ var last_armour=0
 var last_gun=""
 var concealed=false
 var previous_hits=0
+var last_confirm=0
 var world=preload("res://scripts/world/match_wood.gd").new()
 var spectator=-1
 var witness=0
@@ -100,16 +101,48 @@ func damage(target,amount,from,friendly,headshot=false,weapon_id=""):
 	if field: squad.bridge.impact(target.get_meta("seat"),power,target.snared>0,headshot)
 	elif squad.bridge: squad.bridge.impact(target.get_meta("seat"),power,target.snared>0)
 	target.snared=0
+	# Field games can reject a hit (e.g. a dodge). Only the legacy bridge
+	# lacks confirmations and needs local feedback.
+	if field: return
 	target.visual.sting=1
-	last_victim=target
-	chip=target.hp
-	health_time=1.2
-	damage_sum=power
-	damage_time=.54
-	damage_point=target.center()+Vector3.UP*target.mid
-	critical=headshot
-	player.hit=.16
-	sound.play("ping" if headshot else "hit",.6)
+	record_hit(target,target.hp,minf(target.hp,power),0,false,headshot,"")
+
+func confirm_hits(mine,snapshot):
+	var receipts=mine.get("confirms",[])
+	if receipts.is_empty() or receipts.back().seq<=last_confirm: return
+	# A solo down and the resulting kill can arrive in the same snapshot.
+	var finished={}
+	for event in receipts:
+		if event.seq>last_confirm and event.result=="kill" and event.amount==0:
+			finished[int(event.target)]=true
+	for event in receipts:
+		if event.seq<=last_confirm: continue
+		last_confirm=int(event.seq)
+		var id=int(event.target)
+		var target=units.get(id) if id>=0 else insects.get(-id)
+		if not is_instance_valid(target) or not target is Enemy: target=null
+		var result=event.result
+		if result=="down" and finished.has(id):
+			result="kill"
+			finished.erase(id)
+		elif result=="kill" and event.amount==0 and not finished.has(id):
+			continue
+		if target and event.amount>0: target.visual.sting=1
+		record_hit(target,target.hp if target else 0,event.amount,event.armour,event.broke,event.head,result)
+		if result=="": continue
+		var victim=target.kind if target else ("Rival" if id>=0 else "Insect")
+		for u in snapshot.players:
+			if u.id==id:
+				victim=u.name
+				break
+		downed=result=="down"
+		kill_time=1.35
+		elimination=("DOWNED" if downed else "ELIMINATED")+"   •   "+victim.to_upper()
+		if event.head: elimination+="   •   HEADSHOT"
+		if not downed and id>=0:
+			streak=streak+1 if streak_time>0 else 1
+			streak_time=4.0
+	feedback.flush(sound)
 
 func send_pose():
 	if riding: return
@@ -132,7 +165,9 @@ func send_pose():
 func sync_frame(snapshot):
 	clock.elapsed=snapshot.elapsed
 	var mine=squad.my_unit
-	if field: field_frame(snapshot,mine)
+	if field:
+		confirm_hits(mine,snapshot)
+		field_frame(snapshot,mine)
 	var ratio=player.traits[4]/100.0
 	var hp=mine.hp*ratio
 	if hp<previous_hp:

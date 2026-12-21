@@ -9,7 +9,7 @@ class MockRoom:
 	func seat(): return slot
 	func terrain(value): assert(JSON.parse_string(value).size()>2)
 	func scout(x,y,z,yaw,run,change,dodge): sent.append([x,y,z,yaw,run,change,dodge])
-	func impact(id,power,snare,_head=false): hits.append([id,power,snare])
+	func impact(id,power,snare,_head=false): hits.append([id,power,snare,_head])
 	func pauseSolo(_value): pass
 	func command(op,n=0,_b=0): orders.append([op,n])
 	func selected(): return "[]"
@@ -131,6 +131,38 @@ func run():
 		game.menus.change("Map")
 		await process_frame
 		game.menus.change("")
+		if kind in ["duo","solo"]:
+			var foe=s.players.back()
+			var target=r.units[int(foe.id)]
+			var mine=s.players[0]
+			r.damage(target,18,r.player.position,true,true)
+			assert(room.hits.back()==[int(foe.id),18,false,true])
+			assert(r.feedback.numbers.is_empty() and r.player.hit<=0)
+			mine.confirms=[{"seq":3,"target":foe.id,"amount":18,"armour":10,"broke":true,"head":true,"result":""}]
+			s.step+=1
+			for n in 3: await physics_frame
+			assert(r.cracked and r.feedback.marker=="break" and r.feedback.numbers[0].head)
+			s.step+=1
+			for n in 3: await physics_frame
+			assert(r.feedback.numbers[0].total==18)
+			mine.confirms.append({"seq":6,"target":foe.id,"amount":16,"armour":0,"broke":false,"head":false,"result":"down"})
+			var kill={"seq":7,"target":foe.id,"amount":0,"armour":0,"broke":false,"head":false,"result":"kill"}
+			foe.hp=0
+			if kind=="solo": mine.confirms.append(kill)
+			s.step+=1
+			for n in 3: await physics_frame
+			if kind=="duo":
+				assert(r.downed and r.streak==0 and r.feedback.marker=="down")
+				for n in 40: await physics_frame
+				mine.confirms.append(kill)
+				s.step+=1
+				for n in 3: await physics_frame
+				assert(r.player.hit<=0 and r.feedback.numbers.is_empty())
+			else: assert(r.feedback.marker=="kill")
+			assert(not r.downed and r.elimination.contains(foe.name.to_upper()) and r.streak==1)
+			s.step+=1
+			for n in 3: await physics_frame
+			assert(r.streak==1)
 		if kind=="duo":
 			s.players[0].out=true
 			s.players[0].hp=0
@@ -142,9 +174,11 @@ func run():
 			var fallen=s.players.back()
 			fallen.hp=0
 			fallen.bleed=300
-			s.bugs.pop_back()
+			var bug=s.bugs.pop_back()
+			s.players[0].confirms=[{"seq":1,"target":-bug.id,"amount":bug.hp,"armour":0,"broke":false,"head":false,"result":"kill"}]
 			s.step+=1
 			for n in 3: await physics_frame
+			assert(r.feedback.marker=="kill" and r.feedback.numbers.back().total==bug.hp)
 			assert(r.insects.size()==4 and r.units[int(fallen.id)].collision_layer==2)
 		s.players[0].place=1
 		s.players[0].boarded=s.raid

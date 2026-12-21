@@ -219,6 +219,11 @@ func run():
 	p.timing.warn(r)
 	game.hud.queue_redraw()
 	await capture("combat")
+	p.busy=0
+	stag.armour.fit(stag,10)
+	r.damage(stag,24,p.position,true)
+	game.hud.queue_redraw()
+	await capture("impact")
 	game.hud.hide()
 	r.add_child(lens)
 	lens.current=true

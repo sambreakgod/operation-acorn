@@ -20,7 +20,14 @@ const TONES={
 	"Sling":[.18,497,-419,.15],"Rifle":[.15,144,-87,.73],"Pistol":[.24,229,-170,.66],
 	"Scatter":[.42,118,-84,.85],"Royal":[.39,407,-360,.57],"hurt":[.21,147,-110,.37],
 	"buzz":[.47,119,130,.43],"hit":[.083,1002,-650,.3],
-	"rain":[4.0,0,0,1.0],"day":[4.0,1450,320,.55],"night":[4.0,2900,180,.38]
+	"rain":[4.0,0,0,1.0],"day":[4.0,1450,320,.55],"night":[4.0,2900,180,.38],
+	# Short scored cues. Each strike is [delay, length, start Hz, end Hz, gain].
+	# The regular body hit uses the existing dry wood tick in woodland.res.
+	"armour":[[0,.095,785,714,.71],[0,.062,1984,1850,.32]],
+	"break":[[0,.071,1125,301,.8],[.016,.057,2530,1640,.51],[.043,.093,1360,520,.59]],
+	"headshot":[[0,.069,1360,1230,.63],[.013,.12,1864,1864,.56]],
+	"down":[[0,.109,690,619,.73],[.061,.146,469,412,.72]],
+	"kill":[[0,.106,622,622,.72],[.053,.112,932,932,.63],[.109,.165,1244,1244,.55]]
 }
 var spatial=[]
 var cursor=0
@@ -62,10 +69,18 @@ func blend(night,rain=0.0):
 
 func play(key,gain=1.0):
 	if AudioServer.get_driver_name()=="Dummy": return
+	_play_voice(key,gain,randf_range(.944,1.057))
+
+func impact(cue):
+	if AudioServer.get_driver_name()=="Dummy": return
+	# Fixed pitches make a descending down and a rising elimination recognisable.
+	_play_voice(cue,.67 if cue=="hit" else .85,1.0)
+
+func _play_voice(key,gain,pitch):
 	var voice=voices[next]
 	next=(next+1)%voices.size()
 	voice.stream=streams[key]
-	voice.pitch_scale=randf_range(.944,1.057)
+	voice.pitch_scale=pitch
 	voice.volume_db=linear_to_db(gain)-9
 	voice.play()
 
@@ -84,6 +99,9 @@ func synth(key,cfg):
 	var s=AudioStreamWAV.new()
 	s.format=AudioStreamWAV.FORMAT_16_BITS
 	s.mix_rate=22050
+	if cfg[0] is Array:
+		s.data=_strikes(cfg,s.mix_rate)
+		return s
 	var n=int(cfg[0]*s.mix_rate)
 	var buf=PackedByteArray()
 	buf.resize(2*n)
@@ -144,6 +162,26 @@ func synth(key,cfg):
 		s.loop_end=n
 	return s
 
+# Used once for missing clips at startup, or offline by tools/bake_audio.gd.
+# Mix the strikes into a single clip so a busy firefight uses one voice per cue.
+func _strikes(score,rate):
+	var samples=PackedFloat32Array()
+	for note in score:
+		var start=roundi(note[0]*rate)
+		var count=roundi(note[1]*rate)
+		if start+count>samples.size(): samples.resize(start+count)
+		var phase=0.0
+		for i in count:
+			var f=float(i)/count
+			var envelope=minf(1.,i*1000./rate)*(1.-f)*(1.-f)
+			phase+=TAU*lerpf(note[2],note[3],f)/rate
+			var ring=sin(phase)+.28*sin(phase*2.47)*envelope
+			samples[start+i]+=note[4]*ring*envelope
+	var buf=PackedByteArray()
+	buf.resize(samples.size()*2)
+	for i in samples.size():
+		buf.encode_s16(2*i,roundi(29000*tanh(samples[i])))
+	return buf
 
 func _exit_tree():
 	for player in loops+voices+spatial:
