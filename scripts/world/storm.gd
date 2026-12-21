@@ -1,6 +1,5 @@
 extends RefCounted
 
-var gusts
 var fog
 var lightning
 var peak=0.0
@@ -9,25 +8,6 @@ var thunder_at=INF
 var last_strike=-INF
 
 func setup(w):
-	gusts=CPUParticles3D.new()
-	gusts.amount=66 if w.light.shadow_enabled else 30
-	gusts.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
-	gusts.emission_box_extents=Vector3(11,1,11)
-	gusts.lifetime=5
-	gusts.preprocess=3
-	gusts.angular_velocity_min=95
-	gusts.angular_velocity_max=255
-	gusts.particle_flag_rotate_y=true
-	gusts.scale_amount_min=.44
-	gusts.scale_amount_max=1.22
-	gusts.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var leaf=Carve.new()
-	for s in [-1,1]:
-		leaf.tri(Vector3(0,0,.28),Vector3(.17*s,.065,-.02),Vector3(0,0,-.19),"ff902b" if s<0 else "f04619")
-		leaf.tri(Vector3(0,0,.18),Vector3(.21*s,0,.14),Vector3(0,0,-.12),"ffd43e")
-	leaf.beam(Vector3(0,0,.23),Vector3(0,0,-.26),.006,.009,"ac4922",4)
-	gusts.mesh=leaf.bake()
-	w.add_child(gusts)
 	fog=CPUParticles3D.new()
 	fog.amount=18 if w.light.shadow_enabled else 9
 	fog.lifetime=9
@@ -75,9 +55,6 @@ func tick(raid,cycle,rain,mist,under):
 	var p=raid.player.position
 	var w=raid.forest
 	peak=smoothstep(.56,.97,rain)*smoothstep(101,110,cycle)*(1-smoothstep(126,136,cycle))
-	gusts.position=p+Vector3(-3,8,0)
-	gusts.gravity=Vector3(.52+rain*1.36,-.97,.31*sin(t*.36))
-	gusts.visible=not under
 	fog.position=p+Vector3(-5,1.1,0)
 	fog.visible=mist>.01 and not under
 	fog.color=Color(.87,.97,1,.23*mist)

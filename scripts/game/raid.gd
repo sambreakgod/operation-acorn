@@ -660,7 +660,7 @@ func tick(dt,c):
 			sweep_ammo(near)
 	if standing:
 		forest.cycle(clock.sky_time(),player.position)
-		sky.tick(self)
+		sky.tick(self,dt)
 		forest.pond_fx.tick(player,dt)
 		wildlife.tick(self,dt)
 		return
@@ -693,7 +693,7 @@ func tick(dt,c):
 	vaults.tick(self)
 	course.tick(self,dt)
 	forest.cycle(clock.sky_time(),player.position)
-	sky.tick(self)
+	sky.tick(self,dt)
 	forest.pond_fx.tick(player,dt)
 	wildlife.tick(self,dt)
 	if levels.update(self,dt): return

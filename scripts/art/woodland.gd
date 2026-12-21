@@ -14,6 +14,15 @@ static func crown(index):
 	tint.a=.25
 	return tint
 
+# The two triangles of each hanging leaf share a flexible midrib. UV.y
+# carries the wind weight, leaving the rest of the mesh rigid by default.
+static func pendant(m,base,mid,side,tip,tone,highlight):
+	m.uv.resize(m.v.size())
+	m.tri(base,mid+side,tip,tone)
+	m.tri(base,tip,mid-side,highlight)
+	for weight in [0.,.44,1.,0.,1.,.44]:
+		m.uv.append(Vector2(0.,weight))
+
 static func distant_oak(index):
 	var m=Carve.new()
 	m.beam(Vector3.DOWN,Vector3.UP*18,1.16,.67,BARK[index+1],8,.34)
@@ -32,9 +41,61 @@ static func distant_oak(index):
 			var leaf=edge+axis*1.42-Vector3.UP*.62
 			var peak=leaf+axis*1.53-Vector3.UP*(.94+.51*sin(j*4+i))
 			var mid=leaf.lerp(peak,.48)
-			m.tri(leaf,mid+across,peak,tint)
-			m.tri(leaf,peak,mid-across,tint.lightened(.22))
+			pendant(m,leaf,mid,across,peak,tint,tint.lightened(.22))
 	return m.bake()
+
+# A hooked twig with a pair of folded leaves at each joint. Sway grows
+# from the attachment point so each blade moves with its stem.
+static func spray(m,root,d,size,index):
+	var start=m.v.size()
+	var side=d.cross(Vector3.UP)
+	var points=[Vector3.ZERO,d*.46+Vector3.UP*.29,
+		d*.87+Vector3.UP*.23+side*.13,d*1.17-Vector3.UP*.08+side*.095]
+	var twig=[]
+	for i in 4:
+		var center=root+points[i]*size
+		var radius=(.063-.017*i)*size
+		twig.append([center+side*radius,center+Vector3.UP*radius,center-(Vector3.UP+side)*radius*.72])
+	m.skin(twig,BARK[2],.28)
+	for i in range(1,4):
+		var joint=root+points[i]*size
+		for s in [-1,1]:
+			var axis=d.rotated(Vector3.UP,s*(1.51-.26*i))
+			var width=axis.cross(Vector3.UP)*size*.152
+			var n=sin(index+i*2.4+s)
+			var end=joint+(axis*(.365+.058*n)-Vector3.UP*(.12*i+.085*n))*size
+			var rib=joint.lerp(end,.51)+Vector3.UP*size*.095
+			var tint=crown(index+i+s)
+			for face in [-1,1]:
+				var wing=width*face
+				var a=joint.lerp(end,.32)+wing*.92
+				var b=joint.lerp(end,.62)+wing*.81
+				var tone=tint.lightened(.19) if face==1 else tint.darkened(.18)
+				if face<0:
+					m.tri(joint,a,rib,tone)
+					m.tri(a,b,rib,tone.darkened(.06))
+					m.tri(b,end,rib,tone.lightened(.12))
+				else:
+					m.tri(joint,rib,a,tone)
+					m.tri(a,rib,b,tone.darkened(.06))
+					m.tri(b,rib,end,tone.lightened(.12))
+	m.uv.resize(m.v.size())
+	for i in range(start,m.v.size()):
+		m.uv[i]=Vector2(0.,smoothstep(.13,1.51,m.v[i].distance_to(root)/size))
+
+static func knot(m,center,normal):
+	var side=normal.cross(Vector3.UP)
+	var rings=[]
+	for i in 8:
+		var a=TAU*i/8.
+		var p=side*.144*sin(a)*(1.-.29*cos(a))+Vector3.UP*(.31*cos(a))
+		rings.append([center+p,center+p*.77+normal*.064,center+p*.5+normal*.044])
+	for i in 8:
+		var a=rings[i]
+		var b=rings[(i+1)%8]
+		m.quad(b[0],a[0],a[1],b[1],"67321e" if i<4 else "ac5927")
+		m.quad(b[1],a[1],a[2],b[2],"e79742" if i in [3,4,5] else "8c4923")
+		m.tri(b[2],a[2],center+normal*.018,"412027")
 
 static func oak(index,forks=null):
 	var m=Carve.new()
@@ -48,6 +109,14 @@ static func oak(index,forks=null):
 			ring.append(Vector3(r*cos(a)+.021*row[0],row[0],r*sin(a)))
 		rings.append(ring)
 	m.skin(rings,"884436",.26)
+	# Set a pair of knots on the actual fluted trunk facets. All new
+	# details use the variant index so the old placement RNG stays intact.
+	for j in 2:
+		var i=(3+index*4+j*8)%count
+		var a=rings[2][i].lerp(rings[3][i],.11+j*.39)
+		var b=rings[2][(i+1)%count].lerp(rings[3][(i+1)%count],.11+j*.39)
+		var normal=(b-a).cross(Vector3.DOWN).normalized()
+		knot(m,a.lerp(b,.5)+normal*.014,normal)
 	for i in count:
 		var d=Vector3.RIGHT.rotated(Vector3.UP,TAU*i/count)
 		var root=d*randf_range(1.55,2.55)
@@ -96,9 +165,14 @@ static func oak(index,forks=null):
 				var base=edge+outward*size*.33
 				var tip=base+(outward*.32-Vector3.UP*(.18+.18*sin(i+j+k)))*size
 				var ridge=base.lerp(tip,.45)
-				m.tri(base,ridge+side,tip,tone.darkened(.11))
-				m.tri(base,tip,ridge-side,tone.lightened(.24))
+				pendant(m,base,ridge,side,tip,tone.darkened(.11),tone.lightened(.24))
+		if (i+index*2)%6==0:
+			spray(m,elbow.lerp(end,.66),d.rotated(Vector3.UP,1.18),1.56,i+index)
 	m.oval(Vector3(0,22,0),Vector3(6,4,6),crown(index),10,6)
+	for i in 4:
+		var d=Vector3.RIGHT.rotated(Vector3.UP,2.4*i+index*.83)
+		var height=2.74+i*1.27+.19*index
+		spray(m,d*.86+Vector3(.021*height,height,0),d,1.+i*.11,i+index)
 	return m.bake()
 
 static func bracket(m,d,y):
@@ -166,6 +240,8 @@ static func cluster(kind,caps=null):
 			m.tri(foot,crease,elbow+side,col)
 			m.tri(elbow-side,crease,end,col)
 			m.tri(crease,elbow+side,end,Color(col).lightened(.19))
+			for weight in [0.,.45,.54,0.,.54,.45,.45,.54,1.,.54,.45,1.]:
+				m.uv.append(Vector2(1.,weight))
 		else:
 			var d=Vector3.RIGHT.rotated(Vector3.UP,i*2.71)
 			m.tri(p+Vector3.UP*.041,p+d*.24,p+d.cross(Vector3.UP)*.134,LEAF.pick_random())

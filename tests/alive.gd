@@ -66,7 +66,7 @@ func start():
 	check(r.sky.storm.thunder_at==INF,"delayed thunder once")
 	r.clock.elapsed=166
 	r.sky.tick(r)
-	check(r.sky.storm.fog.visible and r.sky.storm.gusts.visible and not r.sky.drops.visible,"mist and autumn leaves")
+	check(r.sky.storm.fog.visible and w.drift.node.visible and w.drift.active>0 and not r.sky.drops.visible,"mist and autumn leaves")
 	var ev=r.events
 	ev.ambush_at=25
 	ev.ambush(r,50)
