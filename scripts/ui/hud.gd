@@ -97,12 +97,12 @@ func _draw():
 			tint=GOLD
 		if raid.exit_index>=0: goal="Call the bird"
 		if not clock.can_call(): goal="Airspace closed"
-		if clock.can_call() and raid.exit_index<0: guide_arrow(offset,tint)
+		if player.ads<.5 and clock.can_call() and raid.exit_index<0: guide_arrow(offset,tint)
 		text_at(Vector2(x,top+31),goal+("   %d m"%ceil(offset.length()) if raid.exit_index<0 and clock.can_call() else ""),tint,20,true)
 	elif clock.beacon==-1:
 		text_at(Vector2(x,top+31),"◆ "+Oakwood.CALLSIGNS[index]+"  %dm"%offset.length(),MINT,20,true)
 	if clock.beacon!=-1:
-		if raid.easy and offset.length()>4: guide_arrow(offset,MINT)
+		if player.ads<.5 and raid.easy and offset.length()>4: guide_arrow(offset,MINT)
 		var secs=clock.arrival-clock.elapsed
 		var bx=info+148
 		plate(Vector2(info,top),Vector2(296,67))
@@ -119,12 +119,23 @@ func _draw():
 	if raid.prompt!="":
 		plate(Vector2(x-162,mid.y+86),Vector2(324,44))
 		text_at(Vector2(x,mid.y+114),("USE" if controls.mobile else "[ E ]")+"   "+raid.prompt,GOLD,17,true)
+	var scoped=player.ads>.98 and player.weapon=="Precision"
+	if scoped:
+		var radius=size.y*.272
+		for axis in [Vector2.RIGHT,Vector2.DOWN]:
+			for side in [-1,1]:
+				draw_line(mid+axis*side*9,mid+axis*side*radius,INK,2,true)
+				for j in range(1,5):
+					var tick=mid+axis*side*radius*j/5
+					draw_line(tick-axis.orthogonal()*5,tick+axis.orthogonal()*5,INK,2,true)
 	for i in 4:
+		if player.ads>.85 and player.hit<=0: break
 		var v=Vector2.RIGHT.rotated(i*PI/2+(PI/4 if player.hit>0 else 0.0))
 		var radius=5+(1-player.zoom)*5+player.bloom*13+minf(5,player.velocity.slide(Vector3.UP).length()*.6)
 		draw_line(mid+v*radius,mid+v*(radius+7),Color("452f20"),4)
 		draw_line(mid+v*radius,mid+v*(radius+7),RED if player.hit>0 else CREAM,2)
-	draw_circle(mid,1.85,GOLD)
+	if player.ads>.85: draw_circle(mid,4,INK)
+	draw_circle(mid,2.5 if player.ads>.85 else 1.85,GOLD)
 	if player.on_target:
 		draw_arc(mid,19,-PI*.5,TAU*player.lock_time/.14-PI*.5,40,RED,3,true)
 	if raid.damage_time>0 and not player.camera.is_position_behind(raid.damage_point):

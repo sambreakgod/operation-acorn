@@ -112,3 +112,7 @@ Run `godot --headless --fixed-fps 60 -s tests/quick.gd -- --test-profile`. The t
 Run `godot --headless --fixed-fps 60 -s tests/backpacks.gd -- --test-profile` after import. All 13 checks passed on Godot 4.7.2. Coverage includes competing crates, a full bag, exact leftovers, a retry after freeing space, deliberate drops, manual recovery, flying enemy loot, extraction persistence and protection against removing a needed pack. The quick raid test also checks that the first bird delivery contains the upgrade.
 
 Inspected the pickup message and worn pack row at 900 × 410 with touch controls enabled on Linux. Physical Android and iOS devices still need testing.
+
+### Aim down sights
+
+Run `godot --headless --fixed-fps 60 -s tests/sights.gd -- --test-profile` after import. All 26 checks passed on Godot 4.7.2. These cover eye position, camera restoration in three views, every ranged weapon, moving and looking with a fitted sight, projectile direction, reload, melee and death. The touch replay passed with both finger orders. Inspected slingshot, bow, rifle, precision scope and fitted sight renders at 900 × 410 on Linux. Physical phones and controllers still need hands-on testing.

@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/field-packs** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/sight-view** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -122,3 +122,9 @@ Push the left stick forward until it turns mint. Keep moving and double-tap an e
 Red starts at 28 kg. Look for the first bird delivery about half a minute into the raid. Walk up to it on Easy or tap **USE** on Standard (press **E** on a keyboard). The first field pack equips automatically, even with a full bag, taking Red to 46 kg. The pack itself weighs 1 kg. Extra packs can be sold after extraction but only one adds space.
 
 Open **BAG** to check your load. If you leave loot behind, drop a less valuable item nearby. Easy picks up what now fits and leaves your discarded item on the ground. To get it back, use **Recover dropped kit**. The secure pouch still starts with two slots.
+
+### Looking down the sights
+
+In Oakwood, tap **AIM** to look along your weapon. Drag the right side of the screen to line up the gold dot. Tap **EXIT** to return to your usual camera distance. You can also hold **AIM** and let go. On a computer, hold the right mouse button. On a controller, hold the left trigger.
+
+Try the slingshot first, then pick up the shotgun from the starting crate. The precision rifle has a magnified scope. Fitting a Sight gives other weapons a sight ring. Reloading lowers the weapon temporarily. The hatchet stays in third person.

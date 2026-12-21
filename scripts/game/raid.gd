@@ -373,6 +373,7 @@ func end(reason):
 	if outcome!="Extracted": forest.cache(player.position,profile.bag.duplicate(),"Lost kit",true)
 	profile.finish(reason,clock.elapsed)
 	ending=flight.DURATION if outcome=="Extracted" else 1.5
+	player.leave_sights()
 	player.model.visible=true
 	if reason=="Extracted":
 		sound.play("call")
