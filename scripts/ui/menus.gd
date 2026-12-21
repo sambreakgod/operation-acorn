@@ -1,10 +1,10 @@
 class_name Menus
 extends Control
 
-const PAPER=Color("fff9dc")
-const GOLD=Color("ffbf29")
+const PAPER=Color("fff8dd")
+const GOLD=Color("ffca43")
 const GREEN=Color("261508")
-const FAINT=Color("d4e7ba")
+const FAINT=Color("bedfd5")
 const BADGE=preload("res://assets/badge.svg")
 var main
 var profile
@@ -63,16 +63,16 @@ func place(node,x,y,w,h,parent=null):
 	node.size=Vector2(w,h)
 	return node
 
-func panel(x,y,w,h,col=Color("0d302bf9")):
+func panel(x,y,w,h,col=Color("102c30f9")):
 	var bg=Panel.new()
-	var plate=style(col,Color("d09345cb"))
+	var plate=style(col,Color("dea754e0"))
 	if w<15 or h<15:
 		plate.shadow_size=0
 		plate.set_border_width_all(0)
 	elif w>=1100 and h>=600:
 		plate.set_border_width_all(4)
 		plate.set_corner_radius_all(31)
-		plate.border_color=Color("cc8732")
+		plate.border_color=Color("d59946")
 		plate.shadow_size=9
 	bg.add_theme_stylebox_override("panel",plate)
 	return place(bg,x,y,w,h)
@@ -96,12 +96,15 @@ func configure(btn,line,callback,accent=false):
 	btn.text=line
 	btn.add_theme_font_override("font",heavy)
 	btn.add_theme_font_size_override("font_size",16)
-	var normal=style(GOLD if accent else Color("176150"),Color("ffe087" if accent else "87b779"))
+	var normal=style(GOLD if accent else Color("11655e"),Color("ffe995" if accent else "6dbeb1"))
 	normal.border_width_top=2
 	normal.border_width_bottom=3
+	normal.shadow_color=Color("8d471dcc" if accent else "031618cc")
+	normal.shadow_size=2
+	normal.shadow_offset=Vector2(0,2)
 	btn.add_theme_stylebox_override("normal",normal)
-	btn.add_theme_stylebox_override("hover",style(Color("ffe879") if accent else Color("288359"),GOLD))
-	btn.add_theme_stylebox_override("pressed",style(Color("ffa129") if accent else Color("103a32")))
+	btn.add_theme_stylebox_override("hover",style(Color("ffe879") if accent else Color("187b73"),GOLD))
+	btn.add_theme_stylebox_override("pressed",style(Color("ffa129") if accent else Color("103938")))
 	btn.add_theme_stylebox_override("focus",style(Color.TRANSPARENT,PAPER))
 	for k in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:
 		btn.add_theme_color_override(k,GREEN if accent else PAPER)
@@ -512,13 +515,16 @@ func inventory():
 	if trading:
 		for i in 6:
 			button(Catalog.SHOPS.keys()[i],81+i*186,141,179,select_shop.bind(i),shop==i,45)
+		panel(965,204,230,335,Color("194b42"))
+		preload("res://scripts/art/cast.gd").portrait(self,Catalog.SHOPS.keys()[shop],970,209,220,325)
 	else:
 		label("Tap a stack to move it. Drag onto another list item to transfer.",81,149,695,17,FAINT)
 		label("Load     %.1f  /  %d kg"%[Catalog.mass(left),profile.capacity(left)],878,147,310,18,GOLD,heavy,2)
 	label("SELL   /   STORAGE" if trading else "FIELD PACK",82,204,500,19,PAPER,heavy)
-	label("BUY   /   SUPPLIES" if trading else "SECURE POUCH   %d / %d"%[right.size(),profile.data.pouch],652,204,538,19,PAPER,heavy)
-	var a=list_box("a",81,245,544,294)
-	var b=list_box("b",651,245,544,294)
+	var buy_x=559 if trading else 651
+	label("BUY   /   SUPPLIES" if trading else "SECURE POUCH   %d / %d"%[right.size(),profile.data.pouch],buy_x+1,204,390 if trading else 538,19,PAPER,heavy)
+	var a=list_box("a",81,245,458 if trading else 544,294)
+	var b=list_box("b",buy_x,245,386 if trading else 544,294)
 	for id in Salvage.ordered(left):
 		var count=left[id]
 		var line=(id if raid and Catalog.title(id).length()>19 else Catalog.title(id))+"   ×"+str(count)

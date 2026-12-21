@@ -2,11 +2,13 @@ class_name Visor
 extends Control
 
 const Encounters=preload("res://scripts/ui/encounters.gd")
-const INK=Color("0b261fe8")
-const CREAM=Color("fffbe6")
-const GOLD=Color("ffca32")
-const MINT=Color("baf454")
-const RED=Color("ff6457")
+const INK=Color("10292cf0")
+const CREAM=Color("fff8dd")
+const GOLD=Color("ffd057")
+const MINT=Color("bcf967")
+const RED=Color("ff7661")
+const TEAL=Color("83e2d3")
+const BRASS=Color("dca357")
 const FONT_SIZE=16
 var raid
 var controls
@@ -17,16 +19,25 @@ var layout=preload("res://scripts/ui/touch_layout.gd").new()
 var inset=Vector2.ZERO
 
 var frame_box=StyleBoxFlat.new()
+var track=StyleBoxFlat.new()
+var fill_box=StyleBoxFlat.new()
+var numerals=FontVariation.new()
 
 func _ready():
-	frame_box.set_corner_radius_all(10)
+	frame_box.set_corner_radius_all(14)
 	frame_box.set_border_width_all(1)
-	frame_box.border_color=Color("f4c16099")
-	frame_box.shadow_color=Color("0b070469")
-	frame_box.shadow_size=3
-	frame_box.shadow_offset=Vector2(0,2)
+	frame_box.border_width_bottom=2
+	frame_box.border_color=Color("dfa759c4")
+	frame_box.shadow_color=Color("0b07047a")
+	frame_box.shadow_size=4
+	frame_box.shadow_offset=Vector2(0,3)
+	track.set_corner_radius_all(5)
+	track.bg_color=Color("061614")
+	fill_box.set_corner_radius_all(4)
 	mouse_filter=MOUSE_FILTER_IGNORE
 	font=ThemeDB.fallback_font
+	numerals.base_font=font
+	numerals.variation_embolden=.76
 	layout.restore()
 
 func text_at(pos,line,col=CREAM,px=FONT_SIZE,center=false):
@@ -37,10 +48,54 @@ func text_at(pos,line,col=CREAM,px=FONT_SIZE,center=false):
 func plate(pos,dimensions,tint=INK):
 	frame_box.bg_color=tint
 	draw_style_box(frame_box,Rect2(pos,dimensions))
+	if dimensions.y>=32:
+		draw_line(pos+Vector2(14,2),pos+Vector2(dimensions.x-14,2),Color("ffefb933"),2)
 
 func bar(p,width,progress,color):
-	draw_rect(Rect2(p,Vector2(width,7)),Color("36563a"))
-	draw_rect(Rect2(p,Vector2(width*clampf(progress,0,1),7)),color)
+	draw_style_box(track,Rect2(p-Vector2.ONE,Vector2(width+2,9)))
+	var amount=width*clampf(progress,0,1)
+	if amount<=0: return
+	fill_box.bg_color=color
+	draw_style_box(fill_box,Rect2(p,Vector2(amount,7)))
+	if amount>10:
+		draw_line(p+Vector2(4,2),p+Vector2(amount-4,2),Color("fffbe686"),1)
+
+func number(pos,line,px,tint=CREAM):
+	draw_string(numerals,pos+Vector2(0,2),line,HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color("031617"))
+	draw_string(numerals,pos,line,HORIZONTAL_ALIGNMENT_LEFT,-1,px,tint)
+
+func fit_size(line,px,available):
+	var width=font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	return px if width<=available else maxi(12,floori(px*available/width))
+
+# Hammered cap, amber kernel and a sprout, shared by the location badge and throw button.
+func acorn(p):
+	draw_line(p+Vector2(0,-8),p+Vector2(5,-17),BRASS,4,true)
+	draw_colored_polygon([p+Vector2(3,-13),p+Vector2(7,-19),p+Vector2(15,-20),p+Vector2(11,-14)],MINT)
+	draw_circle(p+Vector2(0,3),12,Color("854022"),true,-1,true)
+	draw_circle(p+Vector2(0,2),11,Color("efa336"),true,-1,true)
+	draw_arc(p+Vector2(0,2),8,PI*.64,PI*.95,10,Color("ffe490"),3,true)
+	draw_arc(p+Vector2(0,2),10,PI*1.12,PI*1.88,16,Color("964728"),8,true)
+	draw_line(p+Vector2(-13,-4),p+Vector2(13,-4),Color("ad592c"),6,true)
+	draw_line(p+Vector2(-11,-6),p+Vector2(11,-6),GOLD,2,true)
+
+func clock_plate(right,top,phase,seconds):
+	plate(Vector2(right-193,top),Vector2(193,51))
+	var label=Vector2(right-142,top+31)
+	if phase in ["Airspace closed","Queen awake"]:
+		var words=phase.split(" ")
+		text_at(label-Vector2(0,9),words[0],GOLD,14,true)
+		text_at(label+Vector2(0,8),words[1],GOLD,14,true)
+	else: text_at(label,phase,GOLD,14,true)
+	draw_line(Vector2(right-98,top+11),Vector2(right-98,top+40),Color("83e2d366"),2)
+	number(Vector2(right-88,top+34),RaidClock.stamp(seconds),25,RED if seconds<=30 else CREAM)
+
+# Keep mission text centred unless a long objective would cover a corner panel.
+func headline(y,line,tint,px,bounds):
+	px=fit_size(line,px,bounds.y-bounds.x)
+	var half=font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5
+	var center=clampf(size.x*.5,bounds.x+half,bounds.y-half)
+	text_at(Vector2(center-half,y),line,tint,px)
 
 func _draw():
 	if not is_instance_valid(raid): return
@@ -83,12 +138,15 @@ func _draw():
 	var info=left+213
 	if clock.beacon==-1:
 		plate(Vector2(info,top),Vector2(230,67))
-		draw_rect(Rect2(info,top,4,67),GOLD)
-		text_at(Vector2(info+15,top+25),raid.location.to_upper(),GOLD,16)
-		text_at(Vector2(info+15,top+51),"UNDERGROUND   /   SHELTER" if raid.levels.layer(player.position)==2 else raid.levels.LABEL[raid.levels.layer(player.position)].to_upper()+"   /   "+raid.sky.phase.to_upper(),CREAM,13)
-	plate(Vector2(right-193,top),Vector2(193,51))
-	text_at(Vector2(right-178,top+32),("Rescue" if raid.evacuation else "Swarm") if raid.standing else clock.phase(),GOLD,14)
-	text_at(Vector2(right-90,top+34),RaidClock.stamp(ceil(clock.duration-clock.elapsed)),CREAM,25)
+		var location=raid.location.to_upper()
+		var layer=raid.levels.layer(player.position)
+		var detail="UNDERGROUND   /   SHELTER" if layer==2 else raid.levels.LABEL[layer].to_upper()+"   /   "+raid.sky.phase.to_upper()
+		acorn(Vector2(info+25,top+35))
+		text_at(Vector2(info+48,top+28),location,GOLD,fit_size(location,16,173))
+		text_at(Vector2(info+48,top+50),detail,TEAL,fit_size(detail,13,173))
+	var phase=("Rescue" if raid.evacuation else "Swarm") if raid.standing else clock.phase()
+	clock_plate(right,top,phase,ceil(clock.duration-clock.elapsed))
+	var header=Vector2(info+(240 if clock.beacon==-1 else 306),right-203)
 	var nearest=INF
 	var index=0
 	for i in raid.forest.beacons.size():
@@ -104,8 +162,8 @@ func _draw():
 		offset=Oakwood.at(Vector2(zone.x,zone.z))-player.position
 		if Oakwood.flat(offset).length()>zone.r and player.ads<.5: guide_arrow(offset,MINT)
 		if raid.field:
-			text_at(Vector2(x,top+31),raid.squad.headline(),GOLD,18,true)
-		else: text_at(Vector2(x,top+31),"LAST TEAM STANDING   •   %d teams"%raid.squad.state.left,GOLD,19,true)
+			headline(top+31,raid.squad.headline(),GOLD,18,header)
+		else: headline(top+31,"LAST TEAM STANDING   •   %d teams"%raid.squad.state.left,GOLD,19,header)
 	elif raid.story and not raid.story.ready and clock.beacon==-1:
 		var goal=raid.story.objective
 		offset=raid.story.point-player.position
@@ -118,11 +176,11 @@ func _draw():
 				if pad.target==dest and raid.levels.layer(pad.p)==floor_id and player.position.distance_to(pad.p)<offset.length():
 					offset=pad.p-player.position
 		if player.ads<.5 and offset.length()>1: guide_arrow(offset,GOLD)
-		text_at(Vector2(x,top+31),goal+"   %dm"%offset.length(),GOLD,18,true)
+		headline(top+31,goal+"   %dm"%offset.length(),GOLD,18,header)
 	elif raid.levels.layer(player.position) and clock.beacon==-1:
 		var lift=raid.levels.nearest(player.position)
 		offset=lift.p-player.position
-		text_at(Vector2(x,top+31),"Floor lift  •  %d m"%ceil(offset.length()),MINT,20,true)
+		headline(top+31,"Floor lift  •  %d m"%ceil(offset.length()),MINT,20,header)
 	elif (raid.easy or raid.story) and clock.beacon==-1:
 		var goal=raid.vaults.calls[index] if index>=Oakwood.EXITS.size() else "Bird beacon"
 		var tint=MINT
@@ -133,9 +191,9 @@ func _draw():
 		if raid.exit_index>=0: goal="Call the bird" if index<Oakwood.EXITS.size() else "Call   •   Predator risk"
 		if not clock.can_call(): goal="Airspace closed"
 		if player.ads<.5 and clock.can_call() and raid.exit_index<0: guide_arrow(offset,tint)
-		text_at(Vector2(x,top+31),goal+("   %d m"%ceil(offset.length()) if raid.exit_index<0 and clock.can_call() else ""),tint,20,true)
+		headline(top+31,goal+("   %d m"%ceil(offset.length()) if raid.exit_index<0 and clock.can_call() else ""),tint,20,header)
 	elif clock.beacon==-1:
-		text_at(Vector2(x,top+31),"◆ "+raid.vaults.calls[index]+"  %dm"%offset.length(),MINT,20,true)
+		headline(top+31,"◆ "+raid.vaults.calls[index]+"  %dm"%offset.length(),MINT,20,header)
 	if clock.beacon!=-1:
 		if player.ads<.5 and raid.easy and offset.length()>4: guide_arrow(offset,MINT)
 		var secs=clock.arrival-clock.elapsed
@@ -229,14 +287,19 @@ func _draw():
 		elif player.activity!="strike":
 			text_at(mid+Vector2(0,52),player.activity.to_upper()+"   %.1f"%player.busy,GOLD,16,true)
 	plate(Vector2(left,base-89),Vector2(288,89))
-	text_at(Vector2(left+15,base-59),"+  %d"%ceil(player.hp),CREAM,22)
-	text_at(Vector2(left+101,base-60),"ARM   %d"%player.armor,Color("9acbdf"),14)
+	var health_color=MINT if player.hp>32 else RED
+	var cross=Vector2(left+25,base-66)
+	draw_circle(cross,13,health_color.darkened(.65),true,-1,true)
+	draw_line(cross-Vector2(8,0),cross+Vector2(8,0),health_color,5)
+	draw_line(cross-Vector2(0,8),cross+Vector2(0,8),health_color,5)
+	number(Vector2(left+44,base-58),"%d"%ceil(player.hp),23,CREAM if player.hp>32 else RED)
+	text_at(Vector2(left+101,base-60),"ARM   %d"%player.armor,TEAL,14)
 	text_at(Vector2(left+198,base-60),"STA   %d"%player.stamina,GOLD,14)
-	bar(Vector2(left+15,base-43),258,player.hp/player.traits[4],MINT if player.hp>32 else RED)
+	bar(Vector2(left+15,base-43),258,player.hp/player.traits[4],health_color)
 	bar(Vector2(left+15,base-24),258,player.stamina/player.traits[3],GOLD)
 	for i in Catalog.PLATE_LIMIT:
 		var fill=clampf(player.bark/Catalog.PLATE_HP-i,0,1)
-		bar(Vector2(left+102+i*25,base-55),22,fill,Color("ffbf52"))
+		bar(Vector2(left+102+i*25,base-55),22,fill,TEAL)
 	if player.can_plate() and player.busy<=0:
 		var slot=Vector2(left+298,base-89)
 		plate(slot,Vector2(100,89),Color("734123f8"))
@@ -264,19 +327,23 @@ func _draw():
 		text_at(Vector2(x,top+87),"Canopy Run   %d/4   %.1f s"%[raid.course.progress,raid.course.elapsed],GOLD,18,true)
 	text_at(Vector2(left,base-103),"   /   ".join(status).to_upper(),RED if player.tired or player.effects else MINT,17)
 	plate(Vector2(right-284,base-89),Vector2(284,89))
+	draw_line(Vector2(right-265,base-49),Vector2(right-19,base-49),Color("83e2d350"),1)
 	if player.hatchet:
 		text_at(Vector2(right-265,base-60),"OAK HATCHET",GOLD,19)
 		text_at(Vector2(right-265,base-26),"HOLD FIRE TO CHOP",CREAM,16)
 		bar(Vector2(right-265,base-15),246,1-player.cooldown/player.CHOP_INTERVAL,MINT)
 	else:
 		var w=Catalog.GUNS[player.weapon]
-		text_at(Vector2(right-265,base-60),w.name.to_upper(),Catalog.color(player.weapon),13 if w.name.length()>22 else 17)
-		text_at(Vector2(right-265,base-21),"%02d"%min(player.loaded[player.weapon],player.rounds(player.weapon)),CREAM,31)
-		text_at(Vector2(right-208,base-22),"/  %d   %s"%[max(0,player.rounds(player.weapon)-player.loaded[player.weapon]),Catalog.title(w.ammo)],CREAM,16)
+		var title=w.name.to_upper()
+		var loaded=min(player.loaded[player.weapon],player.rounds(player.weapon))
+		var reserve="/  %d   %s"%[max(0,player.rounds(player.weapon)-player.loaded[player.weapon]),Catalog.title(w.ammo)]
+		text_at(Vector2(right-265,base-60),title,Catalog.color(player.weapon),fit_size(title,17,160 if controls.mobile else 246))
+		number(Vector2(right-265,base-14),"%02d"%loaded,31,CREAM if loaded>0 else RED)
+		text_at(Vector2(right-208,base-21),reserve,CREAM,fit_size(reserve,16,133))
 		text_at(Vector2(right-68,base-22),"%d%%"%player.wear[player.weapon],GOLD,14)
 	if not raid.standing and not raid.story:
 		var value=preload("res://scripts/ui/salvage.gd").value(raid.profile.bag)
-		text_at(Vector2(x,top+60),"Bag  %d acorns    /    "%value+Profile.Winter.goal(raid.profile),CREAM,15,true)
+		headline(top+60,"Bag  %d acorns    /    "%value+Profile.Winter.goal(raid.profile),CREAM,15,header)
 	if controls.mobile: touch_layout()
 	else:
 		text_at(Vector2(x,base-60),"B   Acorn ×%d      T   Snare ×%d"%[raid.gear.stock(raid.player),raid.gear.traps],GOLD,16,true)
@@ -288,8 +355,10 @@ func _draw():
 func guide_arrow(offset,tint):
 	var d=Oakwood.flat(offset).rotated(raid.player.yaw).normalized()
 	var center=inset+Vector2(120,118)
+	draw_line(center+d*16,center+d*57,INK,7,true)
 	draw_line(center+d*16,center+d*57,tint,4,true)
 	var side=d.orthogonal()
+	draw_colored_polygon(PackedVector2Array([center+d*77,center+d*49+side*14,center+d*49-side*14]),INK)
 	draw_colored_polygon(PackedVector2Array([center+d*73,center+d*51+side*11,center+d*51-side*11]),tint)
 	if is_instance_valid(raid.player.timing.threat): return
 	# A second chevron near the reticle remains legible on small screens.
@@ -369,14 +438,17 @@ func touch_layout():
 		var active=key in pad.fingers.values() or (key=="aim" and pad.aiming) or (key=="crouch" and pad.crouching)
 		var accent=GOLD if key in ["fire","use"] else CREAM
 		if active or layout.drag==key or (key=="fire" and labels.get(key)=="TAP"): accent=MINT
-		draw_arc(pos,radius+2.5,0,TAU,48,Color("25150fc2"),6,true)
-		draw_circle(pos,radius,Color("41721ae8") if active else Color("793406c7") if key=="fire" else Color("0c2b22be"))
-		draw_arc(pos,radius-6,PI*1.14,PI*1.75,20,Color("fff7b54f"),3,true)
-		draw_arc(pos,radius,0,TAU,48,accent,4 if active or key=="fire" else 2,true)
-		if key=="grenade":
-			draw_circle(pos+Vector2(0,-6),12,Color("ed8734"))
-			draw_line(pos+Vector2(-13,-12),pos+Vector2(13,-12),Color("a56233"),9)
-			draw_line(pos+Vector2(0,-14),pos+Vector2(6,-24),MINT,4)
+		var primary=key in ["use","fire"]
+		var rim=accent if primary or accent==MINT else Color("a4e6d5dd")
+		draw_arc(pos+Vector2(0,2),radius+1,0,TAU,48,Color("0b1618a6"),6,true)
+		draw_circle(pos,radius,Color("285744e8") if active else Color("8a3915ce") if key=="fire" else Color("0a262cbf"))
+		draw_arc(pos,radius-7,PI*1.12,PI*1.73,20,Color("fff7b54f"),3,true)
+		draw_arc(pos,radius,0,TAU,48,rim,4 if active or primary else 2,true)
+		if key=="pause":
+			for dx in [-8,8]:
+				draw_line(pos+Vector2(dx,-13),pos+Vector2(dx,13),accent,8,true)
+		elif key=="grenade":
+			acorn(pos-Vector2(0,8))
 			text_at(pos+Vector2(0,26),"×%d"%raid.gear.stock(raid.player),GOLD,17,true)
 		elif key=="fire" and not labels.has("fire"):
 			draw_arc(pos,32,0,TAU,36,accent,3,true)
@@ -385,11 +457,14 @@ func touch_layout():
 				var d=Vector2.RIGHT.rotated(i*PI*.5)
 				draw_line(pos+d*21,pos+d*46,accent,4,true)
 		else:
-			text_at(pos+Vector2(0,7),labels.get(key,key.to_upper()),accent,18 if key in ["trap","grenade","reload"] else 22,true)
+			var label=labels.get(key,key.to_upper())
+			var px=fit_size(label,18 if key in ["trap","reload"] else 22,radius*1.8)
+			text_at(pos+Vector2(0,7),label,accent,px,true)
 	var p=pad.origin if pad.fingers.values().has("move") else pad.rest
 	var sprint=raid.player.sprinting and not layout.editing
-	draw_circle(p,94,Color("102619a1"))
-	draw_arc(p,94,0,TAU,60,Color("ffce6abb"),3,true)
+	draw_circle(p,94,Color("10292c99"))
+	draw_arc(p,94,0,TAU,60,Color("a4e6d5ce"),3,true)
+	draw_arc(p,64,0,TAU,48,Color("a4e6d559"),2,true)
 	if pad.stick.length()>.05:
 		var angle=pad.stick.angle()
 		var span=.15+.44*pad.stick.length()
@@ -398,7 +473,10 @@ func touch_layout():
 	for i in 2:
 		var tip=p-Vector2(0,101+i*14)
 		draw_polyline(PackedVector2Array([tip+Vector2(-15,10),tip,tip+Vector2(15,10)]),MINT if sprint else CREAM,4,true)
-	draw_circle(p+pad.stick*64,36,MINT if sprint else Color("fff0b9dc"))
+	var thumb=p+pad.stick*64
+	draw_circle(thumb+Vector2(0,3),38,Color("0a1c1fc2"),true,-1,true)
+	draw_circle(thumb,36,MINT if sprint else Color("fff0b9dc"),true,-1,true)
+	draw_arc(thumb,31,PI*1.1,PI*1.7,20,Color("ffffffab"),3,true)
 	if not layout.editing:
 		if pad.swap_panel.has_area():
 			draw_line(Vector2(w-120,h-106),Vector2(w-120,h-74),Color("ffffff66"),2)
@@ -429,8 +507,8 @@ func atlas(center,k):
 	for i in 3:
 		var r=tab_box(i)
 		var col=Color(world.COLOR[i])
-		plate(r.position,r.size,Color("256987") if chart==i else INK)
-		if chart==i: draw_rect(r,col,false,3)
+		plate(r.position,r.size,Color("165550") if chart==i else INK)
+		if chart==i: draw_line(r.position+Vector2(5,13),r.position+Vector2(5,55),col,5)
 		text_at(r.position+Vector2(14,41),str(i+1)+"   "+world.LABEL[i]+("  ●" if i==current else ""),col,21)
 	text_at(tab_box(2).position+Vector2(0,110),"●   Current level",CREAM,17)
 	if chart:
@@ -463,10 +541,12 @@ func atlas(center,k):
 		text_at(Vector2(59,458),"↓  Underground lift",Color(world.COLOR[2]),18)
 
 func draw_map():
-	draw_rect(Rect2(Vector2.ZERO,size),Color("0b2920fa"))
+	draw_rect(Rect2(Vector2.ZERO,size),Color("0a2026fa"))
 	var center=size*.5
 	var extent=100 if chart else Oakwood.LIMIT
 	var scale_map=minf(size.y-116,size.x-600)/(2.0*extent)
+	var half=Vector2.ONE*(extent*scale_map+10)
+	plate(center-half,half*2,Color("143834"))
 	for i in range(-5,6):
 		var a=i*.2*extent*scale_map
 		var b=extent*scale_map
@@ -569,10 +649,12 @@ func minimap(player,clock):
 	var origin=Oakwood.flat(player.position)
 	var yaw=player.yaw
 	var projection=Transform2D(yaw,Vector2.ZERO).scaled(Vector2.ONE*2.6)
+	draw_circle(center+Vector2(0,3),111,Color("1e130dae"),true,-1,true)
 	draw_circle(center,108,INK,true,-1,true)
-	draw_circle(center,81,Color("28513a"),true,-1,true)
-	draw_arc(center,108,0,TAU,96,Color("3c210e"),6,true)
-	draw_arc(center,106,0,TAU,96,GOLD,3,true)
+	draw_circle(center,81,Color("205049"),true,-1,true)
+	draw_arc(center,107,0,TAU,96,BRASS,5,true)
+	draw_arc(center,107,PI*1.03,PI*1.82,32,Color("ffe090"),3,true)
+	draw_arc(center,81,0,TAU,64,Color("83e2d39a"),2,true)
 	draw_arc(center,40,0,TAU,48,Color("c6ffdb31"),1,true)
 	for i in 24:
 		var d=Vector2.UP.rotated(yaw+i*TAU/24)
@@ -643,4 +725,6 @@ func minimap(player,clock):
 	if raid.treasures.NAMES[level] not in raid.profile.report.treasures and clock.beacon<0:
 		var goal=projection*(Oakwood.flat(raid.treasures.marker(level))-origin)
 		if goal.length()>10: Encounters.marker(self,center+goal.limit_length(68),level,9)
+	draw_colored_polygon(PackedVector2Array([center+Vector2(0,-17),center+Vector2(13,13),center+Vector2(0,9),center+Vector2(-13,13)]),INK)
 	draw_colored_polygon(PackedVector2Array([center+Vector2(0,-13),center+Vector2(10,10),center+Vector2(0,6),center+Vector2(-10,10)]),CREAM)
+	draw_colored_polygon(PackedVector2Array([center+Vector2(0,-13),center+Vector2(0,6),center+Vector2(-10,10)]),TEAL)

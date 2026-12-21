@@ -3,6 +3,7 @@ extends Node3D
 const NAMES=["Gear room","Traders","Missions","Upgrades","Practice","Oakwood"]
 const PAGES=["Storage","Trading post","Contracts","Construction","Practice","Deploy"]
 const COLORS=["24c7b9","fa6344","ffc22e","7487f6","ec5474","15c392"]
+const Houses=preload("res://scripts/art/landmark_houses.gd")
 const WOOD="824338"
 const RIM="ffc666"
 var runners=[]
@@ -41,6 +42,7 @@ func build(rooms,data):
 		add_child(tree)
 		tree.position=Vector3(side*10,-6,-6)
 		tree.scale=Vector3(1.65,1,1.65)
+	Houses.lookout(m,Vector3(6.92,0,-7.15))
 	# Low branches frame the edges of the platform.
 	for i in 24:
 		var p=Vector3(i-12,-2.9 if i%2 else -3.1,7.5)
@@ -74,24 +76,11 @@ func build(rooms,data):
 				display_gear(data,p,m,trim)
 				preload("res://scripts/art/forest_gear.gd").grenade().attach(self,p+Vector3(.75,1.15,.34))
 			1:
-				for side in [-1,1]:
-					var post=p+Vector3(1.18*side,0,-.34)
-					m.beam(post,post+Vector3.UP*2.55,.079,.079,WOOD)
-				for j in 9:
-					var cloth=p+Vector3((j-4)*.297,2.51,-.26)
-					var stripe=color if j%2==0 else "fff2c1"
-					m.block(cloth,Vector3(.3,.106,1.71),stripe,Vector3(.19,0,0))
-					m.oval(cloth+Vector3(0,-.17,.8),Vector3(.16,.18,.08),stripe,7,4)
-				m.block(p+Vector3(0,.49,.58),Vector3(2.45,.98,.64),WOOD)
-				m.block(p+Vector3(0,1,.58),Vector3(2.56,.12,.72),RIM)
-				for j in 4:
-					var a=p+Vector3(-.86+j*.56,1.18,.61)
-					m.oval(a,Vector3(.126,.166,.125),RIM)
-					m.oval(a+Vector3.UP*.12,Vector3(.144,.085,.14),WOOD)
+				Houses.trader(m,p,color)
 				vendor=preload("res://scenes/squirrel.tscn").instantiate()
 				add_child(vendor)
-				vendor.build("Grey","Sling")
-				vendor.gun.hide()
+				preload("res://scripts/art/cast.gd").dress(vendor,"General Nibbles","Sling")
+				vendor.stow_weapon(true)
 				vendor.position=p+Vector3.UP*.17
 				vendor.rotation.y=PI
 			2:
@@ -105,6 +94,7 @@ func build(rooms,data):
 					m.oval(a+Vector3(0,.33,.046),Vector3.ONE*.084,color)
 					for k in 3: m.block(a+Vector3(0,.1-k*.173,.036),Vector3(.45,.044,.024),WOOD)
 			3:
+				Houses.forge(m,p)
 				trophies(data,p,m,trim)
 				m.block(p+Vector3.UP*.55,Vector3(2.38,1.1,1),WOOD)
 				m.block(p+Vector3.UP*1.13,Vector3(2.59,.15,1.09),RIM)
