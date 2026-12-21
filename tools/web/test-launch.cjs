@@ -4,12 +4,27 @@ const http=require('node:http'),fs=require('node:fs'),{chromium}=require('playwr
 // cannot catch a broken touch bridge, camera tick or exported physics script.
 async function checkSteering(page){
   page.setDefaultTimeout(60000);
+  await page.evaluate(()=>{
+    window.probe={};
+    for(const name of ['terrain','command','scout','pauseSolo','read']){
+      const method=OakSquad[name];
+      OakSquad[name]=function(...args){
+        if(name!=='read'||args.length)probe[name]=(probe[name]||0)+1;
+        if(name==='pauseSolo')probe.paused=args[0];
+        if(name==='command')probe.lastCommand=args[0];
+        if(name==='scout')probe.lastPose=args;
+        return method.apply(this,args);
+      };
+    }
+  });
   await page.locator('#botSolo').click();
-  await page.waitForFunction(()=>OakSquad.read().startsWith('{')&&JSON.parse(OakSquad.read()).step>1);
-  await page.keyboard.press('Space');
+  // Wait for the renderer to finish building the forest and enabling touch.
+  await page.waitForFunction(()=>probe.terrain&&probe.pauseSolo&&!probe.paused);
+  const box=await page.locator('canvas').boundingBox();
+  await page.touchscreen.tap(box.x+box.width*.71,box.y+box.height*.68);
   await page.waitForFunction(()=>{
     const me=JSON.parse(OakSquad.read()).players[0];
-    return !me.airborne&&me.y<33;
+    return probe.scout&& !me.airborne&&me.y<33;
   });
   const yaw=await page.evaluate(()=>{
     const before=JSON.parse(OakSquad.read()).players[0].yaw;
@@ -53,13 +68,22 @@ module.exports=async function(){
    for(const query of ['','?stale=1&compat=1']){
      const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
      page.on('pageerror',e=>console.error(e.message));
-     page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,250))});
+     page.on('console',m=>{if(m.type()==='error'||/SCRIPT ERROR|WebGL context|Godot Engine/.test(m.text()))console.log(m.text().slice(0,250))});
      await page.goto('http://127.0.0.1:'+server.address().port+'/'+(query||'?bots'),{waitUntil:'commit'});
      if(query)await page.waitForURL(/refresh=/);
      await page.waitForFunction(()=>document.querySelector('canvas')&&(!document.querySelector('#status')||document.querySelector('#status-notice')?.innerText),null,{timeout:60000});
      if(await page.locator('#status').count())throw Error(await page.locator('#status-notice').innerText());
      console.log('Godot web startup passed',query||'compressed');
-     if(!query)await checkSteering(page);
+     if(!query){
+       try{await checkSteering(page)}
+       catch(e){
+         console.log('Movement test state',await page.evaluate(()=>{
+           const raw=OakSquad.read(),s=raw.startsWith('{')?JSON.parse(raw):{};
+           return {probe:window.probe,raw:raw.slice(0,60),step:s.step,me:s.players?.[0],focus:document.activeElement?.id};
+         }));
+         throw e;
+       }
+     }
      await page.close();
    }
  }finally{await browser.close();server.close()}
