@@ -6,14 +6,14 @@ const guns={Rifle:[20,3,18,37,14],Pistol:[27,5,10,26,12],Scatter:[62,16,6,40,8],
  Tactical:[18,2,24,32,13],Precision:[85,22,4,40,21],Thorn:[58,14,4,31,17],
  Bow:[60,5,1,12,15],Launcher:[70,24,2,45,16],Blaster:[41,7,8,30,14],
  Cannon:[94,26,3,51,17],Royal:[75,11,6,30,17]};
-const starts=[[0,69],[-67,-47],[67,4],[32,-68]];
+const starts=[[0,69],[-67,-47],[67,4],[32,-68],[-60,49],[47,60],[-5,-34]];
 const gear=["Vest","Helmet","Pack","Bandage","Medkit"];
 const validKit=k=>Array.isArray(k)&&k.length<=6&&new Set(k).size===k.length&&
  k.every(v=>typeof v==="string"&&(gear.includes(v)||Object.hasOwn(guns,v)))&&k.filter(v=>Object.hasOwn(guns,v)).length<=1;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function create(s,roster){
- s.rivals=true;s.drops=[];s.teams=[0,0,0,0];s.contested=false;
- const sizes=[0,0,0,0];
+ s.rivals=true;s.drops=[];s.teams=Array(s.bots?7:4).fill(0);s.contested=false;
+ const sizes=Array(s.bots?7:4).fill(0);
  for(const p of s.players){
    const {team,kit}=roster[p.id],start=starts[team];
    const gun=kit.find(v=>Object.hasOwn(guns,v))||"Rifle";
@@ -93,12 +93,12 @@ function shoot(s,p,fire){
 function valid(s){
  const items=a=>Array.isArray(a)&&a.length<=26&&a.every(v=>Number.isInteger(v)?v>=0&&v<12:
    typeof v==="string"&&(v==="Royal jelly"||gear.includes(v)||Object.hasOwn(guns,v)));
- const sizes=[0,0,0,0];
- return s.rivals===true&&!!s.duration&&typeof s.contested==="boolean"&&Array.isArray(s.teams)&&s.teams.length===4&&s.teams.every(v=>Number.isInteger(v)&&v>=0&&v<=12)&&
- Array.isArray(s.drops)&&s.drops.length<=13&&s.drops.every(d=>d&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&items(d.items))&&
- s.players.every(p=>[0,1,2,3].includes(p.team)&&++sizes[p.team]<=3&&validKit(p.kit)&&items(p.bag)&&
+ const sizes=Array(s.bots?7:4).fill(0);
+ return s.rivals===true&&!!s.duration&&typeof s.contested==="boolean"&&Array.isArray(s.teams)&&s.teams.length===sizes.length&&s.teams.every(v=>Number.isInteger(v)&&v>=0&&v<=12)&&
+ Array.isArray(s.drops)&&s.drops.length<=(s.bots?14:13)&&s.drops.every(d=>d&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&items(d.items))&&
+ s.players.every(p=>Number.isInteger(p.team)&&p.team>=0&&p.team<sizes.length&&++sizes[p.team]<=(s.bots?2:3)&&validKit(p.kit)&&items(p.bag)&&
  typeof p.gun==="string"&&Object.hasOwn(guns,p.gun)&&typeof p.out==="boolean"&&
  [p.bleed,p.frags,p.mag,p.armour].every(v=>Number.isInteger(v)&&v>=0&&v<=600));
 }
-root.Rivals={create,collect,shoot,down,hurt,eliminate,valid,validKit};
+root.Rivals={create,clear,collect,shoot,down,hurt,eliminate,valid,validKit};
 })(globalThis);

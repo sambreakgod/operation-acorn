@@ -13,6 +13,7 @@ var junior=false
 var pal
 var sparks=[]
 var rivals=false
+var bots=false
 
 func adventure():
 	if not bridge: return
@@ -198,6 +199,11 @@ func _ready():
 	mouse_filter=MOUSE_FILTER_IGNORE
 	if OS.has_feature("web"): bridge=JavaScriptBridge.get_interface("OakSquad")
 
+func patrol():
+	if not bridge: return
+	waiting=true
+	bridge.patrol()
+
 func lobby():
 	if not bridge:
 		main.menus.feedback="Open the web game to play online"
@@ -373,6 +379,7 @@ func body(u,scout):
 func receive(snapshot):
 	if state.get("phase","")!=snapshot.phase: main.sfx.play("call" if snapshot.phase in ["hold","won"] else "ping")
 	state=snapshot
+	bots=state.get("bots",false)
 	rivals=state.get("rivals",false)
 	last=state.step
 	var keep={}
@@ -460,6 +467,7 @@ func cleanup():
 	main.home.show()
 	main.lens.current=true
 	main.menus.change("Title")
+	bots=false
 	rivals=false
 	junior=false
 	pal=null
@@ -528,6 +536,7 @@ func _draw():
 		if p.get("out",false) or lens.is_position_behind(pos(p)): continue
 		var point=lens.unproject_position(bodies[id].position+Vector3.UP*2.4)
 		var tag=NAMES[id] if ally else "RIVAL"
+		if bots and not ally: tag="AI  •  "+["Hazel","Pine","Fern","Maple","Ash","Birch"][int(p.team)-1]
 		if junior and p.wave>0: tag=SIGNALS[int(p.sign)]
 		if not p.hp: tag="REVIVE %d%%"%int(p.revive*50) if ally else "DOWN"
 		if point.y>100: label_at(point,tag,tint,16)
@@ -547,7 +556,10 @@ func _draw():
 	draw_rect(Rect2(x-207,23,414,76),INK)
 	label_at(Vector2(x,53),goal,GOLD,23)
 	var region="LANTERN HUNT" if junior else clock.phase() if forest else "OAKWOOD"
-	label_at(Vector2(x,82),region+"    /    "+RaidClock.stamp(ceili(state.timer))+("    •    %d pops" if junior else "    •    %d defeated")%state.kills)
+	if bots:
+		var remaining=state.players.filter(func(p): return p.bot and not p.out).size()
+		label_at(Vector2(x,82),"VS AI    /    "+RaidClock.stamp(ceili(state.timer))+"    •    %d / 12 left"%remaining)
+	else: label_at(Vector2(x,82),region+"    /    "+RaidClock.stamp(ceili(state.timer))+("    •    %d pops" if junior else "    •    %d defeated")%state.kills)
 	if forest:
 		var status="%d / 12 caches"%site_count
 		if rivals: status="%s   •   %d downs   •   Bag %d / %d"%[TEAMS[int(my_unit.team)],my_unit.frags,my_unit.bag.size(),20 if "Pack" in my_unit.kit else 10]
@@ -589,6 +601,7 @@ func _draw():
 		draw_arc(trigger,77,0,TAU,48,GOLD,5)
 		label_at(trigger+Vector2(0,8),"POP" if junior else "FIRE",GOLD,24)
 	var hint="Hold Fire to target nearby bugs" if pad.mobile else "WASD to move    •    Hold left click to fire"
+	if bots: hint="Hold Fire to target AI squirrels" if pad.mobile else "WASD to move   •   Hold left click to fire"
 	if forest: hint="Gold • supplies     Green • extraction     White • you" if state.step>150 else hint
 	if forest and phase=="hold": hint="Stay inside the marked ring to save your loot"
 	elif phase=="hold": hint="At least one living scout must be inside at pickup"

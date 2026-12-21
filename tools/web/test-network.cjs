@@ -15,7 +15,7 @@ async function run(){
       }
     </script>`) + "</body></html>";
   const server=http.createServer((req,res)=>{
-    if(req.url==="/"||req.url==="/?adventures")res.end(pageHTML);
+    if(req.url==="/"||req.url==="/?bots"||req.url==="/?adventures")res.end(pageHTML);
     else if(req.url==="/peerjs-1.5.5.min.js"){
       res.setHeader("Content-Type","application/javascript");
       res.end(fs.readFileSync("build/web/peerjs-1.5.5.min.js"));
@@ -89,6 +89,42 @@ async function run(){
       }));
       console.log(count,"Rivals clients synced",pickup?"public pickup":"private kits",cloud?"cloud":"local");
     }
+    for(const p of pages.slice(0,3)){
+      await p.goto("http://127.0.0.1:"+server.address().port+"/?bots");
+      await p.evaluate(()=>{
+        if(!OakSquad.botLink())throw Error("Missing AI deep link");
+        OakSquad.patrol();
+      });
+    }
+    await host.click("#botSolo");
+    await host.waitForFunction(()=>{
+      const s=JSON.parse(OakSquad.read());
+      return s.bots&&s.step>4&&s.players.length===13&&s.players.filter(p=>p.bot).length===12;
+    });
+    await host.evaluate(()=>{OakSquad.leave();OakSquad.patrol()});
+    await host.selectOption("#patrolTime","1800");
+    await host.click("#botHost");
+    await host.waitForSelector("#code",{state:"visible"});
+    const duoCode=await host.textContent("#code");
+    await pages[1].fill("#duoCode",duoCode);
+    await pages[1].click("#botJoin");
+    await pages[1].waitForSelector("#code",{state:"visible"});
+    await pages[2].fill("#duoCode",duoCode);
+    await pages[2].click("#botJoin");
+    await pages[2].waitForFunction(()=>document.querySelector("#squad-status").textContent.includes("full"));
+    await host.click("#launch");
+    await Promise.all(pages.slice(0,2).map(async p=>{
+      await p.waitForFunction(()=>OakSquad.read().startsWith("{"));
+      await p.evaluate(()=>window.bot=setInterval(()=>OakSquad.drive(0,-1,true),80));
+      await p.waitForFunction(()=>{
+        const s=JSON.parse(OakSquad.read());
+        return s.bots&&s.duration===1800&&s.players.length===14&&s.players.filter(p=>p.bot&&p.run).length>=10&&
+          s.players.filter(p=>p.team===0&&p.z<66).length===2&&s.teams[0]===1;
+      });
+    }));
+    await pages[1].evaluate(()=>OakSquad.leave());
+    await host.waitForFunction(()=>JSON.parse(OakSquad.read()).players.length===13);
+    console.log("Vs AI solo, duo, room cap and partner exit passed",cloud?"cloud":"local");
     const family=pages.slice(0,3);
     for(const [i,p] of family.entries()){
       await p.goto("http://127.0.0.1:"+server.address().port+"/?adventures");

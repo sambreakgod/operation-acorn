@@ -51,6 +51,9 @@ func _ready():
 	if squad.bridge and squad.bridge.familyOnly():
 		menus.change("Title")
 		squad.adventure()
+	elif squad.bridge and squad.bridge.botLink():
+		menus.change("Title")
+		squad.patrol()
 
 func safe_area():
 	controls.reset()

@@ -96,10 +96,27 @@ func run():
 		extra.x=-40+i
 		sample.players.append(extra)
 	for player in sample.players:
+		player.ammo=10
 		player.merge({"team":player.id%4,"gun":"Pistol","kit":kit,"bag":[0,"Amber"],"out":false,"bleed":0,"armour":20,"mag":10,"frags":1},true)
 	sq.receive(sample)
 	sq.animate(.05)
 	await capture("rivals")
+	var patrol=sample.duplicate(true)
+	patrol.bots=true
+	patrol.teams=[2,0,0,0,0,0,0]
+	for i in [12,13]:
+		var bot=patrol.players[0].duplicate()
+		bot.id=i
+		bot.x=22
+		bot.z=52+(i-12)*3
+		patrol.players.append(bot)
+	for player in patrol.players:
+		player.bot=player.id>=2
+		player.team=int(player.id/2)
+	sq.receive(patrol)
+	sq.animate(.05)
+	await capture("patrol")
+	assert(sq.bodies.size()==14 and sq.bots)
 	sample.phase="won"
 	sample.contested=false
 	var before=game.profile.data.stash.duplicate()

@@ -38,7 +38,7 @@ function tick(s,commands){
   const dt=.05;
   s.step++;s.elapsed+=dt;s.timer=Math.max(0,s.timer-dt);
   for(const p of s.players){
-    const c=commands[p.id]||[0,0,false];
+    const c=s.bots&&p.bot&&p.hp?root.OakBots.command(s,p,exits):commands[p.id]||[0,0,false];
     if(!p.hp){
       if(s.rivals){root.Rivals.down(s,p);continue}
       p.run=false;
@@ -72,14 +72,22 @@ function tick(s,commands){
   s.bugs=s.bugs.filter(b=>b.hp>0);
   if(s.duration){
     const quick=s.duration===600;
-    const count=s.rivals?Math.max(...s.teams):s.boxes.filter(b=>b.taken).length;
-    if(!s.queen&&s.elapsed>=(quick?450:1500)){
+    if(s.bots){
+      // Stolen caches count for the new team. Wiping out all patrols also opens the pads.
+      for(let team=0;team<7;team++){
+        const held=s.players.filter(p=>p.team===team).reduce((n,p)=>n+p.bag.filter(Number.isInteger).length,0);
+        s.teams[team]=Math.max(s.teams[team],held);
+      }
+      if(!s.players.some(p=>p.bot&&p.hp))s.teams[0]=Math.max(2,s.teams[0]);
+    }
+    const count=s.bots&&s.elapsed<s.duration*.5?s.teams[0]:s.rivals?Math.max(...s.teams):s.boxes.filter(b=>b.taken).length;
+    if(!s.bots&&!s.queen&&s.elapsed>=(quick?450:1500)){
       s.queen=true;spawn(s,3);
     }
     if(s.queen&&!s.bugs.some(b=>b.kind===3))s.defeated=true;
     if(count>=2&&s.phase==="recover")s.phase="call";
     if(s.phase==="call"&&s.timer>=30){
-      s.exit=exits.findIndex(([x,z])=>s.players.some(p=>p.hp&&(!s.rivals||s.teams[p.team]>=2)&&Math.hypot(p.x-x,p.z-z)<=4));
+      s.exit=exits.findIndex(([x,z])=>s.players.some(p=>p.hp&&(!s.bots||!p.bot||s.elapsed>=s.duration*.5)&&(!s.rivals||s.teams[p.team]>=2)&&Math.hypot(p.x-x,p.z-z)<=4));
       if(s.exit>=0){s.phase="hold";s.timer=30}
     }
     if(s.rivals&&s.phase==="hold"){
@@ -97,7 +105,7 @@ function tick(s,commands){
     s.phase="hold";s.timer=30;
   }
   }
-  if(s.elapsed>=s.next&&s.bugs.length<15){
+  if(!s.bots&&s.elapsed>=s.next&&s.bugs.length<15){
     spawn(s,s.serial%5===3?2:s.serial%2);
     if(s.players.length===3||s.phase==="hold")spawn(s,0);
     s.next=s.elapsed+(s.phase==="hold"?1.45:s.duration&&!s.queen?3.8:2.25);
@@ -113,7 +121,7 @@ function tick(s,commands){
       b.x+=(mark.x-b.x)/nearest*speed;b.z+=(mark.z-b.z)/nearest*speed;
     }else if(!b.delay){if(s.rivals)root.Rivals.hurt(mark,[8,9,14,22][b.kind]);else mark.hp=Math.max(0,mark.hp-[8,9,14,22][b.kind]);b.delay=22}
   }
-  if(!s.players.some(p=>p.hp))s.phase="lost";
+  if(!s.players.some(p=>p.hp&&(!s.bots||!p.bot)))s.phase="lost";
   else if(!s.timer&&s.duration){
     const pad=exits[s.exit];
     for(const p of s.players)p.boarded=!!(pad&&!s.contested&&p.hp&&Math.hypot(p.x-pad[0],p.z-pad[1])<=4);
@@ -134,7 +142,8 @@ function valid(s){
        s.boxes.length!==routes.length||!s.boxes.every((b,i)=>b&&b.x===routes[i][0]&&b.z===routes[i][1]))return false;
   }else if(s.boxes.length!==3)return false;
   return s&&["recover","queen","call","hold","won","lost"].includes(s.phase)&&num(s.step)&&num(s.timer)&&num(s.kills)&&
-    Array.isArray(s.players)&&s.players.length<=(s.rivals?12:3)&&new Set(s.players.map(p=>p?.id)).size===s.players.length&&s.players.every(p=>unit(p)&&(s.rivals||(!("gun" in p)&&!("out" in p)))&&(!s.duration||s.phase!=="won"||typeof p.boarded==="boolean")&&Number.isInteger(p.id)&&p.id>=0&&p.id<(s.rivals?12:3)&&typeof p.run==="boolean"&&["delay","revive","shots","tx","tz","ammo","reload"].every(k=>num(p[k])))&&
+    Array.isArray(s.players)&&s.players.length<=(s.bots?14:s.rivals?12:3)&&new Set(s.players.map(p=>p?.id)).size===s.players.length&&s.players.every(p=>unit(p)&&(s.rivals||(!("gun" in p)&&!("out" in p)))&&(!s.duration||s.phase!=="won"||typeof p.boarded==="boolean")&&Number.isInteger(p.id)&&p.id>=0&&p.id<(s.bots?14:s.rivals?12:3)&&typeof p.run==="boolean"&&["delay","revive","shots","tx","tz","ammo","reload"].every(k=>num(p[k])))&&
+    (s.bots===undefined?s.players.every(p=>p.bot===undefined):root.OakBots.valid(s))&&
     (s.rivals===undefined||root.Rivals.valid(s))&&
     Array.isArray(s.bugs)&&s.bugs.length<=17&&s.bugs.every(b=>unit(b)&&!("ammo" in b)&&[0,1,2,3].includes(b.kind))&&
     Array.isArray(s.boxes)&&s.boxes.every(b=>b&&num(b.x)&&num(b.z)&&typeof b.taken==="boolean");
