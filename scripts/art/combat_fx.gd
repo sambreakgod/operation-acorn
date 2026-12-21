@@ -19,6 +19,7 @@ class Particle:
 	var life:float
 	var gravity:float
 	var spin:float
+	var ray:bool
 	var surface:Node3D
 
 class Batch:
@@ -91,7 +92,7 @@ func shape(kind):
 	mesh.surface_set_material(0,mat)
 	return mesh
 
-func emit(kind:int,point:Vector3,v:Vector3,size:Vector3,tint:Color,life:float,gravity=0.,spin=0.,surface=null,normal=Vector3.UP):
+func emit(kind:int,point:Vector3,v:Vector3,size:Vector3,tint:Color,life:float,gravity=0.,spin=0.,surface=null,normal=Vector3.UP,ray=false):
 	if batches.is_empty(): return
 	var b=batches[kind]
 	var idx=b.count
@@ -110,6 +111,7 @@ func emit(kind:int,point:Vector3,v:Vector3,size:Vector3,tint:Color,life:float,gr
 	p.size=size
 	p.gravity=gravity
 	p.spin=spin
+	p.ray=ray
 	p.surface=surface
 	var axis=v.normalized() if kind in [SPARK,CHIP] and not v.is_zero_approx() else normal
 	p.basis=Basis(Quaternion(Vector3.UP,axis)).rotated(axis,dice.randf_range(-PI,PI))
@@ -123,7 +125,13 @@ func paint(b:Batch,i:int,kind:int,p:Particle):
 	var color=p.tint
 	var basis=p.basis
 	match kind:
-		SPARK: scale_factor=fade
+		SPARK:
+			scale_factor=fade
+			if p.ray:
+				# Slow the tips near the shock front. Keep the centre bright as
+				# the pointed rays fan out, then leave only the falling embers.
+				at=p.start+p.speed*(1.-fade*fade)
+				scale_factor=sin(PI*sqrt(t))*fade*1.4
 		CHIP:
 			basis=basis.rotated(basis.x,p.age*p.spin)
 			scale_factor=minf(1.,fade*3.)
@@ -132,7 +140,7 @@ func paint(b:Batch,i:int,kind:int,p:Particle):
 			color.a*=fade*fade
 		FLAME:
 			scale_factor=.23*fade+sin(PI*sqrt(t))
-			color=color.lerp(Color("1672cd" if color.b>color.r else "de3b18"),t*t)
+			color=color.lerp(Color("1672cd" if color.b>color.r else "de3b18"),t*t*t)
 		RING: scale_factor=.05+.95*(1.-fade*fade)
 		SCAR: scale_factor=minf(1.,fade*6.)
 	b.mesh.set_instance_transform(i,Transform3D(basis.scaled_local(p.size*scale_factor),at))
@@ -203,23 +211,28 @@ func impact(point:Vector3,normal:Vector3,collider):
 
 func explode(point:Vector3,radius:float,pulse=false):
 	if radius<=0.: return
-	var hot=Color("abffff" if pulse else "fff99a")
-	var rim=Color("26e8ff" if pulse else "ff931c")
-	var smoke=Color("519ecf" if pulse else "62505a",.8)
+	var hot=Color("caffff" if pulse else "fffed2")
+	var middle=Color("34faff" if pulse else "ffca17")
+	var rim=Color("2a9afc" if pulse else "ff6015")
+	var smoke=Color("519ecf" if pulse else "62505a",.72)
 	var at=point+Vector3.UP*.1
-	emit(RING,at,Vector3.ZERO,Vector3.ONE*radius,rim,.31)
-	emit(FLAME,at,Vector3.UP*radius*.67,Vector3.ONE*radius*.206,hot,.29)
-	for i in 7:
-		var d=Vector3.RIGHT.rotated(Vector3.UP,TAU*i/7)
-		var v=(d*.75+Vector3.UP*dice.randf_range(.2,1.55))*radius
-		emit(FLAME,at+d*radius*.07,v,Vector3.ONE*radius*dice.randf_range(.108,.164),rim if i%3 else hot,.32+.04*(i%3))
-		emit(SMOKE,at+d*radius*.1,v*.66,Vector3.ONE*radius*.23,smoke,.8+.12*(i%3),1.5)
-	for i in 16:
-		var d=Vector3.RIGHT.rotated(Vector3.UP,TAU*i/16)
-		d.y=dice.randf_range(.05,1.08)
-		streak(at,d.normalized()*radius*dice.randf_range(1.4,2.9),hot if i%2 else rim,radius*.133,.33)
-		if i%2==0:
-			emit(CHIP,at,d*radius*1.15,Vector3(.066,.125,.062),rim,.52,15.,14.)
+	emit(RING,at,Vector3.ZERO,Vector3.ONE*radius,middle,.31)
+	# A high central flare above a low crown of smaller pockets of flame.
+	emit(FLAME,at,Vector3.UP*radius*1.32,Vector3(.211,.255,.211)*radius,hot,.33)
+	for i in 8:
+		var d=Vector3.RIGHT.rotated(Vector3.UP,TAU*i/8)
+		var v=(d*.86+Vector3.UP*dice.randf_range(.2,.94))*radius
+		emit(FLAME,at+d*radius*.07,v,Vector3.ONE*radius*dice.randf_range(.088,.129),rim if i%2 else middle,.32+.04*(i%3))
+		emit(SMOKE,at+d*radius*.1,v*.78+Vector3.UP*.8,Vector3.ONE*radius*.21,smoke,.8+.12*(i%3),1.5)
+	# Interleave steep and shallow rays so the profile reads from every side.
+	for i in 20:
+		var d=Vector3.RIGHT.rotated(Vector3.UP,TAU*i/20)
+		d.y=dice.randf_range(.14,.52) if i%2 else dice.randf_range(1.,3.7)
+		var reach=d.normalized()*radius*dice.randf_range(.73,.92)
+		var size=Vector3(.075,.36,.075)*radius
+		emit(SPARK,at,reach,size,hot if i%3 else middle,.36,0.,0.,null,Vector3.UP,true)
+		if i%2==1:
+			emit(CHIP,at,d*radius*1.42,Vector3(.066,.125,.062),rim,.52,15.,14.)
 
 func break_cover(point):
 	for i in 9:

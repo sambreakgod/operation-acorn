@@ -240,10 +240,15 @@ func run():
 	r.fx.tick(.14)
 	await capture("blast")
 	r.fx.tick(4.)
+	r.fx.explode(Oakwood.at(Vector2(1.8,63)),5.4,true)
+	r.fx.tick(.18)
+	await capture("pulse")
+	r.fx.tick(4.)
 	r.add_child(lens)
 	lens.current=true
 	lens.far=650
 	lens.fov=58
+	w.camera_clearance(0.,0.)
 	var cover=Oakwood.at(Vector2(-4,61))+Vector3.UP
 	var hit=r.ray(cover+Vector3.BACK,cover)
 	assert(hit and hit.collider.get_meta("surface")=="wood")
