@@ -12,6 +12,7 @@ var state=""
 const Styles=preload("res://data/wardrobe.gd")
 var draft={}
 var shop=0
+var room=preload("res://scripts/ui/gear_room.gd").new()
 var workshop_origin="Treehouse"
 var preview_gun="Sling"
 var frame
@@ -95,6 +96,10 @@ func badge(x,y,side):
 	place(icon,x,y,side,side)
 
 func change(page):
+	if page=="Storage" and state!="Storage":
+		room.tab=0
+		offsets["Storagehome"]=0
+		offsets["Storageaway"]=0
 	if page=="Wardrobe": draft=profile.data.style.duplicate()
 	elif state=="Wardrobe": main.dress(profile.data.style)
 	if page=="Workshop" and state not in ["Workshop","Blueprints"]:
@@ -146,7 +151,7 @@ func refresh():
 	else:
 		panel(50,36,1180,648)
 		badge(80,63,44)
-		label(state.to_upper(),141,58,600,35,PAPER,title_font)
+		label("GEAR ROOM" if state=="Storage" else state.to_upper(),141,58,600,35,PAPER,title_font)
 		label("%d XP     /     %d ACORNS"%[profile.data.xp,profile.data.coins],806,72,382,17,GOLD,heavy,2)
 		panel(80,122,1116,2,GOLD.darkened(.58))
 		match state:
@@ -155,7 +160,8 @@ func refresh():
 			"Deploy": deployment()
 			"Blueprints": preload("res://scripts/ui/workshop.gd").plans(self)
 			"Workshop": preload("res://scripts/ui/workshop.gd").draw_page(self)
-			"Storage","Pack","Trading post": inventory()
+			"Storage": room.draw_page(self)
+			"Pack","Trading post": inventory()
 			"Operators": operators()
 			"Skills","Contracts": progress()
 			"Construction": construction()
@@ -163,7 +169,7 @@ func refresh():
 			"Paused": pause_menu()
 			"Results": results()
 		if state!="Results": button("‹   Back",80,606,146,main.back)
-		label(feedback,244,617,630,16,GOLD,heavy)
+		if state!="Storage": label(feedback,244,617,630,16,GOLD,heavy)
 	if profile.save_error: label("Save failed   •   Check disk space",835,14,385,16,Color("ff825f"),heavy,2)
 	if first and not Input.get_connected_joypads().is_empty(): first.grab_focus()
 	frame.modulate.a=.88
@@ -277,7 +283,7 @@ func lobby():
 	label("TREEHOUSE",130,53,217,25,GOLD,title_font)
 	for i in 4:
 		var key=["Storage","Trading post","Contracts","Construction"][i]
-		button(["Loadout","Traders","Missions","Upgrades"][i],331+146*i,46,137,change.bind(key),false,55).add_theme_font_size_override("font_size",19)
+		button(["Gear room","Traders","Missions","Upgrades"][i],331+146*i,46,137,change.bind(key),false,55).add_theme_font_size_override("font_size",17 if i==0 else 19)
 	label("%d acorns"%d.coins,921,57,155,19,GOLD,heavy,1)
 	button("Settings",1084,46,133,change.bind("Settings"),false,55)
 	panel(53,151,334,164)
@@ -288,7 +294,7 @@ func lobby():
 	panel(53,339,334,221)
 	label("YOUR LOADOUT",76,356,285,18,GOLD,heavy)
 	label(Catalog.title(gun),76,391,298,17 if Catalog.title(gun).length()>21 else 21,PAPER,heavy)
-	label("%d %s   •   %d pouch slots"%[rounds,ammo.to_lower(),d.pouch],76,431,299,17,FAINT if rounds else Color("ff9465"))
+	label("%d %s   •   %d pouch slots"%[rounds,Catalog.title(ammo).to_lower(),d.pouch],76,431,299,17,FAINT if rounds else Color("ff9465"))
 	button("Edit gear",74,481,132,change.bind("Storage"),false,57)
 	button("Workshop",216,481,150,change.bind("Workshop"),false,57)
 	button("‹   Main menu",53,596,161,change.bind("Title"),false,57)
@@ -352,7 +358,7 @@ func deployment():
 			item.reparent(stack,false)
 			item.custom_minimum_size.y=35
 	button("Difficulty   •   "+difficulty(),317,604,274,toggle_easy)
-	button("Edit loadout",700,604,206,change.bind("Storage"))
+	button("Gear room",700,604,206,change.bind("Storage"))
 	button("DEPLOY    ›",921,604,272,main.deploy,true)
 
 func list_box(key,x,y,width,height):
@@ -388,7 +394,7 @@ func description(id):
 	var line=Catalog.title(id)+"   /   %.2f kg   •   "%info[0]+info[3]
 	if id in Catalog.GUNS:
 		var w=Catalog.GUNS[id]
-		line="%s    /    %d×%d damage    •    %.1f shots/s    •    %d %s"%[w.name,w.damage,w.pellets,1.0/w.delay,w.mag,w.ammo]
+		line="%s    /    %d×%d damage    •    %.1f shots/s    •    %d %s"%[w.name,w.damage,w.pellets,1.0/w.delay,w.mag,Catalog.title(w.ammo)]
 		if state=="Pack":
 			var held=Catalog.GUNS[main.raid.player.weapon]
 			line+="    /    %+d damage vs held"%(w.damage*w.pellets-held.damage*held.pellets)
@@ -399,15 +405,14 @@ func inventory():
 	var raid=state=="Pack"
 	var left=profile.bag if raid else profile.data.stash
 	var right=profile.secure if raid else profile.data.kit
-	var carry=left if raid else right
 	if trading:
 		for i in 6:
 			button(Catalog.SHOPS.keys()[i],81+i*186,141,179,select_shop.bind(i),shop==i,45)
 	else:
 		label("Tap a stack to move it. Drag onto another list item to transfer.",81,149,695,17,FAINT)
-		label("Load     %.1f  /  %d kg"%[Catalog.mass(carry),profile.capacity(carry)],878,147,310,18,GOLD,heavy,2)
-	label("SELL   /   STORAGE" if trading else ("FIELD PACK" if raid else "STORAGE"),82,204,500,19,PAPER,heavy)
-	label("BUY   /   SUPPLIES" if trading else ("SECURE POUCH   %d / %d"%[right.size(),profile.data.pouch] if raid else "RAID KIT   /   AT RISK"),652,204,538,19,PAPER,heavy)
+		label("Load     %.1f  /  %d kg"%[Catalog.mass(left),profile.capacity(left)],878,147,310,18,GOLD,heavy,2)
+	label("SELL   /   STORAGE" if trading else "FIELD PACK",82,204,500,19,PAPER,heavy)
+	label("BUY   /   SUPPLIES" if trading else "SECURE POUCH   %d / %d"%[right.size(),profile.data.pouch],652,204,538,19,PAPER,heavy)
 	var a=list_box("a",81,245,544,294)
 	var b=list_box("b",651,245,544,294)
 	for id in left:
@@ -417,21 +422,19 @@ func inventory():
 			var n=min(count,profile.bundle(id))
 			line+="    /   Sell %d for %d"%[n,max(1,int(Catalog.ITEMS[id][1]*.5))*n]
 			row(a,left,id,line,sell.bind(id))
-		elif raid:
+		else:
 			var group=HBoxContainer.new()
 			a.add_child(group)
 			row(group,left,id,line+("   •   Held" if id==main.raid.player.weapon else ("   •   Worn +18 kg" if id=="Pack" else "")),transfer.bind(left,right,id,1))
 			group.get_child(0).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			if id in Catalog.GUNS or id in Catalog.MEDS:
+			if id in Catalog.GUNS or id in Catalog.MEDS or (id=="Bark plate" and main.raid.player.can_plate()):
 				var act=Button.new()
-				configure(act,"Use" if id in Catalog.MEDS else "Equip",use_item.bind(id))
+				configure(act,"Fit" if id=="Bark plate" else ("Use" if id in Catalog.MEDS else "Equip"),use_item.bind(id))
 				group.add_child(act)
 			if Catalog.ITEMS[id][1]>0:
 				var discard=Button.new()
 				configure(discard,"Drop",drop_item.bind(id))
 				group.add_child(discard)
-		else:
-			row(a,left,id,line+"       ›",transfer.bind(left,right,id,min(profile.bundle(id),count)))
 	if trading:
 		for id in Catalog.SHOPS.values()[shop]:
 			if id=="Pouch upgrade": row(b,right,null,"Pouch slot +1   /   100 acorns",buy.bind(id))
@@ -443,10 +446,9 @@ func inventory():
 	if not a.get_child_count(): label("Empty storage",97,268,420,17,FAINT)
 	if not b.get_child_count(): label("No items packed",666,268,400,17,FAINT)
 	help=label("One item per pouch slot. Issued gear and blueprints stay in your pack." if raid else "Weapons load automatically. Armour, parts and packs activate when carried.",84,554,1100,16,FAINT)
-	if trading: button("Workshop",936,606,255,change.bind("Workshop"))
-	if state=="Storage":
-		button("Workshop",653,606,275,change.bind("Workshop"))
-		button("Prepare raid    ›",947,606,247,change.bind("Deploy"),true)
+	if trading:
+		button("Gear room",873,606,153,change.bind("Storage"))
+		button("Workshop",1040,606,155,change.bind("Workshop"))
 
 func cycle_preview(direction):
 	var ids=Catalog.GUNS.keys()
@@ -478,7 +480,9 @@ func transfer(src,dst,id,count):
 func use_item(id):
 	var player=main.raid.player
 	if player.busy>0: return
-	if id in Catalog.GUNS: player.select(id)
+	if id=="Bark plate":
+		if not player.fit_plate(): return
+	elif id in Catalog.GUNS: player.select(id)
 	else: player.heal(id)
 	change("")
 
@@ -654,13 +658,13 @@ func pause_menu():
 			"SWAP draws the shown weapon. NEXT cycles. Tap the minimap for a map." if main.hud.layout.simple else "SWAP draws the shown weapon. NEXT cycles. SIDE changes shoulder.",
 			"Hold JUMP to climb. In Quick raids, hold it while falling to glide.",
 			"MORE reveals extra actions including VIEW, DUCK and DIVE." if main.hud.layout.simple else "Sprint + DUCK slides. DIVE evades. Aim from low cover to peek.",
-			"Tap AXE for a quick chop. Cycle to the hatchet to hold Fire.",
+			"Tap FIT to add bark armour. The acorn button throws a grenade.",
 			"Defend the beacon. Stand inside the ring when the bird arrives."
 		]
 		for i in tips.size(): label(tips[i],470,218+43*i,715,18)
 		return
 	for i in 8:
-		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Jump again to leap off   •   Crouch to drop   •   C   Camera distance","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons    V   Cycle    X   Swap    F   Hatchet    G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","B   Grenade   T   Trap   Sprint + crouch to slide   Aim to peek","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
+		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Jump again to leap off   •   Crouch to drop   •   C   Camera distance","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons    V   Cycle    X   Swap    F   Hatchet    G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Z   Fit bark    B   Acorn grenade    T   Trap    Sprint + crouch to slide","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
 	button("Confirm loss of pack",82,516,298,main.abandon,true)
@@ -675,7 +679,13 @@ func results():
 	var l=label("     •     ".join(stacks) if stacks else "No items recovered",86,366,1070,20,PAPER)
 	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	if not profile.save_error: button("Play again   •   Free kit",87,602,340,replay)
+	button("Gear room",482,602,316,open_room)
 	button("Return to treehouse    ›",838,602,354,main.return_home,true)
+
+func open_room():
+	if state!="Results": return
+	main.return_home()
+	change("Storage")
 
 func replay():
 	if state!="Results": return

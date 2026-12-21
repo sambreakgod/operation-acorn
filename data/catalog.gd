@@ -4,23 +4,25 @@ extends RefCounted
 # Weapon profiles use metres, seconds and degrees.
 const GUNS = {
 	"Bow": { "name":"Twig bow", "damage":68, "speed":42, "delay":0.25, "spread":0.5, "mag":1, "reload":0.62, "ammo":"Arrows", "pellets":1, "kick":0.24, "gravity":8.0 },
-	"Launcher": { "name":"Bottle-cap launcher", "damage":74, "speed":28, "delay":0.74, "spread":2.1, "mag":2, "reload":2.24, "ammo":"Cap", "pellets":1, "kick":3.9, "gravity":12.0, "blast":4.8 },
-	"Blaster": { "name":"Battery blaster", "damage":42, "speed":62, "delay":0.34, "spread":0.8, "mag":8, "reload":1.48, "ammo":"Cells", "pellets":1, "kick":0.45, "blast":1.65 },
-	"Tactical": { "name":"Mini tactical rifle", "damage":23, "speed":132, "delay":0.087, "spread":1.02, "mag":24, "reload":1.6, "ammo":"Seeds", "pellets":1, "kick":0.54 },
-	"Precision": { "name":"Woodland precision rifle", "damage":108, "speed":185, "delay":1.12, "spread":0.17, "mag":4, "reload":1.99, "ammo":"Seeds", "pellets":1, "kick":3.0 },
-	"Cannon": { "name":"Experimental energy cannon", "effect":"pulse", "damage":146, "speed":41, "delay":1.35, "spread":1.7, "mag":3, "reload":2.56, "ammo":"Cells", "pellets":1, "kick":4.5, "blast":5.4 },
+	"Launcher": { "name":"Acorn-cap launcher", "damage":74, "speed":28, "delay":0.74, "spread":2.1, "mag":2, "reload":2.24, "ammo":"Cap", "pellets":1, "kick":3.9, "gravity":12.0, "blast":4.8 },
+	"Blaster": { "name":"Firefly blaster", "damage":42, "speed":62, "delay":0.34, "spread":0.8, "mag":8, "reload":1.48, "ammo":"Cells", "pellets":1, "kick":0.45, "blast":1.65 },
+	"Tactical": { "name":"Briar carbine", "damage":23, "speed":132, "delay":0.087, "spread":1.02, "mag":24, "reload":1.6, "ammo":"Seeds", "pellets":1, "kick":0.54 },
+	"Precision": { "name":"Yew longrifle", "damage":108, "speed":185, "delay":1.12, "spread":0.17, "mag":4, "reload":1.99, "ammo":"Seeds", "pellets":1, "kick":3.0 },
+	"Cannon": { "name":"Mooncap cannon", "effect":"pulse", "damage":146, "speed":41, "delay":1.35, "spread":1.7, "mag":3, "reload":2.56, "ammo":"Cells", "pellets":1, "kick":4.5, "blast":5.4 },
 	"Sling": { "name":"Wooden slingshot", "damage":34, "speed":50, "delay":0.49, "spread":1.1, "mag":5, "reload":1.05, "ammo":"Pebbles", "pellets":1, "kick":0.8 },
 	"Pistol": { "name":"Acorn pistol", "damage":27, "speed":88, "delay":0.21, "spread":1.6, "mag":10, "reload":1.3, "ammo":"Seeds", "pellets":1, "kick":1.1 },
 	"Scatter": { "name":"Pinecone shotgun", "damage":16, "speed":66, "delay":0.86, "spread":6.2, "mag":3, "reload":2.0, "ammo":"Cones", "pellets":8, "kick":3.6 },
-	"Rifle": { "name":"Scrap rifle", "damage":20, "speed":114, "delay":0.116, "spread":1.25, "mag":18, "reload":1.85, "ammo":"Seeds", "pellets":1, "kick":0.64 },
+	"Rifle": { "name":"Oakheart rifle", "damage":20, "speed":114, "delay":0.116, "spread":1.25, "mag":18, "reload":1.85, "ammo":"Seeds", "pellets":1, "kick":0.64 },
 	"Royal": { "name":"Golden Nutcracker", "effect":"arc", "damage":92, "speed":145, "delay":0.56, "spread":0.35, "mag":6, "reload":1.5, "ammo":"Seeds", "pellets":1, "kick":2.4 }
 }
 # mass, purchase cost per unit, rarity, purpose
 const PLANS={
-	"Tactical plan":{"gun":"Tactical","cost":{"Scrap":4,"Battery":1,"Cap":2},"site":"Honeybell cellar"},
-	"Precision plan":{"gun":"Precision","cost":{"Scrap":5,"Battery":1,"Amber":1},"site":"Clover End cellar"},
-	"Cannon plan":{"gun":"Cannon","cost":{"Battery":2,"Royal jelly":1,"Amber":1},"site":"Queen's Hollow"}
+	"Tactical plan":{"gun":"Tactical","cost":{"Bark plate":2,"Seeds":12,"Cap":2},"site":"Honeybell cellar"},
+	"Precision plan":{"gun":"Precision","cost":{"Bark plate":3,"Amber":1},"site":"Clover End cellar"},
+	"Cannon plan":{"gun":"Cannon","cost":{"Cells":10,"Royal jelly":1,"Amber":1},"site":"Queen's Hollow"}
 }
+const PLATE_HP=25
+const PLATE_LIMIT=3
 const PACK_BONUS=18
 const ITEMS = {
 	"Tactical plan":[.12,125,3,"Reusable rifle blueprint • extract in pack"],
@@ -30,10 +32,10 @@ const ITEMS = {
 	"Arrows":[.06,2,0,"Twig bow ammunition"],
 	"Launcher":[3.6,80,1,"Arcing caps • 4.8 m blast"],
 	"Blaster":[2.2,120,2,"Electric splash • 1.65 m radius"],
-	"Cells":[.07,3,2,"Blaster or cannon power"],
+	"Cells":[.07,3,2,"Glowing sap • firefly and mooncap fuel"],
 	"Tactical":[2.4,250,3,"Rapid automatic fire"],
 	"Precision":[3.8,260,3,"Deep zoom • slow bolt action"],
-	"Cannon":[4.5,530,4,"Ion blast • snares nearby enemies"],
+	"Cannon":[4.5,530,4,"Spore blast • snares nearby enemies"],
 	"Sling":[0,0,0,"Issued • elastic five-stone feed"],
 	"Pebbles":[0,0,0,"Issued • slingshot ammunition"],
 	"Dressing":[0,0,0,"Issued bandage • stops bleeding +35 HP"],
@@ -43,6 +45,8 @@ const ITEMS = {
 	"Royal":[3,450,4,"Gold round arcs to a nearby enemy"],
 	"Seeds":[0.03,1,0,"Pistol, rifle and Nutcracker rounds"],
 	"Cones":[0.15,3,1,"Pinecone shotgun shells"],
+	"Bark plate":[.55,14,1,"Fit for +25 armour this raid • up to three"],
+	"Acorn grenade":[.35,18,1,"Extra throw after the two free acorns"],
 	"Vest":[2,58,1,"Worn automatically • absorbs damage"],
 	"Helmet":[1,38,1,"Worn automatically • extra protection"],
 	"Pack":[1,65,2,"Field rucksack • +18 kg"],
@@ -57,7 +61,7 @@ const ITEMS = {
 	"Energy nut":[0.2,7,0,"Restores stamina • restores 10 HP"],
 	"Decoy":[0.5,15,1,"Throw a noisy lure with G"],
 	"Scrap":[0.6,14,0,"Salvaged metal • workshop stock"],
-	"Cap":[0.3,24,1,"Launcher ammunition and salvage"],
+	"Cap":[0.3,24,1,"Acorn caps • launcher ammunition"],
 	"Battery":[1,64,2,"Power cell • valuable salvage"],
 	"Amber":[0.5,105,3,"Fossilised sap • vault treasure"],
 	"Royal jelly":[0.5,235,4,"Queen gland • exclusive salvage"],
@@ -90,8 +94,8 @@ const SHOPS = {
 	"General Nibbles":["Pistol","Bow","Scatter","Launcher","Rifle","Blaster","Seeds","Cones","Arrows","Cap","Cells"],
 	"Doctor Hazel":["Bandage","Medkit","Antidote","Energy nut"],
 	"Rusty Red":["Scrap","Sight","Battery"],
-	"Big Barry":["Vest","Helmet","Pack"],
-	"Captain Beak":["Decoy"],
+	"Big Barry":["Vest","Helmet","Pack","Bark plate"],
+	"Captain Beak":["Decoy","Acorn grenade"],
 	"Old Nut":["Pouch upgrade"]
 }
 const SPECIES = {
@@ -110,7 +114,7 @@ const CONTRACTS = {
 }
 const COLORS = ["c3c8bf","92d689","80c9ff","d396ff","ffca60"]
 static func title(id):
-	return GUNS[id].name if id in GUNS else id
+	return GUNS[id].name if id in GUNS else {"Cap":"Acorn cap","Cells":"Sap cells"}.get(id,id)
 
 static func color(id):
 	return Color(COLORS[ITEMS[id][2]])

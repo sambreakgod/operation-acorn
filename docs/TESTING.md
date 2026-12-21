@@ -135,3 +135,13 @@ godot --headless --fixed-fps 60 -s tests/routes.gd -- --test-profile
 The 26 Alive checks cover population, centipede body hits, patrol destinations, vault loot, weather transitions, shelter, disabling flashes, warning expiry, swarm size, hornet darts, mantis lunges, both legendary effects, a delivery, the crowned hunt, pickup and persistence. Clock jumps and isolated actors exercise these systems without waiting through a full raid. The route test walks the decks, both bridges, both tunnel portals, the side armoury and four existing paths. It also checks all three beacons.
 
 On Godot 4.7.2 for Linux, 401 checks passed across alive, quick, woodland, hatchet, workshop, wardrobe, suite, combat, easy, raid_polish, parkour, momentum, free_climb, sights, backpacks, flow and simple_touch. The route test had zero failures. The exported web build passed the three touch replay checks. Inspected 900 × 410 renders of the village, tunnel, storm, map and pickup. Physical phones, audio playback, device performance and full-length encounter balance remain unverified.
+
+## Gear Room and woodland arsenal
+
+```sh
+godot --headless --fixed-fps 60 -s tests/arsenal.gd -- --test-profile
+```
+
+The 25 arsenal checks exercise lobby and results navigation, filtering, item transfers, shared ammo, load-bearing packs, failed writes, restoring storage, merchant prices, raid isolation, touch fitting, armour depletion, free throws, detonation and extraction.
+
+On Linux with Godot 4.7.2, 559 checks passed across arsenal, deck, suite, flow, workshop, quick, combat, sights, raid_polish, wardrobe, woodland, simple_touch, easy, alive, backpacks, hatchet, parkour, momentum, free_climb and touch_layout. The separate route test returned zero failures. The web export completed and all three touch replay checks passed. Inspected 900 × 410 renders of the lobby, deck, Gear Room, weapon previews, blueprints, raid and aiming. Physical phones, controller paddles and mobile performance remain unverified.

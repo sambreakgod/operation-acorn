@@ -7,6 +7,8 @@ const BELT="6a3530"
 const Wardrobe=preload("res://data/wardrobe.gd")
 const Kit=preload("res://scripts/art/kit.gd")
 var equipment={}
+var bark_rows=[]
+var belt_nuts=[]
 var spare
 var spare_id=""
 var pattern="Plain"
@@ -126,6 +128,20 @@ func build(species,weapon,style=Wardrobe.DEFAULT):
 	equipment=Kit.build(self,colors)
 	equip(weapon)
 
+# Build the raid accessories only for the equipped scout.
+func build_field_kit():
+	var gear_art=preload("res://scripts/art/forest_gear.gd")
+	bark_rows=gear_art.wear(self)
+	var nut=gear_art.grenade().bake()
+	for i in 2:
+		var node=MeshInstance3D.new()
+		node.mesh=nut
+		body.add_child(node)
+		node.position=Vector3(-.39,.56,.14+i*.26)
+		node.scale=Vector3.ONE*.61
+		node.hide()
+		belt_nuts.append(node)
+
 # Transport a fluted cross section along the curl. Each lock overlaps
 # the next ring, so the silhouette stays soft even from the side.
 func brush(m):
@@ -166,6 +182,11 @@ func brush(m):
 		last=ring
 
 var parts={}
+func field_kit(bark,acorns):
+	if bark_rows.is_empty(): build_field_kit()
+	for i in bark_rows.size(): bark_rows[i].visible=bark>i*Catalog.PLATE_HP
+	for i in belt_nuts.size(): belt_nuts[i].visible=acorns>i
+
 func equip(id,gear={}):
 	for key in equipment: equipment[key].visible=gear.has(key)
 	var next=""
@@ -238,12 +259,12 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	var angle=pitch+.05 if mode=="aim" else -.24
 	if climbing: angle=1.37 if mode=="pull" else 1.14+step*.33
 	if mode=="wallrun": angle=.38
-	if mode in ["heal","reload"]: angle=.65+.3*sin(clock*11)
+	if mode in ["heal","reload","plating"]: angle=.65+.3*sin(clock*11)
 	if mode=="dive": angle=1.4
 	if mode=="throw": angle=1.62
 	if axe.visible and mode not in ["heal","lift"]: angle=.85
 	arms.rotation.x=lerp(arms.rotation.x,angle+kick*.39,min(1,dt*18))
-	arms.rotation.y=lerp(arms.rotation.y,.65 if mode=="heal" else step*.068,min(1,dt*14))
+	arms.rotation.y=lerp(arms.rotation.y,.65 if mode in ["heal","plating"] else step*.068,min(1,dt*14))
 	arms.rotation.z=lerp(arms.rotation.z,-.65 if mode=="reload" else (-.53 if climbing else -.035)*step,min(1,dt*15))
 	arms.position.z=-.35+kick*.104
 	if axe.visible:

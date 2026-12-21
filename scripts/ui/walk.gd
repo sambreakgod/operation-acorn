@@ -59,6 +59,8 @@ func enter():
 	pad.buttons={}
 	pad.weapon_panel=Rect2()
 	pad.use_panel=Rect2()
+	pad.swap_panel=Rect2()
+	pad.plate_panel=Rect2()
 	arrange()
 	queue_redraw()
 
@@ -125,7 +127,7 @@ func point(p):
 		var tile=rectangles[i]
 		tile.size.y+=176
 		if tile.has_point(p):
-			if i==nearby: visit(i)
+			if i==nearby or rectangles[i].has_point(p): visit(i)
 			else: goal=i
 			return true
 	return false
@@ -221,8 +223,8 @@ func tick(dt):
 		return
 	var cmd=pad.sample(dt)
 	var motion=cmd.move
-	var speed=6.3 if cmd.sprint_held else 4.65
 	if motion.length()>.05: goal=-1
+	var speed=8.2 if goal>=0 else (6.3 if cmd.sprint_held else 4.65)
 	var next=feet+motion*dt*speed
 	if goal>=0:
 		next=feet.move_toward(Vector2(Deck.station(goal).x,-.64),dt*speed)
@@ -269,7 +271,7 @@ func _draw():
 			draw_arc(at,94,0,TAU,48,PAPER,3,true)
 			draw_circle(at+pad.stick*64,36,MINT)
 		if nearby>=0: tag(use_box,("Open " if main.controls.mobile else "Use   •   ")+Deck.NAMES[nearby],true)
-		else: tag(use_box,"Tap a station or walk over" if main.controls.mobile else "Click a station or use WASD + E",false,18)
+		else: tag(use_box,"Tap a name or walk to a stall" if main.controls.mobile else "Click a name or use WASD + E",false,18)
 	else:
 		var center=size*.5
 		if mode=="round":

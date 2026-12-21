@@ -180,7 +180,7 @@ func integration():
 			game.back()
 			check(game.menus.state=="Title","return to start page")
 	check(game.menus.state=="Treehouse","enter headquarters")
-	var links={"Traders":"Trading post","Loadout":"Storage","Species":"Operators","Skills":"Skills","Missions":"Contracts","Upgrades":"Construction","Settings":"Settings","Edit gear":"Storage","View missions":"Contracts","‹   Main menu":"Title"}
+	var links={"Traders":"Trading post","Gear room":"Storage","Species":"Operators","Skills":"Skills","Missions":"Contracts","Upgrades":"Construction","Settings":"Settings","Edit gear":"Storage","View missions":"Contracts","‹   Main menu":"Title"}
 	for key in links:
 		for btn in game.menus.frame.get_children():
 			if btn is Button and btn.text.begins_with(key):

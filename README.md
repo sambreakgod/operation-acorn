@@ -12,6 +12,14 @@ Choose **Quick raid** for ten minutes with a leaf glider, or **Full raid** for t
 
 ![A striped parachute descending into Oakwood](docs/images/quick-bird.png)
 
+## Gear room
+
+Open **Gear room** at the treehouse or after a raid. Filter your safe storage on the left. Tap an item to pack it, or tap a stack on the right to store it. **Store all** clears the raid kit and **Add ammo** packs matching rounds from storage.
+
+![Safe storage and raid kit in the treehouse](docs/images/gear-room.png)
+
+The first crate has two bark plates and an extra acorn grenade. Tap **Fit** or press **Z** for 25 armour. Select **More → acorn** or press **B** to throw. The Workshop previews the woodland weapons, from the Oakheart rifle to the Mooncap cannon.
+
 ## Wardrobe
 
 Choose from six coats, four markings and five field outfits at the treehouse. Earn Fern patrol by extracting once, Night watch by defeating eight enemies and Royal guard by defeating the Ant Queen. Colours are cosmetic. Helmet, vest, backpack and weapon models reflect your loadout.
@@ -22,7 +30,7 @@ Choose from six coats, four markings and five field outfits at the treehouse. Ea
 
 Open `project.godot` in Godot 4.7.2 standard and press **F5**. No add-ons, account, asset downloads or servers are required. See [Sam’s walkthrough](docs/FOR_SAM.md) for the full first run.
 
-Choose **Play Oakwood** for a quick solo raid with the free kit. If you already packed gear, review it before deploying. Choose **Treehouse → Loadout** to pack gear and **Prepare raid → Deploy** to take it into Oakwood. A free kit is issued on every run. Walk to the first case. Easy collects it automatically. On Standard, press **E**. Switch weapons with **V**. Press **M** to find Kestrel, then **E** in the beacon ring. Survive the 30-second pickup and be inside the ring at arrival. **Tab** lets you protect loot before taking risks.
+Choose **Play Oakwood** for a quick solo raid with the free kit. If you already packed gear, review it before deploying. Choose **Treehouse → Gear room** to pack gear and **Prepare raid → Deploy** to take it into Oakwood. A free kit is issued on every run. Walk to the first case. Easy collects it automatically. On Standard, press **E**. Switch weapons with **V**. Press **M** to find Kestrel, then **E** in the beacon ring. Survive the 30-second pickup and be inside the ring at arrival. **Tab** lets you protect loot before taking risks.
 
 Hold Jump and move into solid scenery to climb anywhere in Oakwood. Look for mossy branches between trees and supply cases above the forest floor.
 

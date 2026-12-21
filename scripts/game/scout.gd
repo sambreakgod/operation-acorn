@@ -90,6 +90,7 @@ var recoil=0.0
 var recovery_delay=0.0
 var dead=false
 var armor_spent=0.0
+var bark=0.0
 var shape=CollisionShape3D.new()
 
 func init(owner_raid,save_data):
@@ -116,6 +117,7 @@ func init(owner_raid,save_data):
 	weapon=slots[0]
 	model.build(species,weapon,profile.data.style)
 	model.equip(weapon,profile.bag)
+	refresh_armor()
 	add_child(camera)
 	camera.add_child(sights)
 	var ball=SphereShape3D.new()
@@ -145,9 +147,25 @@ func sync():
 				swap_weapon=id
 				break
 	if model.arms: model.equip(weapon,profile.bag)
-	armor=max(0,(45 if profile.bag.has("Vest") else 0)+(20 if profile.bag.has("Helmet") else 0)-armor_spent)
+	refresh_armor()
 	for id in slots:
 		loaded[id]=min(loaded[id],rounds(id))
+
+func refresh_armor():
+	var base=(45 if profile.bag.has("Vest") else 0)+(20 if profile.bag.has("Helmet") else 0)
+	armor=bark+maxf(0,base-armor_spent)
+	if model.arms: model.field_kit(bark,raid.gear.stock(self))
+
+func can_plate():
+	return profile.bag.has("Bark plate") and bark<=Catalog.PLATE_HP*(Catalog.PLATE_LIMIT-1)
+
+func fit_plate():
+	if busy>0 or climbing or dodge>0 or vault>0 or not can_plate(): return false
+	busy=1.15
+	action_duration=busy
+	activity="plating"
+	raid.sound.play("scramble")
+	return true
 
 func rounds(id):
 	return profile.bag.get(Catalog.GUNS[id].ammo,0)
@@ -176,8 +194,10 @@ func hurt(amount,from,status=""):
 		amount*=.5
 		recovery_delay=5.0
 	var soak=min(armor,amount*.6)
-	armor-=soak
-	armor_spent+=soak
+	var shell=minf(soak,bark)
+	bark-=shell
+	armor_spent+=soak-shell
+	refresh_armor()
 	if soak>0 and armor<=0:
 		raid.sound.play("snap")
 		raid.message("Armour broken   •   Find cover")
@@ -240,7 +260,8 @@ func tick(dt,c):
 		busy-=dt
 		if busy<=0: complete_action()
 	elif not climbing and dodge<=0 and vault<=0 and parkour.roll<=0:
-		if c.has("heal"):
+		if c.has("plate"): fit_plate()
+		elif c.has("heal"):
 			for id in ["Antidote","Dressing","Bandage","Medkit","Energy nut"]:
 				if id=="Antidote" and not effects.has("Venom") and not effects.has("Web"): continue
 				if profile.bag.has(id):
@@ -657,6 +678,12 @@ func heal(id):
 	return true
 
 func complete_action():
+	if activity=="plating" and can_plate():
+		Catalog.add(profile.bag,"Bark plate",-1)
+		bark+=Catalog.PLATE_HP
+		refresh_armor()
+		raid.message("Bark fitted  •  +25 armour")
+		raid.sound.play("snap")
 	if activity=="reload": fill(weapon)
 	if activity=="heal" and profile.bag.has(med):
 		Catalog.add(profile.bag,med,-1)

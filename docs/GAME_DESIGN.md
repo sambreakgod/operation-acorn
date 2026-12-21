@@ -49,7 +49,7 @@ Loot rolls vary by location. Insects patrol, investigate sound, check lines of s
 
 The default operator has 100 health. A carried helmet and vest absorb part of incoming damage. Bleeding and venom drain health, webs slow movement and exhaustion temporarily blocks sprinting and climbing. Medical treatment takes time. Track carried mass as it increases exertion and reduces pace. Red climbs quickly, Grey carries more, Black is quieter, Flying glides and Fox has stronger melee. Unlock the latter three by extracting and paying earned currency.
 
-Weapons are defined in `data/catalog.gd`. Stone, arrow, pellet and firearm projectiles travel in simulated time. Arrows and bottle caps drop. Caps and energy weapons have area damage with cover checks. The precision rifle has stronger zoom. Ammunition in the magazine counts towards total inventory until fired. Durability is scoped to the raid. Automatic equipment effects are keyed by item type. The pack adds nine kilograms of capacity and sights reduce spread.
+Weapons are defined in `data/catalog.gd`. Stone, arrow, pellet and firearm projectiles travel in simulated time. Arrows and acorn caps drop. Caps and energy weapons have area damage with cover checks. The precision rifle has stronger zoom. Ammunition in the magazine counts towards total inventory until fired. Durability is scoped to the raid. Automatic equipment effects are keyed by item type. The pack adds eighteen kilograms of capacity and sights reduce spread.
 
 A new profile has 110 acorns and a pistol, seeds and a medical kit in storage. Choose the items to risk. The free kit cannot be stashed, sold or secured. Each secure slot protects one eligible unit. Old Nut sells permanent slot increases up to six. Three stored scrap craft a sight. Four headquarters improvements consume stored resources and acorns. The medical room adds a dressing, the armoury increases case ammunition, the perch rewards safe returns and the trophy room increases Queen XP.
 
@@ -89,9 +89,9 @@ The red map markers indicate alarmed cellars under Honeybell and Clover End. Eac
 
 | Reusable plan | Source | Materials per weapon |
 |---|---|---|
-| Mini tactical rifle | Honeybell lockbox | 4 scrap, 1 battery, 2 caps |
-| Woodland precision rifle | Clover End lockbox | 5 scrap, 1 battery, 1 amber |
-| Experimental energy cannon | Ant Queen | 2 batteries, 1 royal jelly, 1 amber |
+| Briar carbine | Honeybell lockbox | 2 bark plates, 12 seeds, 2 acorn caps |
+| Yew longrifle | Clover End lockbox | 3 bark plates, 1 amber |
+| Mooncap cannon | Ant Queen | 10 sap cells, 1 royal jelly, 1 amber |
 
 Plans cannot be secured in the pouch. Keep at least one copy in storage for future builds. Each craft consumes materials and adds one weapon to storage.
 
@@ -110,3 +110,9 @@ Wasps charge and peel away after stinging. Hornets circle and telegraph a ranged
 The second supply delivery contains one random legendary weapon. Golden Nutcracker rounds jump to one other visible enemy within seven metres for 52% of original power. The energy cannon interrupts charges and snares enemies within 5.4 metres for 1.65 seconds, reduced to 0.48 seconds on the Queen. Loot glows purple or gold for epic and legendary weapon previews.
 
 Rain intensifies into gusts, lightning and delayed thunder, then gives way to low drifting mist. Shake controls the lightning flash. Overhead shelter blocks local precipitation. The 30-second extraction check and settlement remain authoritative for the offline simulation. The bird closes its talons around the reinforced sling during the following cinematic.
+
+## Gear Room and woodland equipment
+
+The Gear Room uses the existing stash and raid kit. It stages each transfer, validates the final carry weight, and restores both original lists if saving fails. Store all returns the entire kit in one transaction. Add ammo sums two magazines per weapon type, subtracts matching rounds already packed and respects available stock and weight. The weapon and ammunition identifiers remain compatible with older saves.
+
+A bark plate takes 1.15 seconds to fit and grants 25 temporary armour. The limit is 75 bark armour on top of the helmet and vest. Armour absorbs 60% of incoming damage while available, consuming bark first. Players can fit another plate when at least 25 points are missing. Each raid grants two free acorn grenades. Paid or looted extras in the field pack are spent only after those two. Unused tradeable items follow normal pouch and extraction rules.

@@ -1,23 +1,24 @@
 extends RefCounted
 
-# Issued per raid. Gear never enters the tradeable stash.
+# Spend free raid gear before drawing from the player’s stack.
 var grenades=2
 var traps=1
 var active=[]
 var throwing=0.0
 
+func stock(p):
+	return grenades+p.profile.bag.get("Acorn grenade",0)
+
 func throw_nut(p):
-	if grenades<=0: return
+	if stock(p)<=0: return
 	var start=p.position+Vector3.UP*(.83 if p.low else 1.3)
 	var dir=-p.camera.global_basis.z
 	var speed=dir*15+Vector3.UP*5.2
-	var m=Carve.new()
-	m.oval(Vector3.ZERO,Vector3(.155,.21,.155),"ed5933")
-	m.beam(Vector3.UP*.09,Vector3.UP*.19,.19,.15,"60332d")
-	m.beam(Vector3.UP*.19,Vector3(.066,.29,0),.035,.023,"ffc52d")
-	m.oval(Vector3(.066,.29,0),Vector3.ONE*.061,"fff994")
+	var m=preload("res://scripts/art/forest_gear.gd").grenade()
 	active.append({"node":m.attach(p.raid,start),"fuse":1.65,"velocity":speed})
-	grenades-=1
+	if grenades>0: grenades-=1
+	else: Catalog.add(p.profile.bag,"Acorn grenade",-1)
+	p.model.field_kit(p.bark,stock(p))
 	throwing=.36
 	p.cooldown=.48
 	p.raid.sound.play("Sling")
@@ -82,6 +83,16 @@ func remove(item):
 
 func detonate(raid,point):
 	raid.sound.play("boom")
+	var ring=Carve.new()
+	for i in 24:
+		var d=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/24)
+		var tip=d.rotated(Vector3.UP,TAU/24)
+		ring.beam(d,tip,.029,.012,"ffb629",5)
+		ring.oval(d*.83+Vector3.UP*(.03+.058*(i%5)),Vector3(.044,.082,.04),"964b24" if i%2 else "df7e2d",6,3)
+	var shell=ring.attach(raid,point+Vector3.UP*.1)
+	var burst=raid.create_tween()
+	burst.tween_property(shell,"scale",Vector3.ONE*5.2,.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	burst.tween_callback(shell.queue_free)
 	raid.noise(point,40)
 	raid.wildlife.scatter(point,40)
 	raid.flash.position=point

@@ -46,6 +46,57 @@ func move_item(src,dst,id,n=1):
 	Catalog.add(dst,id,n)
 	return true
 
+# Gear room operations commit both lists together. Staging in copies makes
+# whole-kit returns independent of the order of packs and heavy items.
+func organize(op,id=""):
+	if active: return "Finish the raid first"
+	var kit=data.kit.duplicate()
+	var stash=data.stash.duplicate()
+	var line=""
+	match op:
+		"clear":
+			if kit.is_empty(): return "Everything is already stored"
+			for item in kit: Catalog.add(stash,item,kit[item])
+			kit.clear()
+			line="All gear stored safely"
+		"ammo":
+			var added=0
+			var targets={}
+			for gun in kit:
+				if gun not in Catalog.GUNS: continue
+				var spec=Catalog.GUNS[gun]
+				Catalog.add(targets,spec.ammo,spec.mag*2)
+			for ammo in targets:
+				var wanted=mini(stash.get(ammo,0),targets[ammo]-kit.get(ammo,0))
+				if wanted<=0: continue
+				var space=capacity(kit)-Catalog.mass(kit)
+				var count=mini(wanted,floori((space+WEIGHT_EPSILON)/Catalog.ITEMS[ammo][0]))
+				if count<=0: continue
+				Catalog.add(kit,ammo,count)
+				Catalog.add(stash,ammo,-count)
+				added+=count
+			if not added: return "Pack a gun first. Check storage, weight and the two-magazine limit for Add ammo."
+			line="Packed %d matching rounds"%added
+		"pack","store":
+			var packing=op=="pack"
+			var src=stash if packing else kit
+			if not src.has(id): return "That stack has already moved"
+			var n=mini(src[id],bundle(id)) if packing else src[id]
+			Catalog.add(src,id,-n)
+			Catalog.add(kit if packing else stash,id,n)
+			line=("Packed " if packing else "Stored ")+Catalog.title(id)+" ×"+str(n)
+		_: return "Unavailable"
+	if Catalog.mass(kit)>capacity(kit)+WEIGHT_EPSILON:
+		return "Too heavy. Store other items first or use Store all."
+	var original_kit=data.kit
+	var original_stash=data.stash
+	data.kit=kit
+	data.stash=stash
+	if save(): return line
+	data.kit=original_kit
+	data.stash=original_stash
+	return "Could not save. Gear unchanged."
+
 # Stage a workshop transaction in copies. Both crafting and packing must
 # survive validation and the disk write before the player sees the change.
 func workshop(id,action):

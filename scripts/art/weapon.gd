@@ -1,9 +1,8 @@
 extends RefCounted
 const GOLD="ffd324"
-const INK="211733"
+const INK="452619"
 const BELT="6a3530"
 const CREAM="ffe7a8"
-const CANVAS="167876"
 
 const LENGTH={"Pistol":.38,"Rifle":.85,"Scatter":.71,"Royal":1.05,"Tactical":.64,
 	"Launcher":.51,"Precision":1.13,"Cannon":.88,"Blaster":.55}
@@ -51,42 +50,21 @@ static func build(id,gear):
 			m.beam(tip,Vector3(0,.19,-.09),.014,.011,GOLD)
 		m.oval(Vector3(0,.187,-.09),Vector3.ONE*.07,"44454b")
 	else:
-		var length=LENGTH[id]
-		var color=GOLD if id=="Royal" else "36353b"
-		m.block(Vector3(0,.11,-.237),Vector3(.16,.158,.438),color)
-		m.beam(Vector3(0,.12,-.29),Vector3(0,.12,-length-.18),.067,.063,color)
-		m.beam(Vector3(0,.12,-length-.14),Vector3(0,.12,-length-.2),.075,.075,GOLD)
-		m.block(Vector3(0,.21,-.204),Vector3(.054,.054,.09),GOLD)
-		if id in ["Blaster","Cannon","Launcher"]:
-			var radius=.151 if id=="Cannon" else .112
-			m.beam(Vector3(0,.11,-.31),Vector3(0,.11,-length-.19),radius,radius,"353f3b",12)
-			for i in 5:
-				var p=Vector3(0,.11,-.33-i*(length-.23)/4)
-				m.beam(p,p+Vector3.FORWARD*.042,radius+.013,radius+.013,{"Blaster":"60fffb","Cannon":"cc82ff","Launcher":"ed8425"}[id],12)
-		elif id=="Scatter":
-			m.beam(Vector3(0,.012,-.3),Vector3(0,.012,-.86),.061,.061,BELT)
-			for i in 6: m.oval(Vector3(0,.03,-.54-i*.041),Vector3(.094,.1,.04),"b16332")
-		elif id!="Pistol":
-			if id=="Precision":
-				m.beam(Vector3(0,.276,-.105),Vector3(0,.276,-.659),.083,.098,INK)
-				m.beam(Vector3(0,.276,-.652),Vector3(0,.276,-.68),.101,.102,GOLD)
-			if id=="Tactical": m.block(Vector3(0,.131,-.557),Vector3(.186,.19,.292),CANVAS)
-			m.block(Vector3(0,-.048,-.302),Vector3(.102,.236,.117),BELT)
-			m.beam(Vector3(0,.25,-.1),Vector3(0,.25,-.44),.058,.069,CANVAS)
+		preload("res://scripts/art/woodcraft.gd").gun(m,id,LENGTH[id])
 	var handmade=id in ["Bow","Sling"]
 	if gear.has("Sight"):
 		var p=Vector3(.085 if handmade else 0,.206 if handmade else .37,-.29)
 		m.beam(p+Vector3.DOWN*(.206 if handmade else .16),p,.042,.042,INK)
-		m.beam(p+Vector3.BACK*.106,p+Vector3.FORWARD*.106,.082,.08,"1db6b2",12)
+		m.beam(p+Vector3.BACK*.106,p+Vector3.FORWARD*.106,.082,.08,"8e512e",12)
 		m.beam(p+Vector3.BACK*.11,p+Vector3.BACK*.114,.06,.06,"abffff",12)
 	if gear.has("Grip"):
 		for i in 5:
 			var p=Vector3(0,-.16+i*.04,-.104)
 			m.beam(p,p+Vector3.UP*.036,.079,.078,"ff7432" if i%2 else "98422f")
 	if gear.has("Quick loader"):
-		m.block(Vector3(.082,-.031,-.24),Vector3(.12,.19,.145),"2772b8")
+		m.block(Vector3(.082,-.031,-.24),Vector3(.12,.19,.145),"77452b")
 		for i in 3:
-			m.block(Vector3(.148,-.071+i*.042,-.24),Vector3(.019,.021,.106),"87fbff")
+			m.block(Vector3(.148,-.071+i*.042,-.24),Vector3(.019,.021,.106),"ffbd49")
 	if gear.has("Moss wrap"):
 		for i in 4:
 			var p=Vector3(0,.077 if handmade else .12,-.335-i*.036)

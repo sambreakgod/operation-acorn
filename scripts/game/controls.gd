@@ -5,10 +5,10 @@ const KEYS={
 	"forward":KEY_W,"back":KEY_S,"left":KEY_A,"right":KEY_D,"jump":KEY_SPACE,"sprint":KEY_SHIFT,
 	"crouch":KEY_CTRL,"reload":KEY_R,"use":KEY_E,"strike":KEY_F,"bag":KEY_TAB,
 	"slot1":KEY_1,"slot2":KEY_2,"slot3":KEY_3,"shoulder":KEY_Q,"gadget":KEY_G,
-	"grenade":KEY_B,"trap":KEY_T,"camera":KEY_C,"map":KEY_M,"pause":KEY_ESCAPE,"dodge":KEY_ALT,"heal":KEY_H,"cycle":KEY_V,"swap":KEY_X
+	"grenade":KEY_B,"trap":KEY_T,"camera":KEY_C,"map":KEY_M,"pause":KEY_ESCAPE,"dodge":KEY_ALT,"heal":KEY_H,"cycle":KEY_V,"swap":KEY_X,"plate":KEY_Z
 }
 const PAD={"jump":JOY_BUTTON_A,"dodge":JOY_BUTTON_B,"use":JOY_BUTTON_X,"reload":JOY_BUTTON_Y,
-	"sprint":JOY_BUTTON_LEFT_STICK,"crouch":JOY_BUTTON_RIGHT_STICK,"cycle":JOY_BUTTON_RIGHT_SHOULDER,"swap":JOY_BUTTON_PADDLE3,
+	"sprint":JOY_BUTTON_LEFT_STICK,"crouch":JOY_BUTTON_RIGHT_STICK,"cycle":JOY_BUTTON_RIGHT_SHOULDER,"swap":JOY_BUTTON_PADDLE3,"plate":JOY_BUTTON_PADDLE4,
 	"strike":JOY_BUTTON_LEFT_SHOULDER,"heal":JOY_BUTTON_DPAD_UP,"gadget":JOY_BUTTON_DPAD_DOWN,
 	"grenade":JOY_BUTTON_PADDLE1,"trap":JOY_BUTTON_PADDLE2,"camera":JOY_BUTTON_MISC1,"map":JOY_BUTTON_DPAD_LEFT,"shoulder":JOY_BUTTON_DPAD_RIGHT,"pause":JOY_BUTTON_START,"bag":JOY_BUTTON_BACK}
 var mobile=OS.has_feature("mobile") or (OS.has_feature("web") and DisplayServer.is_touchscreen_available()) or "--touch" in OS.get_cmdline_user_args()
@@ -37,6 +37,7 @@ var sprinting=false
 var move_id=0
 var weapon_panel=Rect2()
 var swap_panel=Rect2()
+var plate_panel=Rect2()
 var use_panel=Rect2()
 var aim_time=0.0
 var aim_was_on=false
@@ -141,6 +142,7 @@ func handle(e,width):
 		var action=""
 		if weapon_panel.has_point(e.position): action="cycle"
 		if swap_panel.has_point(e.position): action="swap"
+		if plate_panel.has_point(e.position): action="plate"
 		if use_panel.has_point(e.position): action="use"
 		for key in buttons:
 			if e.position.distance_to(buttons[key])<=radii.get(key,44):
