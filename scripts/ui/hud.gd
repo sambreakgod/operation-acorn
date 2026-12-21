@@ -119,6 +119,19 @@ func _draw():
 	if raid.prompt!="":
 		plate(Vector2(x-162,mid.y+86),Vector2(324,44))
 		text_at(Vector2(x,mid.y+114),("USE" if controls.mobile else "[ E ]")+"   "+raid.prompt,GOLD,17,true)
+	if player.muzzle_time>0 and player.ads>.85:
+		var heat=player.muzzle_time/.068
+		var tint=Color("7dffff") if Catalog.GUNS[player.weapon].ammo=="Cells" else Color("ffbe34")
+		tint.a=.94*heat
+		for side in [-1,1]:
+			var root=mid+Vector2(0,18)
+			draw_colored_polygon(PackedVector2Array([root,root+Vector2(side*72,-41)*heat,root+Vector2(side*36,-4)*heat,root+Vector2(side*95,12)*heat,root+Vector2(0,19)]),tint)
+	if player.hit>0:
+		var ring_color=GOLD if raid.critical else RED
+		ring_color.a=player.hit/.16
+		for i in 4:
+			var a=PI*.5*i
+			draw_arc(mid,19+(.16-player.hit)*116,a+.48,a+1.09,10,ring_color,3,true)
 	var scoped=player.ads>.98 and player.weapon=="Precision"
 	if scoped:
 		var radius=size.y*.272
@@ -208,6 +221,9 @@ func prepare_touch():
 	layout.arrange(size,inset)
 	pad.rest=layout.positions.stick
 	pad.weapon_panel=Rect2(w-314,h-113,284,89)
+	pad.swap_panel=Rect2()
+	if not layout.editing and raid.player.swap_weapon!="" and not raid.player.hatchet:
+		pad.swap_panel=Rect2(w-314,h-150,194,126)
 	pad.use_panel=Rect2()
 	pad.buttons=layout.positions.duplicate()
 	pad.buttons.erase("stick")
@@ -239,7 +255,7 @@ func touch_layout():
 	var pad=controls
 	var w=size.x-inset.x
 	var h=size.y-inset.y
-	var labels={"more":"LESS" if pad.expanded else "MORE","grenade":"BOMB ×%d"%raid.gear.grenades,"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SWAP",
+	var labels={"more":"LESS" if pad.expanded else "MORE","grenade":"BOMB ×%d"%raid.gear.grenades,"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SIDE",
 		"aim":"EXIT" if pad.aiming else "AIM","strike":"AXE","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
 	if not layout.editing and raid.player.hatchet:
@@ -278,7 +294,12 @@ func touch_layout():
 		var tip=p-Vector2(0,101+i*14)
 		draw_polyline(PackedVector2Array([tip+Vector2(-15,10),tip,tip+Vector2(15,10)]),MINT if sprint else CREAM,4,true)
 	draw_circle(p+pad.stick*64,36,MINT if sprint else Color("fffbe6cc"))
-	if not layout.editing: text_at(Vector2(w-78,h-83),"NEXT",GOLD,14,true)
+	if not layout.editing:
+		if pad.swap_panel.has_area():
+			draw_line(Vector2(w-120,h-106),Vector2(w-120,h-74),Color("ffffff66"),2)
+			plate(Vector2(w-314,h-150),Vector2(194,37),Color("095d65f8"))
+			text_at(Vector2(w-217,h-125),"SWAP  ›  "+raid.player.swap_weapon,GOLD,19,true)
+		text_at(Vector2(w-78,h-83),"NEXT",GOLD,14,true)
 
 func draw_map():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("0c4265f9"))

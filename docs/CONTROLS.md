@@ -12,6 +12,7 @@
 | Loot or call bird | E | X |
 | Melee | F | Left shoulder |
 | Switch weapon | 1–3 or V to cycle all | Right shoulder |
+| Quick weapon swap | X | Third paddle if available |
 | Swap shoulder | Q | D-pad right |
 | Medical quick use | H | D-pad up |
 | Throw decoy | G with a decoy | D-pad down |
@@ -27,7 +28,7 @@ Tap the minimap for the full map. Tap your weapon to switch. Use appears near lo
 
 ![Simple mobile controls in Oakwood](images/simple.png)
 
-**Full touch layout** uses the left stick or a floating movement origin. Push beyond the ring towards the arrows to sprint. The camera turns behind your direction of travel. Aiming, firing or swiping gives manual steering until you release the stick. Swipe open space on the right to look. Tap Aim to look down the sights and tap Exit to return to third person, or hold Aim and release it. Hold the gold trigger to fire and drag it to track targets. Tap the gun panel to cycle weapons. Swap changes shoulder. Duck toggles crouch and releases a climb. Jump again to leap from a grip. Tap Use or the interaction prompt to loot or call a bird. Tap + HP to treat injuries. The pause button opens a touch guide. Adjust sensitivity and assistance under Settings. Launch with `godot -- --touch` to inspect the overlay on desktop.
+**Full touch layout** uses the left stick or a floating movement origin. Push beyond the ring towards the arrows to sprint. The camera turns behind your direction of travel. Aiming, firing or swiping gives manual steering until you release the stick. Swipe open space on the right to look. Tap Aim to look down the sights and tap Exit to return to third person, or hold Aim and release it. Hold the gold trigger to fire and drag it to track targets. Tap NEXT to cycle weapons. Tap SWAP to draw the weapon shown. SIDE changes shoulder. Duck toggles crouch and releases a climb. Jump again to leap from a grip. Tap Use or the interaction prompt to loot or call a bird. Tap + HP to treat injuries. The pause button opens a touch guide. Adjust sensitivity and assistance under Settings. Launch with `godot -- --touch` to inspect the overlay on desktop.
 
 **Settings** control volume, look sensitivity, gamepad and touch aim assistance, roll shake, shadows, 3D resolution and the frame cap. Menus use the platform's default UI navigation. Gamepad focus and physical phone layouts still require device testing.
 
@@ -79,7 +80,7 @@ The minimap turns with the camera. The arrow points ahead, gold N marks north, g
 
 ### Oak hatchet
 
-Quick chop with **F**, left shoulder or **Axe**. In Simple mode the button appears with a target in reach and is also available under More. The squirrel switches back after swinging. To wield the hatchet continuously, cycle past the last ranged weapon with **V**, right shoulder or the weapon panel. Hold Fire to chop and turn to track enemies. The closest enemy ahead within 2.4 units takes the hit if there is a clear path when the blade lands. Swings require no ammunition.
+Quick chop with **F**, left shoulder or **Axe**. In Simple mode the button appears with a target in reach and is also available under More. The squirrel switches back after swinging. To wield the hatchet continuously, cycle past the last ranged weapon with **V**, right shoulder or **NEXT**. Hold Fire to chop and turn to track enemies. The closest enemy ahead within 2.4 units takes the hit if there is a clear path when the blade lands. Swings require no ammunition.
 
 ![Oak hatchet equipped in Simple mode](images/hatchet.png)
 
@@ -99,3 +100,7 @@ Quick chop with **F**, left shoulder or **Axe**. In Simple mode the button appea
 Choose the raid length above Play Oakwood or on the Deploy screen. Sprint into chest-high ledges to mantle when there is space on top. In Quick Raid, hold Jump during a high fall for leaf wings. Flying squirrels can glide in either mode and descend more slowly. Gliding costs stamina.
 
 In Settings, Auto sprint activates on strong forward input. Auto fire requires aiming at the same visible enemy for 0.14 seconds. It checks the muzzle and camera, excludes explosive weapons and uses regular ammunition. Both switches default to off. Switching weapons interrupts a reload without filling the magazine. For precise shots, aim from a standstill and allow the crosshair to settle.
+
+**Quick swap** draws the newly collected ranged weapon or the previous one. With two guns available, tap the left side of the ammo panel or the green **SWAP** label. **NEXT** on the right always cycles through the full loadout. **SIDE** switches camera shoulder.
+
+**Slide jump** carries your forward speed when jumping during a slide. You need stamina, a clear space overhead and contact with the ground. Release movement on a wall to stop climbing immediately.

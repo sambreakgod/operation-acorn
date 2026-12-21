@@ -31,6 +31,10 @@ var brace=0.0
 var spring=0.0
 var pivot_height=1.36
 var recoil_speed=0.0
+var muzzle_time=0.0
+var swap_weapon=""
+var climb_speed=0.0
+var vault_speed=0.0
 var lateral_kick=0.0
 var pitch_delay=0.0
 const VIEWS=["Standard","Close","Wide"]
@@ -134,6 +138,12 @@ func sync():
 				wear[item]=100.0
 				fill(item)
 	if weapon not in slots: weapon="Sling"
+	if swap_weapon not in slots or swap_weapon==weapon:
+		swap_weapon=""
+		for id in slots:
+			if id!=weapon and rounds(id)>0:
+				swap_weapon=id
+				break
 	if model.arms: model.equip(weapon,profile.bag)
 	armor=max(0,(45 if profile.bag.has("Vest") else 0)+(20 if profile.bag.has("Helmet") else 0)-armor_spent)
 	for id in slots:
@@ -151,6 +161,7 @@ func select(id):
 		busy=0
 		activity=""
 	hatchet=false
+	if weapon!=id: swap_weapon=weapon
 	weapon=id
 	loaded[id]=min(loaded[id],rounds(id))
 	model.equip(id,profile.bag)
@@ -188,6 +199,7 @@ func tick(dt,c):
 		if effects[effect]<=0: effects.erase(effect)
 		elif effect in ["Venom","Bleed"]: hp=max(0,hp-dt*1.15)
 	if hp<=0: return
+	muzzle_time=maxf(0,muzzle_time-dt)
 	bloom=move_toward(bloom,0,dt*1.65)
 	for timer in ["pain","hit","lock","cooldown","land","dodge","footstep","vault","kick_time","brace","slide_time"]:
 		set(timer,max(0,get(timer)-dt))
@@ -203,7 +215,9 @@ func tick(dt,c):
 	if c.has("shoulder"): shoulder*=-1
 	for i in min(3,slots.size()):
 		if c.has("slot"+str(i+1)): select(slots[i])
-	if c.has("cycle") and (busy<=0 or activity=="reload"):
+	if c.has("swap") and swap_weapon in slots:
+		select(swap_weapon)
+	elif c.has("cycle") and (busy<=0 or activity=="reload"):
 		busy=0
 		activity=""
 		var next=slots.find(weapon)+1
@@ -333,6 +347,12 @@ func move_scout(dt,c):
 		climbing=not wall.is_empty()
 	else: climbing=false
 	if not c.crouch_held: slide_ready=true
+	# Leave a slide early with a jump only if there is standing room.
+	if slide_time>0 and jump_buffer>0 and ground_grace>0 and stamina>9 and can_climb:
+		if not raid.ray(position+Vector3.UP,position+Vector3.UP*1.85):
+			slide_time=0
+			velocity=dash*maxf(8.9,velocity.slide(Vector3.UP).length())
+			kick_time=.16
 	var ready=is_on_floor() and can_climb and not climbing and vault<=0 and slide_time<=0 and parkour.roll<=0
 	if ready and dive_buffer>0 and stamina>=23:
 		dive_buffer=0
@@ -373,7 +393,9 @@ func move_scout(dt,c):
 		var tangent=Vector3.UP.cross(grip.normal)
 		var vertical=-c.move.y if was_climbing else dir.length()
 		var pull=clampf((wall.position-position).slide(Vector3.UP).length()*7,1.4,4.6)
-		velocity=-grip.normal*pull+Vector3.UP*vertical*4.3*traits[2]*boost+tangent*c.move.x*3
+		var climb_target=vertical*4.3*traits[2]*boost
+		climb_speed=0.0 if is_zero_approx(vertical) else move_toward(climb_speed if was_climbing else 0.0,climb_target,dt*65)
+		velocity=-grip.normal*pull+Vector3.UP*climb_speed+tangent*c.move.x*3
 		spring=0
 		if c.has("jump") and was_climbing:
 			var leap=(grip.normal+tangent*c.move.x).normalized()
@@ -403,7 +425,7 @@ func move_scout(dt,c):
 			dash=dash.rotated(Vector3.UP,clampf(bend,-dt*2.1,dt*2.1))
 		if dodge>0 or slide_time>0:
 			jump_buffer=0
-			speed=11 if dodge>0 else 4+slide_time*14
+			speed=11 if dodge>0 else 4+8*smoothstep(0,.57,slide_time)
 			dir=dash
 			velocity.x=dir.x*speed
 			velocity.z=dir.z*speed
@@ -411,7 +433,7 @@ func move_scout(dt,c):
 		var acceleration=2.0 if kick_time>0 else 15.0
 		if is_on_floor():
 			# Brake harder for a stop or reversal, without a diagonal speed bonus.
-			acceleration=88.0 if dir.length_squared()<.01 or planar.dot(dir)<0 else 58.0
+			acceleration=88.0 if dir.length_squared()<.01 or planar.dot(dir)<0 else lerpf(68,46,smoothstep(2,8,planar.length()))
 		planar=planar.move_toward(dir*speed,dt*acceleration)
 		velocity.x=planar.x
 		velocity.z=planar.z
@@ -430,6 +452,7 @@ func move_scout(dt,c):
 			# Rise along the face, then carry through using swept body motion.
 			dash=dir.normalized()
 			velocity.y=7.95
+			vault_speed=clampf(planar.length(),6.6,9.0)
 			vault=.41
 			lock=.52
 			stamina-=8
@@ -437,8 +460,9 @@ func move_scout(dt,c):
 			ground_grace=0
 			raid.sound.play("step")
 		if vault>0:
-			velocity.x=dash.x*6.6
-			velocity.z=dash.z*6.6
+			var carry=lerpf(vault_speed if sprint else 5.4,6.6,smoothstep(.16,.41,vault))
+			velocity.x=dash.x*carry
+			velocity.z=dash.z*carry
 		elif jump_buffer>0 and ground_grace>0 and stamina>9:
 			jump_buffer=0
 			ground_grace=0
@@ -607,7 +631,8 @@ func shoot(assist,automatic=false):
 	raid.volley(self,origin,point,w,spread)
 	var impulse=deg_to_rad(w.kick)*brace_factor*(1+.37*bloom)*(.75 if aiming else 1.0)
 	if raid.easy: impulse*=.55
-	recoil_speed+=impulse*44
+	recoil_speed+=impulse*52
+	if weapon not in ["Sling","Bow"]: muzzle_time=.068
 	lateral_kick=impulse*randf_range(-.18,.18)
 	model.kick=1
 	cooldown=w.delay

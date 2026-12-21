@@ -21,6 +21,7 @@ const TABLES={
 }
 var trees=[]
 var caches=[]
+var displays=preload("res://scripts/art/loot_display.gd").new()
 var beacons=[]
 var obstacles=[]
 var rng=RandomNumberGenerator.new()
@@ -273,7 +274,8 @@ func cache(pos,items,place="",drop=false):
 	var m=Carve.new()
 	Woodland.crate(m,Vector3.ZERO)
 	var obj=m.attach(self,pos,48)
-	if drop: obj.scale=Vector3.ONE*.6
+	if drop:
+		if place!="Bird delivery": obj.scale=Vector3.ONE*.6
 	else:
 		var box=solid(pos+Vector3.UP*.39,Vector3(1.19,.78,.86))
 		box.reparent(obj)
@@ -285,7 +287,9 @@ func cache(pos,items,place="",drop=false):
 	marker.font_size=96
 	marker.visibility_range_end=17
 	obj.add_child(marker)
-	caches.append({"object":obj,"items":items,"place":place,"drop":drop})
+	var entry={"object":obj,"items":items,"place":place,"drop":drop,"marker":marker}
+	caches.append(entry)
+	displays.refresh(entry)
 
 func loot(place):
 	var item=TABLES[place].pick_random()

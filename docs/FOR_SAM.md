@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/sight-view** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/raid-polish** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -109,7 +109,7 @@ Use Storage to pack armour and weapons. Those items can be lost in a raid. Your 
 
 ## Try the oak hatchet
 
-Every squirrel carries a hatchet for free. In Oakwood, tap the weapon panel at the bottom right until it reads **Oak Hatchet**. Face a nearby enemy and hold **Chop**. Tap the weapon panel again to go back to your first ranged weapon.
+Every squirrel carries a hatchet for free. In Oakwood, tap **NEXT** at the bottom right until it reads **Oak Hatchet**. Face a nearby enemy and hold **Chop**. Tap **NEXT** again to go back to your first ranged weapon.
 
 For a single swing while carrying a gun, tap **Axe** when an enemy is within reach or find it under **More**. On a computer, press **F** for a quick swing.
 
@@ -128,3 +128,11 @@ Open **BAG** to check your load. If you leave loot behind, drop a less valuable 
 In Oakwood, tap **AIM** to look along your weapon. Drag the right side of the screen to line up the gold dot. Tap **EXIT** to return to your usual camera distance. You can also hold **AIM** and let go. On a computer, hold the right mouse button. On a controller, hold the left trigger.
 
 Try the slingshot first, then pick up the shotgun from the starting crate. The precision rifle has a magnified scope. Fitting a Sight gives other weapons a sight ring. Reloading lowers the weapon temporarily. The hatchet stays in third person.
+
+### Try the combat update
+
+1. Pick Standard for manual looting. Walk to the first crate and look for the shotgun above it. Tap **USE** or press **E**.
+2. Tap the green **SWAP** label on your ammo panel or press **X** to draw the shotgun. Swap again to return to the slingshot. **NEXT** cycles through everything, including the hatchet.
+3. Aim at an insect. Look for the brief flash and the expanding hit marker. Gold marks a critical hit.
+4. Run up to a fallen rival or the bird delivery. Standard collects loose ammunition automatically while you are on the ground. Use the loot prompt to take the rest. Easy still picks up ordinary supplies automatically.
+5. Sprint, crouch to slide, then jump before the slide ends. On the phone, open **MORE** for **DUCK**. Try this in open space with stamina left.
