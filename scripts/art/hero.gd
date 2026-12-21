@@ -189,6 +189,20 @@ static func waistcoat(m,fur,colors,custom,flying):
 	m.oval(Vector3(0,1.034,0),Vector3(.357,.096,.333),scarf.darkened(.15),16,7)
 	m.oval(Vector3(0,.965,-.341),Vector3(.062,.065,.054),scarf)
 
+# Loose skin under each foreleg. The pale scallops sit below the leaf spar.
+static func patagium(m,fur):
+	for s in [-1,1]:
+		var root=Vector3(.235*s,.46,.064)
+		var wrist=Vector3(.56*s,.82,.036)
+		var rib=Vector3(.342*s,.905,-.033)
+		var last=wrist
+		for j in range(1,7):
+			var t=j/6.0
+			var hem=wrist.lerp(root,t)+Vector3(.11*s,.0,.127)*sin(PI*t)
+			m.tri(rib,last,hem,CREAM.darkened(.054*(j%2)))
+			m.beam(last,hem,.021,.018,fur,5)
+			last=hem
+
 static func buckle(m,p,size):
 	m.block(p,Vector3(.142,.12,.036)*size,BRASS)
 	m.block(p+Vector3.FORWARD*.021*size,Vector3(.094,.075,.017)*size,LEATHER)

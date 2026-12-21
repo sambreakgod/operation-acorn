@@ -48,6 +48,8 @@ var current=""
 
 var costume
 var backpack
+var membrane
+var spread=0.0
 var relaxed
 var paw_fur:Color
 var tip:Color
@@ -67,6 +69,9 @@ func build(species,weapon,style=Wardrobe.DEFAULT,custom=false):
 	Hero.piece(body,["vest",paw_fur,uniform,custom,species=="Flying"],Hero.waistcoat.bind(paw_fur,uniform,custom,species=="Flying"))
 	if not custom:
 		backpack=Hero.piece(body,["pack",species,uniform],Hero.pack.bind(species,uniform))
+	if species=="Flying":
+		membrane=Hero.piece(body,["patagium",paw_fur],Hero.patagium.bind(paw_fur))
+		membrane.hide()
 	head=Hero.piece(body,["head",paw_fur,pattern],draw_head,Vector3(0,1.395,-.058))
 	face.build(head)
 	if not custom:
@@ -92,6 +97,12 @@ func build(species,weapon,style=Wardrobe.DEFAULT,custom=false):
 	axe.visible=false
 	equipment=Kit.build(self,uniform)
 	equip(weapon)
+
+func glide(open,dt):
+	if not membrane: return
+	spread=move_toward(spread,float(open),dt*6.5)
+	membrane.visible=spread>.01
+	membrane.scale.x=lerpf(.54,1.,smoothstep(0.,1.,spread))
 
 func draw_head(m):
 	Hero.head(m,paw_fur)
