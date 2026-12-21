@@ -28,6 +28,16 @@ func run():
 		w.detail(high)
 		assert(sky.litter[0].visibility_range_end==(34 if high else 16))
 	await capture("trail")
+	var p=r.player
+	p.loaded[p.weapon]=1
+	p.reload()
+	p.busy=p.action_duration*.4
+	var stag=r.spawn("Stag",Oakwood.at(Vector2(-2,64))+Vector3.UP*.15)
+	stag.target=p
+	stag.windup=.21
+	p.timing.warn(r)
+	game.hud.queue_redraw()
+	await capture("combat")
 	game.hud.hide()
 	r.add_child(lens)
 	lens.current=true

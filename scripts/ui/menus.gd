@@ -167,6 +167,7 @@ func refresh():
 		match state:
 			"How to play": guide()
 			"Field tips": field_tips()
+			"Combat tips": combat_tips()
 			"Deploy": deployment()
 			"Blueprints": preload("res://scripts/ui/workshop.gd").plans(self)
 			"Crafting": bench.draw_page(self)
@@ -281,6 +282,7 @@ func guide():
 		var y=151+i*85
 		label(str(i+1)+"   "+rows[i][0],86,y,302,23,GOLD,heavy)
 		label(rows[i][1],393,y+3,787,19,PAPER)
+	button("Combat tips   ›",338,606,261,change.bind("Combat tips"))
 	button("Parkour & loot   ›",626,606,248,change.bind("Field tips"))
 	button("Play Oakwood    ›",897,606,292,play_from_title,true)
 
@@ -816,3 +818,16 @@ func save_style():
 		profile.data.style=old
 		feedback="Unable to save appearance"
 		refresh()
+
+func combat_tips():
+	var lines=[
+		["Quick reload","Tap Fire once as the white dot reaches green to finish reloading."],
+		["Break an attack","During a wind-up, land a headshot, heavy blow or shell break."],
+		["Dodge","Move and double-tap the right side to dive." if main.controls.mobile else "Press Alt while moving sideways to dive."],
+		["Perfect dive","Dive sideways on the red warning or dodge just before impact."],
+		["Counter","Your next shot or axe hit deals 35% extra damage for 2.5 seconds."],
+		["Queen","Jump the shockwave. A dive will not protect you from the blast."],
+		["Shotgun","The centre pellet flies straight. Aim to tighten the outer ring."]]
+	for i in lines.size():
+		label(lines[i][0],86,146+i*62,283,21,GOLD,heavy)
+		label(lines[i][1],375,149+i*62,808,18,PAPER)

@@ -68,6 +68,7 @@ var parkour=preload("res://scripts/game/parkour.gd").new()
 var grip=preload("res://scripts/game/free_climb.gd").new()
 var lock=0.0
 var tired=false
+var timing=preload("res://scripts/game/counterplay.gd").new()
 var dodge=0.0
 var slide_time=0.0
 var peeking=false
@@ -221,6 +222,7 @@ func recovering():
 	return raid.easy and recovery_delay<=0 and hp>0 and hp<traits[4] and not effects.has("Venom") and not effects.has("Bleed")
 
 func tick(dt,c):
+	timing.tick(dt,self)
 	if raid.easy and hp>0:
 		recovery_delay=maxf(0,recovery_delay-dt)
 		if recovering():
@@ -274,7 +276,8 @@ func tick(dt,c):
 	if busy>0:
 		if activity=="strike" and busy>SWING-CONTACT and busy-dt<=SWING-CONTACT:
 			raid.melee()
-		busy-=dt
+		timing.fast_reload(self,c)
+		busy=maxf(0,busy-dt)
 		if busy<=0: complete_action()
 	elif not raid.vines.active and not raid.hook.active and not climbing and dodge<=0 and vault<=0 and parkour.roll<=0:
 		if c.has("plate"): fit_plate()
@@ -425,6 +428,7 @@ func move_scout(dt,c):
 		leaves.kick()
 		dodge=.42
 		dash=dir.normalized() if dir.length()>.1 else forward
+		timing.dive_started(self)
 		velocity=dash*11+Vector3.UP*3.25
 		stamina-=23
 		raid.sound.play("rush")
@@ -742,6 +746,7 @@ func shoot(assist,automatic=false):
 	if bloom<.02: sequence=0
 	sequence+=1
 	bloom=minf(1,bloom+(.24 if w.delay<.15 else .32))
+	w.damage*=timing.empower(self)
 	raid.volley(self,origin,point,w,spread)
 	var impulse=deg_to_rad(w.kick)*brace_factor*(1+.37*bloom)*(.75 if aiming else 1.0)
 	if raid.easy: impulse*=.55
@@ -760,6 +765,7 @@ func reload():
 	if loaded[weapon]>=min(rounds(weapon),Catalog.GUNS[weapon].mag): return
 	busy=Catalog.weapon_stats(weapon,profile.bag,profile.data.skills.Combat).reload
 	action_duration=busy
+	timing.reload_attempted=false
 	activity="reload"
 	raid.sound.play("reload")
 

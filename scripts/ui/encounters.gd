@@ -1,6 +1,7 @@
 extends RefCounted
 
 static func combat(hud,raid,mid):
+	timing_cues(hud,raid.player,mid)
 	var unit=raid.player.under_sight
 	if not is_instance_valid(unit) and raid.health_time>0: unit=raid.last_victim
 	var cam=raid.player.camera
@@ -56,3 +57,22 @@ static func map(hud,center,k):
 	hud.text_at(p+Vector2(15,88),line,hud.MINT,17)
 	hud.text_at(p+Vector2(15,119),"Extract all three   "+str(count)+"/3",hud.CREAM,16)
 	hud.text_at(p+Vector2(15,144),"+%d acorns"%hunt.BONUS,hud.GOLD,17)
+
+static func timing_cues(hud,p,mid):
+	var t=p.timing
+	if is_instance_valid(t.threat) and not t.threat.dead and t.threat_time>0:
+		var delta=t.threat.center()-p.position
+		var d=Vector2(delta.x,delta.z).rotated(p.yaw).normalized()
+		var side=d.orthogonal()
+		var color=hud.RED if t.threat_time<=t.LATE else hud.GOLD
+		var tip=mid+d*81
+		hud.draw_polyline([tip-d*14-side*13,tip,tip-d*14+side*13],hud.INK,11,true)
+		hud.draw_polyline([tip-d*14-side*13,tip,tip-d*14+side*13],color,5,true)
+		var word="DART" if t.threat.dart_warning>0 else "CHARGE"
+		hud.text_at(mid+Vector2(0,-127),word+"   %.1f"%t.threat_time,color,17,true)
+	if t.counter>0 or t.cue_time>0:
+		var label=t.cue if t.cue_time>0 else "COUNTER READY"
+		var at=mid+Vector2(0,-55)
+		hud.plate(at-Vector2(94,22),Vector2(188,30))
+		hud.text_at(at,label,hud.MINT,16,true)
+		if t.counter>0: hud.draw_rect(Rect2(at+Vector2(-94,8),Vector2(188*t.counter/2.5,3)),hud.MINT)

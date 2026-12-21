@@ -232,6 +232,7 @@ func sample(dt):
 	var movement=Input.get_vector("left","right","forward","back",.18)
 	if stick.length()>movement.length(): movement=stick
 	var cmd=taps.duplicate()
+	cmd.fresh_fire=taps.has("fire") or (not Input.get_connected_joypads().is_empty() and Input.is_action_just_pressed("fire"))
 	cmd.move=movement
 	cmd.looking="look" in fingers.values() and tap_id<0
 	cmd.move_id=move_id if stick.length()>.01 else -1

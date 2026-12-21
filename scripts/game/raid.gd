@@ -187,7 +187,7 @@ func melee():
 	noise(player.position,7)
 	burst(unit.center())
 	sound.play("chop")
-	damage(unit,86 if player.species=="Fox" else 43,player.position,true)
+	damage(unit,(86 if player.species=="Fox" else 43)*player.timing.empower(player),player.position,true)
 
 func correct_aim(point,strength,speed):
 	if strength<=0: return point
@@ -225,20 +225,30 @@ func recycle(node):
 	pool.append(node)
 
 var impact_paints={}
-func burst(point,style=""):
-	if style!="" and not impact_paints.has(style):
+func tracer_paint(style):
+	if not impact_paints.has(style):
 		var mat=StandardMaterial3D.new()
 		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.albedo_color=Color(style)
 		impact_paints[style]=mat
+	return impact_paints[style]
+
+func burst(point,style=""):
 	for i in (8 if style!="" else 5):
 		var dir=Vector3(randf()-.5,randf()-.5,randf()-.5).normalized()
 		var mote=tracer(point,dir,.16)
-		if style!="": mote.material_override=impact_paints[style]
+		if style!="": mote.material_override=tracer_paint(style)
 		var tw=create_tween()
 		tw.tween_property(mote,"position",point+dir*(.57 if style!="" else .39),.14 if style!="" else .095)
 		tw.parallel().tween_property(mote,"scale",Vector3.ONE*.002,.14 if style!="" else .095)
 		tw.tween_callback(recycle.bind(mote))
+
+func pellet_direction(dir,spread,i,total,phase):
+	if i==0: return dir
+	var right=dir.cross(Vector3.UP if absf(dir.y)<.98 else Vector3.RIGHT).normalized()
+	var up=right.cross(dir)
+	var a=phase+TAU*(i-1)/(total-1)
+	return (dir+(right*cos(a)+up*sin(a))*tan(spread)*(.68+.19*(i%2))).normalized()
 
 func volley(unit,origin,point,w,spread):
 	wildlife.scatter(origin,w.get("noise",25))
@@ -248,10 +258,18 @@ func volley(unit,origin,point,w,spread):
 		flash.light_color=Color("6cfafa" if w.ammo=="Cells" else "ffb054")
 		flash.light_energy=.6 if w.ammo in ["Pebbles","Arrows"] else 4.1
 	burst(origin+dir*.54)
+	var color="ff593b" if unit!=player else {"Cells":"57faff","Arrows":"9aff84","Cap":"ff9c32","Cones":"ffc486"}.get(w.ammo,"ffde69")
+	var paint=tracer_paint(color)
 	for i in w.pellets:
-		var jitter=Vector3(randfn(0,spread*.52),randfn(0,spread*.52),randfn(0,spread*.52))
-		var step=(dir+jitter).normalized()
-		bullets.append({"node":tracer(origin,step,.7),"v":step*w.speed,"distance":0.0,"effect":w.get("effect",""),"gravity":w.get("gravity",0),"blast":w.get("blast",0),
+		var step
+		if unit==player and w.pellets>1:
+			step=pellet_direction(dir,spread,i,w.pellets,player.sequence*.39)
+		else:
+			var jitter=Vector3(randfn(0,spread*.52),randfn(0,spread*.52),randfn(0,spread*.52))
+			step=(dir+jitter).normalized()
+		var shaft=tracer(origin,step,.52 if w.pellets>1 else .7)
+		shaft.material_override=paint
+		bullets.append({"node":shaft,"v":step*w.speed,"distance":0.0,"effect":w.get("effect",""),"gravity":w.get("gravity",0),"blast":w.get("blast",0),
 			"power":w.damage if unit==player else w.damage*.49,"start":origin,"rid":unit.get_rid(),"friendly":unit==player})
 
 func projectiles(dt):
@@ -267,7 +285,8 @@ func projectiles(dt):
 			if barricades.pieces.has(target):
 				barricades.hit(self,target,bullet.power)
 			elif target==player:
-				player.hurt(bullet.power,bullet.start)
+				if not player.timing.evade(player): player.hurt(bullet.power,bullet.start)
+				else: tint="52ffcf"
 			elif target is Enemy and not target.dead:
 				var headshot=impact.position.y-target.position.y>target.mid*1.42
 				tint="88efff" if target.armour.hp>0 and not headshot else ("fff7ac" if headshot else "ff9355")
@@ -299,6 +318,7 @@ func damage(target,amount,from,friendly,headshot=false):
 	if shielded: amount=target.armour.absorb(target,amount)
 	target.hurt(amount,from)
 	if friendly:
+		player.timing.interrupt(player,target,headshot or (shielded and target.armour.hp<=0) or amount>=40)
 		if target!=last_victim or health_time<=0: chip=before
 		health_time=2.4
 		if damage_time<.26 or target!=last_victim:
@@ -567,6 +587,7 @@ func tick(dt,c):
 	rivals=rivals.filter(func(unit): return is_instance_valid(unit) and not unit.dead)
 	for unit in enemies.duplicate(): unit.tick(dt)
 	projectiles(dt)
+	player.timing.warn(self)
 	if story: story.tick(self)
 	gear.tick(self,dt)
 	contextual()

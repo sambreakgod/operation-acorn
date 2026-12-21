@@ -404,6 +404,10 @@ func bite():
 	if not is_instance_valid(target) or target.hp<=0: return
 	var dest=target.position+Vector3.UP*.67
 	if center().distance_to(dest)>mid+1.65 or raid.blocked(center(),dest): return
+	if target==raid.player and target.timing.evade(target):
+		charge=0
+		cooldown=1.25
+		return
 	if target==raid.player: raid.sound.at("snap",center(),.84)
 	target.hurt(cfg[2],position,cfg[7])
 	if kind=="Mosquito": hp=min(cfg[0],hp+4)

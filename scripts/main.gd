@@ -216,7 +216,7 @@ func back():
 	match menus.state:
 		"Title","Results": pass
 		"Splash","How to play","Story Mode": menus.change("Title")
-		"Field tips": menus.change("How to play")
+		"Field tips","Combat tips": menus.change("How to play")
 		"Pack","Paused","Map": menus.change("")
 		"Settings": menus.change("Paused" if raid else previous)
 		"Treehouse": menus.change("Title")

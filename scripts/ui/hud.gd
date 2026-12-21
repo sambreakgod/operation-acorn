@@ -204,7 +204,13 @@ func _draw():
 		var progress=clampf(1-player.busy/player.action_duration,0,1)
 		draw_arc(mid,26,0,TAU,48,INK,5,true)
 		draw_arc(mid,26,-PI*.5,TAU*progress-PI*.5,48,MINT if player.activity=="heal" else GOLD,3,true)
-		if player.activity!="strike":
+		if player.activity=="reload" and not player.timing.reload_attempted:
+			var timing=player.timing
+			var ready=timing.in_window(player)
+			draw_arc(mid,26,TAU*timing.OPEN-PI*.5,TAU*timing.CLOSE-PI*.5,24,MINT,7,true)
+			draw_circle(mid+Vector2.UP.rotated(TAU*progress)*26,4.5,CREAM)
+			text_at(mid+Vector2(0,48),"TAP FIRE" if ready else "FIRE ON GREEN",MINT if ready else CREAM,15,true)
+		elif player.activity!="strike":
 			text_at(mid+Vector2(0,52),player.activity.to_upper()+"   %.1f"%player.busy,GOLD,16,true)
 	plate(Vector2(left,base-89),Vector2(288,89))
 	text_at(Vector2(left+15,base-59),"+  %d"%ceil(player.hp),CREAM,22)
@@ -266,6 +272,7 @@ func guide_arrow(offset,tint):
 	draw_line(center+d*16,center+d*57,tint,4,true)
 	var side=d.orthogonal()
 	draw_colored_polygon(PackedVector2Array([center+d*73,center+d*51+side*11,center+d*51-side*11]),tint)
+	if is_instance_valid(raid.player.timing.threat): return
 	# A second chevron near the reticle remains legible on small screens.
 	var tip=size*.5+d*83
 	var points=PackedVector2Array([tip-d*14+side*14,tip,tip-d*14-side*14])
@@ -321,6 +328,7 @@ func touch_layout():
 	var labels={"more":"LESS" if pad.expanded else "MORE","grenade":"NUT ×%d"%raid.gear.stock(raid.player),"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SIDE",
 		"aim":"EXIT" if pad.aiming else "AIM","strike":"AXE","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
+	if raid.player.timing.in_window(raid.player): labels.fire="TAP"
 	if raid.player.finisher: labels.strike="SILENT"
 	if raid.hook.ready: labels.jump="HOOK"
 	elif raid.hook.active: labels.jump="LET GO"
@@ -340,7 +348,7 @@ func touch_layout():
 		pad.radii[key]=radius+4
 		var active=key in pad.fingers.values() or (key=="aim" and pad.aiming) or (key=="crouch" and pad.crouching)
 		var accent=GOLD if key in ["fire","use"] else CREAM
-		if active or layout.drag==key: accent=MINT
+		if active or layout.drag==key or (key=="fire" and labels.get(key)=="TAP"): accent=MINT
 		draw_circle(pos,radius,Color("037e9ee8") if active else Color("103354bc"))
 		draw_arc(pos,radius,0,TAU,48,accent,4 if active or key=="fire" else 2,true)
 		if key=="grenade":
