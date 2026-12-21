@@ -94,7 +94,7 @@ func sync_frame(snapshot):
 			if u.hp<=0: enemies.erase(body)
 			elif not enemies.has(body): enemies.append(body)
 			if u.shots>squad.shots.get(id,0):
-				var hit=Oakwood.at(Vector2(u.tx,u.tz))+Vector3.UP
+				var hit=Vector3(u.tx,u.get("ty",Oakwood.height(u.tx,u.tz)),u.tz)+Vector3.UP
 				if body.position.distance_to(player.position)<33:
 					sound.play(u.gun,.33)
 					squad.traces.append([body.center(),hit,.1])

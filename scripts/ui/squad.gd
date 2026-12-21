@@ -393,7 +393,7 @@ func setup_props(count):
 		crates.append(node)
 
 func pos(u):
-	return Oakwood.at(Vector2(u.x,u.z)) if forest else Vector3(u.x,0,u.z)
+	return Vector3(u.x,u.y,u.z) if u.has("y") else (Oakwood.at(Vector2(u.x,u.z)) if forest else Vector3(u.x,0,u.z))
 
 func body(u,scout):
 	var key=int(u.id) if scout else -1-int(u.id)

@@ -84,7 +84,7 @@ function resolve(s){
 }
 function decide(s,p,ai,route){
   const partner=s.players.find(q=>q!==p&&q.team===p.team);
-  const enemies=s.players.filter(q=>q.hp&&q.team!==p.team&&dist(p,q)<20&&Rivals.clear(s,p,q));
+  const enemies=s.players.filter(q=>q.hp&&q.team!==p.team&&Rivals.dist(p,q)<20&&Rivals.clear(s,p,q));
   const foe=nearest(p,enemies);
   const safe=q=>dist(q,s.zone)<=Math.max(2,s.zone.r-3);
   const rushing=!safe(p);
@@ -160,7 +160,7 @@ function accept(s,id,m){
   const [,target,power,snare]=m;
   if(m[0]!=="hit"||m.length!==4||!Number.isInteger(power)||power<1||power>200||typeof snare!=="boolean")return;
   const q=s.players.find(v=>v.bot&&v.id===target&&v.hp>0);
-  if(!q||dist(p,q)>112)return;
+  if(!q||Rivals.dist(p,q)>112||Rivals.layer(p)!==Rivals.layer(q))return;
   Rivals.hurt(q,power);
   if(snare)q.snared=s.step+80;
   if(!q.hp)p.frags++;

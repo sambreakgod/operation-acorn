@@ -198,3 +198,19 @@ for(const ids of [[0],[0,1]]){
  assert(H.valid(JSON.parse(H.frame(s))));
 }
 console.log("Oakwood player poses, aimed hits, friendly fire and cache pickups passed");
+
+for (const height of [15,30,54,-20]) {
+ const s=OakBots.create([0,1],600),[a,b,bot]=s.players;
+ Object.assign(a,{x:1,y:height,z:63});
+ Object.assign(b,{x:1,y:0,z:63});
+ Object.assign(bot,{x:6,y:0,z:63,gun:"Rifle"});
+ R.hurt(b,100);
+ for(let i=0;i<42;i++)R.down(s,b);
+ assert.equal(b.hp,0);
+ R.collect(s,a);assert(!s.boxes[0].taken);
+ R.shoot(s,bot,true);assert.equal(a.hp,100);
+ a.y=0;
+ for(let i=0;i<40;i++)R.down(s,b);
+ assert.equal(b.hp,55);
+}
+console.log("Height-aware rifle, cache and revival checks passed");

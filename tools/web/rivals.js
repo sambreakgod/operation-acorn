@@ -10,7 +10,9 @@ const starts=[[0,69],[-67,-47],[67,4],[32,-68],[-60,49],[47,60],[-5,-34]];
 const gear=["Vest","Helmet","Pack","Bandage","Medkit"];
 const validKit=k=>Array.isArray(k)&&k.length<=6&&new Set(k).size===k.length&&
  k.every(v=>typeof v==="string"&&(gear.includes(v)||Object.hasOwn(guns,v)))&&k.filter(v=>Object.hasOwn(guns,v)).length<=1;
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+// The floor, canopy and burrows overlap in plan view. Always measure from feet.
+const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y??0)-(b.y??0),a.z-b.z);
+const layer=p=>p.y>40?1:p.y< -10?2:0;
 function create(s,roster){
  s.rivals=true;s.drops=[];s.teams=Array(s.bots?7:4).fill(0);s.contested=false;
  const sizes=Array(s.bots?7:4).fill(0);
@@ -25,6 +27,8 @@ function create(s,roster){
  return s;
 }
 function clear(s,p,q){
+ if(layer(p)!==layer(q))return false;
+ if(layer(p))return true;
  const x=q.x-p.x,z=q.z-p.z;
  // Clip the firing segment against the same trunks and walls used by movement.
  return !s.walls?.some(([a,b,w,h])=>{
@@ -46,7 +50,7 @@ function eliminate(s,p){
  if(p.out)return;
  p.out=true;p.hp=0;p.run=false;p.bleed=0;
  const items=p.bag.concat(p.kit);
- if(items.length)s.drops.push({x:p.x,z:p.z,items});
+ if(items.length)s.drops.push({x:p.x,z:p.z,y:p.y??0,items});
  p.bag=[];p.kit=[];
 }
 function down(s,p){
@@ -81,7 +85,7 @@ function shoot(s,p,fire){
  }
  if(!target)return;
  p.yaw=Math.atan2(p.x-target.x,p.z-target.z);p.delay=cadence;p.shots++;
- p.tx=target.x;p.tz=target.z;
+ p.tx=target.x;p.ty=target.y??0;p.tz=target.z;
  if(!--p.ammo)p.reload=reload;
  if(target.team!==undefined){
    const solo=s.bots&&p.bot&&!target.bot&&!s.players.some(q=>!q.bot&&q!==target);
@@ -101,5 +105,5 @@ function valid(s){
  typeof p.gun==="string"&&Object.hasOwn(guns,p.gun)&&typeof p.out==="boolean"&&
  [p.bleed,p.frags,p.mag,p.armour].every(v=>Number.isInteger(v)&&v>=0&&v<=600));
 }
-root.Rivals={create,clear,collect,shoot,down,hurt,eliminate,valid,validKit};
+root.Rivals={dist,layer,guns,create,clear,collect,shoot,down,hurt,eliminate,valid,validKit};
 })(globalThis);
