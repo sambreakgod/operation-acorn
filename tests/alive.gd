@@ -27,7 +27,7 @@ func start():
 	var dt=1.0/60
 	var w=r.forest
 	await physics_frame
-	check(r.enemies.size()==17,"opening population unchanged")
+	check(r.enemies.size()==22 and r.rivals.size()==8,"Standard opening roster including eight rivals")
 	var warden=r.enemies.filter(func(u): return u.kind=="Centipede")[0]
 	check(warden.visual.hunter.plates.size()==8 and warden.elite,"armoured tunnel warden")
 	var tail=warden.position+Vector3(.0,.47,3.4)

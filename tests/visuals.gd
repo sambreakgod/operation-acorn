@@ -14,7 +14,36 @@ func check(ok,line):
 		errors+=1
 	else: passed+=1
 
+func scout_models():
+	var scene=preload("res://scenes/squirrel.tscn")
+	var cast=preload("res://scripts/art/cast.gd")
+	for species in Catalog.SPECIES:
+		var scout=scene.instantiate()
+		root.add_child(scout)
+		scout.build(species,"Pistol")
+		check(scout.costume.visible and scout.backpack.visible,species+" field uniform")
+		scout.equip("Rifle",{"Helmet":1,"Pack":1})
+		check(not scout.costume.visible and not scout.backpack.visible,species+" helmet and pack replace defaults")
+		scout.equip("Pistol")
+		check(scout.costume.visible and scout.backpack.visible,species+" uniform restored")
+		scout.glide(true,.25)
+		check((scout.membrane!=null)==(species=="Flying"),species+" gliding anatomy")
+		if species=="Flying":
+			check(scout.membrane.visible and scout.spread==1.0,"membrane extended")
+			scout.glide(false,.25)
+			check(not scout.membrane.visible,"membrane folded")
+		scout.free()
+	var hats=[]
+	for id in cast.RIVALS:
+		var rival=scene.instantiate()
+		root.add_child(rival)
+		cast.dress(rival,id,"Sling")
+		check(rival.costume.mesh not in hats and rival.costume.visible,id+" costume")
+		hats.append(rival.costume.mesh)
+		rival.free()
+
 func start():
+	scout_models()
 	var game=load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	game.profile=Profile.new()
@@ -52,8 +81,16 @@ func start():
 	model.face.pose(.2,4.0,"lift",0)
 	check(model.face.surprise>.8,"lift expression")
 	var original=w.daylight.sky_top_color
+	check(not w.autumn and w.skyline.clouds.visible,"summer extraction sky")
+	check(p.camera.far>315,"stars inside gameplay camera range")
+	check(w.far_meshes[0].surface_get_material(0)==w.oak_meshes[0].surface_get_material(0),"matching tree detail colours")
 	w.cycle(1660,p.position)
 	check(w.daylight.sky_top_color.v<original.v,"sky dims at night")
+	check(not w.skyline.clouds.visible and w.skyline.stream.get_shader_parameter("moon")==1.0,"moonlit falls")
+	for mat in [w.weather,w.leaves,w.bark,w.terra.material_override]:
+		check(mat.get_shader_parameter("moon")==1.0,"night material synced")
+	w.cycle(0,p.position)
+	check(w.skyline.clouds.visible and w.bark.get_shader_parameter("moon")==0.0,"daylight restored")
 	for high in [false,true]:
 		w.detail(high)
 		check(w.lod.all(func(c): return c.multimesh.visible_instance_count<=c.multimesh.instance_count),"valid vegetation density")
