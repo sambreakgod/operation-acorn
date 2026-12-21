@@ -16,6 +16,10 @@ async function run(){
     </script>`) + "</body></html>";
   const server=http.createServer((req,res)=>{
     if(req.url==="/"||req.url==="/?bots"||req.url==="/?adventures")res.end(pageHTML);
+    else if(req.url==="/squirrels-gone-nuts.webp"){
+      res.setHeader("Content-Type","image/webp");
+      res.end(fs.readFileSync("build/web/squirrels-gone-nuts.webp"));
+    }
     else if(req.url==="/peerjs-1.5.5.min.js"){
       res.setHeader("Content-Type","application/javascript");
       res.end(fs.readFileSync("build/web/peerjs-1.5.5.min.js"));
@@ -31,6 +35,18 @@ async function run(){
       pages.push(page);
       page.on("pageerror",e=>console.error(e));
       await page.goto("http://127.0.0.1:"+server.address().port);
+      if(!i){
+        await page.evaluate(async()=>{
+          const banner=getComputedStyle(document.querySelector("#status"));
+          if(!document.title.includes("Squirrels Gone Nuts")||!banner.backgroundImage.includes("squirrels-gone-nuts.webp")||banner.backgroundSize!=="contain")throw Error("Loading artwork missing");
+          const image=new Image();
+          image.src="squirrels-gone-nuts.webp";
+          await image.decode();
+          if(image.naturalWidth!==1672)throw Error("Unexpected splash artwork");
+        });
+        await page.setViewportSize({width:844,height:390});
+        await page.screenshot({path:process.env.RUNNER_TEMP+"/oakwood-loader.jpg",type:"jpeg"});
+      }
       await page.evaluate(()=>OakSquad.open());
       if(!i)await page.click("#host");
       else{

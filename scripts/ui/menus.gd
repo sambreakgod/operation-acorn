@@ -150,9 +150,14 @@ func refresh():
 	bg.visible=state not in ["Title","Treehouse","Wardrobe"]
 	place(bg,-frame.position.x,-frame.position.y,size.x,size.y)
 	if state=="Splash":
-		panel(-frame.position.x,-frame.position.y,size.x,size.y,Color("12527c"))
-		badge(590,235,100)
-		label("B R E A K G O D    S T U D I O S",340,369,600,26,GOLD,heavy,1)
+		panel(-frame.position.x,-frame.position.y,size.x,size.y,Color("091e2b"))
+		var cover=TextureRect.new()
+		cover.texture=preload("res://assets/squirrels-gone-nuts.webp")
+		cover.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		cover.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cover.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		place(cover,-frame.position.x,-frame.position.y,size.x,size.y)
+		return
 	elif state=="Title":
 		start_page()
 	elif state=="Treehouse":
@@ -230,8 +235,8 @@ func start_page():
 	var studio=label("BREAKGOD  STUDIOS",278,48,318,19,GREEN,heavy)
 	studio.add_theme_constant_override("outline_size",4)
 	studio.add_theme_color_override("font_outline_color",PAPER)
-	display_text("OPERATION",47,92,572,66,PAPER)
-	display_text("ACORN",42,145,582,137,GOLD)
+	display_text("SQUIRRELS",47,85,572,78,PAPER)
+	display_text("GONE NUTS",42,163,582,88,GOLD)
 	button("Quick raid   •   10 min",93,331,233,toggle_mode.bind(true),profile.data.quick,59).add_theme_font_size_override("font_size",19)
 	button("Full raid   •   30 min",340,331,233,toggle_mode.bind(false),not profile.data.quick,59).add_theme_font_size_override("font_size",19)
 	var kit="Free starter kit" if profile.data.kit.is_empty() else "Review your packed gear"

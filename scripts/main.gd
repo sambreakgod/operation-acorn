@@ -24,7 +24,17 @@ var loading=false
 
 func _ready():
 	if "--test-profile" in OS.get_cmdline_user_args(): profile.path="user://automation.json"
-	if not profile.restore() and (controls.mobile or OS.has_feature("web")):
+	var restored=profile.restore()
+	# Desktop saves live in a folder named after the game. Copy a valid
+	# old profile once, leaving the original untouched.
+	if not restored and profile.path=="user://oakwood.json" and not OS.has_feature("web") and not OS.has_feature("mobile"):
+		var previous_save=Profile.new()
+		previous_save.path=OS.get_user_data_dir().get_base_dir().path_join("Operation Acorn/oakwood.json")
+		if not FileAccess.file_exists(profile.path) and previous_save.restore():
+			profile.data=previous_save.data
+			restored=true
+			profile.save()
+	if not restored and (controls.mobile or OS.has_feature("web")):
 		profile.data.options.merge({"Resolution":70,"Shadows":0,"FPS":30},true)
 	add_child(sfx)
 	home_scene()

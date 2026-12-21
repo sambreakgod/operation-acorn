@@ -30,6 +30,9 @@ def build():
         pack = folder / "index.pck"
         name = "oakwood-" + hashlib.sha256(pack.read_bytes()).hexdigest()[:12] + ".pck"
         pack.rename(folder / name)
+        art = ROOT / "assets" / "squirrels-gone-nuts.webp"
+        shutil.copy2(art, folder / art.name)
+        html = html.replace("</head>", '<link rel="preload" href="squirrels-gone-nuts.webp" as="image"></head>')
         loader = (HERE / "mobile.html").read_text(encoding="utf-8")
         loader += "<script>\n" + (HERE / "touch.js").read_text(encoding="utf-8") + "</script>\n"
         with tempfile.TemporaryDirectory() as deps:

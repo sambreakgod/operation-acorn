@@ -10,6 +10,7 @@ func run():
 	seed(352)
 	var game=load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
+	await capture("splash")
 	game.menus.change("Title")
 	await capture("title")
 	var sq=game.squad

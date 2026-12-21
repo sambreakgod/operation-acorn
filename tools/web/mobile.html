@@ -1,10 +1,9 @@
 		<style>
-#status{background:radial-gradient(ellipse at 50% 65%,#157e98,#103354 80%)}
-#status-splash.fullsize--true{display:none}
-#status::before{content:"";width:22vmin;height:22vmin;background:url("index.icon.png") center/contain no-repeat}
-#status::after{content:"OPERATION ACORN";margin-top:3vmin;letter-spacing:.025em;color:#ffcf32;text-shadow:0 .1em #103354;font:1000 7vmin system-ui}
-#status-progress{width:min(440px,66%);height:16px;accent-color:#ffcf32}
-@media (orientation:portrait) and (pointer:coarse){body::after{content:"Rotate your phone to play Operation Acorn";display:grid;place-items:center;position:fixed;inset:0;background:#103354;color:#ffcf32;font:700 22px system-ui;text-align:center;padding:32px;z-index:20}}
+#status{background:#091e2b url("squirrels-gone-nuts.webp") center/contain no-repeat}
+#status #status-splash{display:none}
+#status-progress{position:absolute;bottom:3.2vh;left:50%;transform:translateX(-50%);width:min(430px,50%);height:12px;accent-color:#ffcf32;filter:drop-shadow(0 2px 4px #082136)}
+#status-notice{background:#091e2be6}
+@media (orientation:portrait) and (pointer:coarse){body::after{content:"Rotate your phone to play Squirrels Gone Nuts";display:grid;place-items:center;position:fixed;inset:0;background:#103354;color:#ffcf32;font:700 22px system-ui;text-align:center;padding:32px;z-index:20}}
 </style>
 <script>
 const originalFetch=window.fetch.bind(window);

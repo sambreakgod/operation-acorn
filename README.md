@@ -1,8 +1,10 @@
-# Operation Acorn
+# Squirrels Gone Nuts
 
-**BreakGod Studios · Godot 4 · Offline PvE development build**
+**BreakGod Studios · Godot 4 · [Play in your browser](https://sambreakgod.github.io/operation-acorn/)**
 
-![A red squirrel on guard at the treehouse](docs/images/title.png)
+[Last Team Standing](https://sambreakgod.github.io/operation-acorn/?bots) pairs you with a friend or lets you go solo against six AI duos. Stay inside the shrinking circle. Caches are optional. The last team standing wins. [Acorn Adventures](https://sambreakgod.github.io/operation-acorn/?adventures) opens the family menu.
+
+![Squirrels Gone Nuts — the Ant Queen charges through Oakwood](assets/squirrels-gone-nuts.webp)
 
 Recover supplies from Oakwood as a tactical squirrel. Use the trees to reach high-value caches, pick your fights, and call a rescue bird before the forest goes dark. Stay late to hunt the Ant Queen for her Royal jelly.
 
