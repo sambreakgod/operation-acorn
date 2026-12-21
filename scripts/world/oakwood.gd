@@ -35,6 +35,8 @@ var dust
 var lamp
 var terra
 var lod=[]
+var crate_mesh
+var pack_mesh
 var tree_lods=[]
 var weather=ShaderMaterial.new()
 var leaves=ShaderMaterial.new()
@@ -235,13 +237,13 @@ func scatter():
 
 func detail(high):
 	for pair in tree_lods:
-		pair[0].visibility_range_end=38 if high else 28
+		pair[0].visibility_range_end=38 if high else 23
 		pair[1].visibility_range_begin=pair[0].visibility_range_end
-		pair[1].visibility_range_end=112 if high else 89
+		pair[1].visibility_range_end=112 if high else 78
 	for clump in lod:
-		clump.visibility_range_end=34 if high else 23
+		clump.visibility_range_end=34 if high else 19
 		var multi=clump.multimesh
-		multi.visible_instance_count=-1 if high else maxi(2,int(multi.instance_count*.68))
+		multi.visible_instance_count=-1 if high else maxi(2,int(multi.instance_count*.55))
 	dust.amount=165 if high else 74
 
 func field_sites():
@@ -298,9 +300,16 @@ func clear(p,r):
 	return true
 
 func cache(pos,items,place="",drop=false):
-	var m=Carve.new()
-	Woodland.crate(m,Vector3.ZERO)
-	var obj=m.attach(self,pos,48)
+	if not crate_mesh:
+		var m=Carve.new()
+		Woodland.crate(m,Vector3.ZERO)
+		crate_mesh=m.bake()
+		pack_mesh=displays.satchel()
+	var obj=MeshInstance3D.new()
+	obj.mesh=pack_mesh if place in ["Field salvage","Dropped kit","Lost kit"] else crate_mesh
+	obj.position=pos
+	obj.visibility_range_end=48
+	add_child(obj)
 	if drop:
 		if place!="Bird delivery": obj.scale=Vector3.ONE*.6
 	else:

@@ -106,7 +106,7 @@ func start(save_data,audio,entry_level=0):
 	for group in [
 		["Mantis",-72,71],["Hornet",76,-64],["Ant",4,49],["Spider",-22,48],
 		["Stag",-37,17],["Ladybird",8,9],["Spider",37,-25],["Ant",2,-47],
-		["Dragonfly",40,19],["Mosquito",32,25],["Centipede",82,-8]]:
+		["Dragonfly",40,19],["Fox",32,25],["Centipede",82,-8]]:
 		var bug=spawn(group[0],Oakwood.at(Vector2(group[1],group[2]))+Vector3.UP*.44)
 		if bug.kind in ["Stag","Ladybird"]: bug.armour.fit(bug,36)
 	for i in range(-1,2):
@@ -316,7 +316,8 @@ func sweep_ammo(entry):
 			near=null
 			prompt=""
 
-func take_all(entry,dst):
+func take_all(entry,dst,only=""):
+	if only!="" and not entry.items.has(only): return false
 	if entry.place=="Alarm lockbox" and entry.object.get_instance_id() not in alarmed:
 		alarmed.append(entry.object.get_instance_id())
 		var center=entry.object.position
@@ -326,7 +327,7 @@ func take_all(entry,dst):
 			if enemies.size()>=ambient_limit(): break
 			var ambush=Oakwood.flat(center)+Vector2(side*1.4,10)
 			spawn("Stag" if side==1 else "Ant",Oakwood.at(ambush)+Vector3.UP*.4).investigate(center)
-	var ids=entry.items.keys()
+	var ids=entry.items.keys() if only=="" else [only]
 	var moved=false
 	if ids.has("Pack") and not dst.has("Pack"):
 		ids.erase("Pack")
@@ -399,6 +400,12 @@ func interact():
 		message("Stay inside the ring until pickup" if easy else "Beacon live  •  Return to the ring for pickup")
 		prompt=""
 
+func auto_pickup():
+	if not easy or not near or near.get("manual",false) or not loot_fits: return false
+	if near.place in ["Alarm lockbox","Dropped kit"]: return false
+	# Let a scout stop at the edge and inspect a fallen enemy before collecting.
+	return near.place!="Field salvage" or near.get("collecting",false) or near.items.has("Pack") or player.position.distance_to(near.object.position)<=1.6
+
 func contextual():
 	near=null
 	exit_index=-1
@@ -412,8 +419,13 @@ func contextual():
 	gate=null
 	var best=INF
 	for entry in forest.caches:
-		var dist=entry.object.position.distance_to(p)
-		if dist>3.2 or not can_loot(p+Vector3.UP,entry.object): continue
+		var sq=entry.object.position.distance_squared_to(p)
+		if sq>10.24:
+			if entry.has("manual"): entry.erase("manual")
+			if entry.has("collecting"): entry.erase("collecting")
+			continue
+		var dist=sqrt(sq)
+		if not can_loot(p+Vector3.UP,entry.object): continue
 		var fits=entry.items.keys().any(func(id): return profile.pickup_count(id,1)>0)
 		# Fresh loot takes priority over intentional discards and full stacks.
 		var rank=dist
@@ -426,7 +438,10 @@ func contextual():
 			loot_fits=fits
 	if near and loot_fits and near.place!="Dropped kit":
 		var item=treasures.NAMES[near.treasure] if near.has("treasure") else near.get("featured","")
-		prompt="Loot   /   "+(item if item!="" and near.place!="Alarm lockbox" else near.place)
+		var title=Catalog.title(item) if item!="" else Catalog.title(near.items.keys()[0])
+		if near.place=="Alarm lockbox": title=near.place
+		elif near.items.size()>1: title+="  +%d"%(near.items.size()-1)
+		prompt="Loot  /  "+title
 		return
 	for i in forest.beacons.size():
 		if p.distance_to(forest.beacons[i].position)<=3.96 and clock.can_call():
@@ -447,7 +462,8 @@ func milestones(before):
 		message("The Ant Queen has emerged   /   North")
 		sound.play("boss")
 	if before<clock.night and clock.elapsed>=clock.night:
-		reinforce("Mosquito",3,NIGHT_LIMIT)
+		reinforce("Owl",1,NIGHT_LIMIT)
+		reinforce("Mosquito",2,NIGHT_LIMIT)
 	if before<clock.duration-60 and clock.elapsed>=clock.duration-60:
 		message("Final minute  •  Call a bird before 00:30")
 		sound.play("call")
@@ -505,10 +521,11 @@ func tick(dt,c):
 	contextual()
 	if player.hp>0:
 		var traversing=c.jump_held or c.has("jump") or player.climbing or player.vault>0 or not player.is_on_floor()
-		var collect=easy and near and not traversing and loot_fits and near.place not in ["Alarm lockbox","Dropped kit"]
+		var collect=not traversing and auto_pickup()
+		if collect: near.collecting=true
 		if c.has("use") or collect:
 			interact()
-		elif not easy and not traversing and near and loot_fits and near.drop and near.place in ["Field salvage","Bird delivery"]:
+		elif not easy and not traversing and near and not near.get("manual",false) and loot_fits and near.drop and near.place in ["Field salvage","Bird delivery"]:
 			sweep_ammo(near)
 	var before=clock.elapsed
 	var inside=false

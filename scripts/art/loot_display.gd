@@ -5,7 +5,50 @@ extends RefCounted
 var models={}
 const PRIZES=preload("res://scripts/world/treasures.gd").NAMES
 
+var shafts={}
+func satchel():
+	var m=Carve.new()
+	m.oval(Vector3(0,.42,0),Vector3(.51,.48,.35),"17596b",10,6)
+	m.block(Vector3(0,.38,.28),Vector3(.71,.44,.23),"218d82")
+	m.beam(Vector3(-.46,.77,0),Vector3(.46,.77,0),.184,.184,"f69e39")
+	for s in [-1,1]:
+		m.block(Vector3(s*.24,.42,.399),Vector3(.09,.51,.045),"523128")
+		m.block(Vector3(s*.24,.45,.433),Vector3(.145,.123,.041),"ffdb51")
+		m.beam(Vector3(.28*s,.77,0),Vector3(.34*s,.77,0),.199,.199,"613a32")
+	return m.bake()
+
+func beacon(entry):
+	var tier=0
+	for id in entry.items: tier=maxi(tier,Catalog.ITEMS[id][2])
+	if entry.get("tier",-1)==tier: return
+	entry.tier=tier
+	if entry.has("shaft"):
+		entry.shaft.queue_free()
+		entry.erase("shaft")
+	if tier<1 or entry.place=="Windfall": return
+	if not shafts.has(tier):
+		var m=Carve.new()
+		var tone=Catalog.COLORS[tier]
+		var end=Vector3.UP*(1.3+tier*.54)
+		m.beam(Vector3.ZERO,end,.049,.012,tone,5)
+		for s in [-1,1]: m.beam(end,end+Vector3.UP*s*.16,.11,.002,tone,5)
+		var mesh=m.bake()
+		var paint=StandardMaterial3D.new()
+		paint.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		paint.vertex_color_use_as_albedo=true
+		mesh.surface_set_material(0,paint)
+		shafts[tier]=mesh
+	var shaft=MeshInstance3D.new()
+	shaft.mesh=shafts[tier]
+	entry.object.add_child(shaft)
+	shaft.scale=Vector3.ONE/entry.object.scale.x
+	shaft.position=Vector3(.48,.5,0)
+	shaft.visibility_range_end=14+5*tier
+	shaft.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	entry.shaft=shaft
+
 func refresh(entry):
+	beacon(entry)
 	var id=""
 	for key in entry.items:
 		if key in PRIZES:

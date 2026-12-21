@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/living-woodland** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/woodland-survival** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -199,3 +199,11 @@ Start on the forest floor and stay outside. After about half a minute, watch the
 About a minute and a half in, look for orange circles under falling acorns. Step outside before impact and pick up the small crates. In the tunnels, expect a four-second warning before ants arrive. Events wait for suitable terrain or available enemy slots.
 
 Bring your gear back to a bird beacon. Keep moving during the countdown and return to the ring before pickup. Watch for the last patrol and the eagle's banking turn.
+
+## Try Woodland Survival
+
+1. Sprint towards a low ledge. Jump and keep moving towards it as you come down. Leave a little stamina for the catch.
+2. Approach the Pond from the west. When the fox growls, step sideways before it pounces. Bring bandages for bleeding.
+3. Stop about two metres from its bag. Choose **Bag → Search nearby** and tap just the amber. Back out and check that the rest stays there. In Easy mode walking right up to an unopened bag collects what fits.
+4. Bring antidotes to the underground Spore Lab. Listen for a hiss. If you stay until full darkness, watch for an owl diving from above.
+5. Call a bird and stay in the circle until pickup. Check your storage back at the treehouse.

@@ -151,7 +151,7 @@ func shoot(u):
 	if magazine==0:
 		if reload_left<=0:
 			reload_left=w.reload
-			if u.position.distance_to(u.raid.player.position)<22: u.raid.sound.play("reload",.32)
+			if u.position.distance_to(u.raid.player.position)<22: u.raid.sound.at("reload",u.position,.45)
 		return
 	if u.cooldown>0: return
 	var origin=u.center()+Vector3.UP*.21
@@ -168,4 +168,4 @@ func shoot(u):
 		burst=0
 		u.cooldown=randf_range(.94,1.62)/u.aggression
 	u.visual.kick=1
-	if u.position.distance_to(u.raid.player.position)<30: u.raid.sound.play(u.weapon,.39)
+	if u.position.distance_to(u.raid.player.position)<30: u.raid.sound.at(u.weapon,u.center(),.83)

@@ -3,6 +3,10 @@ extends Node
 
 # Short enveloped, pitch-swept pulses and filtered noise. No external samples.
 const TONES={
+	"rustle":[.29,96,-63,.91],"paws":[.18,151,-94,.56],
+	"skitter":[.19,756,-517,.62],"wings":[.48,143,38,.16],
+	"hoot":[.75,442,-170,.04],"hiss":[.54,629,-230,.93],"growl":[.58,122,-56,.39],
+	"zip":[.34,738,-591,.45],
 	"Thorn":[.34,616,-511,.37],
 	"rush":[.42,222,-156,.91],"scramble":[.14,168,-81,.81],"land":[.24,103,-70,.55],
 	"swing":[.22,310,-220,.85],"chop":[.19,156,-114,.38],
@@ -18,14 +22,26 @@ const TONES={
 	"buzz":[.47,119,130,.43],"hit":[.083,1002,-650,.3],
 	"rain":[4.0,0,0,1.0],"day":[4.0,1450,320,.55],"night":[4.0,2900,180,.38]
 }
+var spatial=[]
+var cursor=0
 var streams={}
 var voices=[]
 var loops=[]
 var next=0
 
 func _ready():
+	var file="res://assets/woodland.res"
+	if ResourceLoader.exists(file): streams=load(file).clips.duplicate()
 	for key in TONES:
-		streams[key]=synth(key,TONES[key])
+		if not streams.has(key): streams[key]=synth(key,TONES[key])
+	for i in 8:
+		var speaker=AudioStreamPlayer3D.new()
+		add_child(speaker)
+		speaker.unit_size=5.0
+		speaker.max_distance=34
+		speaker.max_db=-5
+		speaker.panning_strength=1.32
+		spatial.append(speaker)
 	for i in 12:
 		var voice=AudioStreamPlayer.new()
 		add_child(voice)
@@ -53,6 +69,17 @@ func play(key,gain=1.0):
 	voice.volume_db=linear_to_db(gain)-9
 	voice.play()
 
+func at(key,point,gain=.65):
+	if AudioServer.get_driver_name()=="Dummy": return
+	var speaker=spatial[cursor]
+	cursor=(cursor+1)%spatial.size()
+	speaker.stop()
+	speaker.stream=streams[key]
+	speaker.global_position=point
+	speaker.pitch_scale=randf_range(.93,1.06)
+	speaker.volume_db=linear_to_db(gain)-8
+	speaker.play()
+
 func synth(key,cfg):
 	var s=AudioStreamWAV.new()
 	s.format=AudioStreamWAV.FORMAT_16_BITS
@@ -79,6 +106,11 @@ func synth(key,cfg):
 		phase+=TAU*hz/s.mix_rate
 		noise=lerp(noise,randf_range(-1,1),.44 if key=="rain" else (.086 if cfg[0]>3 else .76))
 		var value=lerp(sin(phase)*a,noise*(.8 if cfg[0]>3 else a),cfg[3])
+		if key=="skitter" or key=="zip": value*=pow(abs(sin(f*PI*(4 if key=="skitter" else 16))),3)
+		if key=="wings": value=(value+.26*sin(phase*2))*sin(f*PI)*(.64+.32*sin(f*59))
+		if key=="hoot": value=sin(phase)*pow(abs(sin(f*TAU)),.6)*.64
+		if key=="growl": value=tanh((value+sin(phase*.47))*(1+.5*sin(f*88)))
+		if key=="hiss": value=noise*sin(PI*f)
 		if key=="confirm":
 			value=sin(phase)*.52*a+sin(phase*1.5)*sin(PI*f)*.36+noise*exp(-f*38)*.42
 		if key=="thunder":
@@ -105,7 +137,7 @@ func synth(key,cfg):
 			value=tanh(value)
 		elif key in ["Blaster","Cannon"]:
 			value=tanh(value+sin(phase*1.51)*.45*exp(-f*3))
-		buf.encode_s16(2*i,int(value*26900))
+		buf.encode_s16(2*i,clampi(int(value*26900),-32768,32767))
 	s.data=buf
 	if cfg[0]>3:
 		s.loop_mode=AudioStreamWAV.LOOP_FORWARD
@@ -114,6 +146,6 @@ func synth(key,cfg):
 
 
 func _exit_tree():
-	for player in loops+voices:
+	for player in loops+voices+spatial:
 		player.stop()
 		player.stream=null

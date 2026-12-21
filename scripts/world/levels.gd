@@ -118,7 +118,7 @@ func update(raid,dt):
 				raid.profile.progress("explored",12)
 		if d<27 and i in [1,5] and not awakened.has(site) and raid.enemies.size()<raid.ambient_limit():
 			awakened[site]=true
-			raid.spawn("Ant",Vector3(c.x-3,HEIGHT[level]+.4,c.y+3))
+			raid.spawn("Viper" if level==2 and i==5 else "Ant",Vector3(c.x-3,HEIGHT[level]+.4,c.y+3))
 	return true
 
 func chamber(w,p,level,i):

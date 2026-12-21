@@ -50,7 +50,7 @@ func draw_page(ui):
 	for side in [0,1]:
 		var items=d.stash if side==0 else d.kit
 		var stack=stash if side==0 else kit
-		for id in items:
+		for id in ui.Salvage.ordered(items):
 			if side==0 and tab!=0 and category(id)!=tab: continue
 			var line=Catalog.title(id)+"   ×"+str(items[id])
 			if side==1: line="‹   "+line

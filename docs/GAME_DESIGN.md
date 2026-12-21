@@ -151,3 +151,9 @@ Red braces identify destructible cover. A plank wall has 95 health. A crate has 
 - A quarter of raids schedule an extra golden flight at 65% elapsed if airspace and terrain allow. It carries Royal resin, two bark plates, 105 acorns and a legendary weapon.
 - At 17 seconds left in a pickup, the call attracts nearby enemies. A free slot can bring in one defender if there are no nearby enemies. The original 30-second collection and survival rules still apply.
 - The treehouse keeps loose storage unlimited. Kit lockers hold actual inventory stacks. Swapping trades the complete kit with a locker and enforces current carry capacity. The deck displays up to two owned guns. Trophy colours track extractions, kills and Queen defeats.
+
+## Woodland Survival
+
+Three predators share the existing encounter budget. A fox patrols west of the Pond and pounces, a viper guards the underground Spore Lab with a short venom strike, and a night reinforcement slot can spawn a diving owl that slows its target. Each gives a sound and on-screen warning before committing to a direction. Break sight or sidestep during the warning. Each carries amber, acorns and medical supplies.
+
+Enemy salvage uses a shared satchel mesh and a beam for higher rarity drops. Search lists rare items first. Taking one stack leaves the rest on the ground and updates the beam. Capacity and extraction rules still apply.

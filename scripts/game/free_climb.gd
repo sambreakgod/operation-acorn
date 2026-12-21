@@ -55,6 +55,26 @@ func mantle(p,dir):
 	p.climbing=true
 	return true
 
+# A missed jump can still catch a ledge below paw height while descending.
+# Sweep the actual body both up and forward so a ceiling or rail blocks it.
+func catch_lip(p,dir):
+	var base=p.position+Vector3.UP*.18
+	var face_hit=p.raid.ray(base,base+dir*.91)
+	if not face_hit or not face_hit.collider.is_in_group("climb") or face_hit.normal.dot(dir)>-.74: return false
+	var over=face_hit.position+dir*.43
+	var top=p.raid.ray(over+Vector3.UP*1.34,over)
+	if not top or top.collider!=face_hit.collider or top.normal.y<.82: return false
+	var end=top.position+Vector3.UP*.065
+	var high=Vector3(p.position.x,end.y,p.position.z)
+	if not clear_leg(p,p.position,high) or not clear_leg(p,high,end): return false
+	path=[high,end]
+	anchor=top.collider
+	normal=face_hit.normal.slide(Vector3.UP).normalized()
+	reverse=false
+	p.climbing=true
+	p.raid.sound.play("scramble")
+	return true
+
 func plan(p,hit):
 	reverse=false
 	# Infer the top from the surface itself, even on narrow fences.

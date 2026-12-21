@@ -103,3 +103,9 @@ Find **Lantern Row** on the east side of the map. Cross the treetop bridges or f
 ![Looking across Lantern Row in a storm](docs/images/lantern-storm.png)
 
 ![The extraction bird carrying a scout](docs/images/rescue.png)
+
+## Woodland Survival
+
+Sprint into a jump and hold forward to catch a ledge. Listen for a fox near the Pond, a viper in the Spore Lab and an owl after dark. Stop by a salvage bag and choose **Bag → Search nearby** to select individual stacks.
+
+![Oakwood salvage list on a landscape phone layout](docs/images/search.png)

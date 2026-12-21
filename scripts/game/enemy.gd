@@ -44,6 +44,8 @@ var patrol_end=1
 var elite=false
 var crown
 var pack=preload("res://scripts/game/pack.gd").new()
+var sound_wait=0.0
+const CALLS={"Fox":"growl","Owl":"hoot","Viper":"hiss"}
 var cargo=false
 var armour=preload("res://scripts/game/shell.gd").new()
 var keeper=-1
@@ -85,13 +87,15 @@ func spawn(world,id,p):
 		gear[Catalog.GUNS[weapon].ammo]=24
 		visual.build(["Fox","Black","Grey"].pick_random(),weapon)
 	else:
-		visual=preload("res://scenes/insect.tscn").instantiate()
+		visual=preload("res://scripts/art/predator.gd").new() if id in CALLS else preload("res://scenes/insect.tscn").instantiate()
 		add_child(visual)
 		visual.scale*=cfg[4]
 		visual.build(kind,cfg[6])
 		gear={"Acorns":randi_range(3,12),"Scrap":1}
-		if id=="Centipede":
-			elite=true
+		if id in CALLS:
+			gear={"Acorns":42,"Amber":1,"Antidote" if id=="Viper" else "Bandage":1}
+		if id in ["Centipede","Viper"]:
+			elite=id=="Centipede"
 			segments=Area3D.new()
 			segments.collision_layer=2
 			segments.collision_mask=0
@@ -99,10 +103,10 @@ func spawn(world,id,p):
 			add_child(segments)
 			var tail=CollisionShape3D.new()
 			tail.shape=BoxShape3D.new()
-			tail.shape.size=Vector3(.92,.86,4.32)
-			tail.position=Vector3(0,.47,2.69)
+			tail.shape.size=Vector3(.92,.86,4.32) if elite else Vector3(.68,.49,2.55)
+			tail.position=Vector3(0,.47,2.69) if elite else Vector3(0,.25,1.58)
 			segments.add_child(tail)
-			gear={"Amber":2,"Acorns":48,"Blaster":1,"Cells":18}
+			if elite: gear={"Amber":2,"Acorns":48,"Blaster":1,"Cells":18}
 		if boss:
 			gear={"Cannon plan":1,"Royal":1,"Royal jelly":1,"Seeds":30,"Acorns":100,"Cannon":1,"Cells":12}
 			var m=Carve.new()
@@ -111,7 +115,7 @@ func spawn(world,id,p):
 				m.beam(edge*5.8,edge*6.3+Vector3.UP*.31,.17,.05,"ff522e",5)
 			warning=m.attach(self,Vector3.UP*.15)
 			warning.hide()
-	if not boss:
+	if not boss and kind not in CALLS:
 		# Keep a readable silhouette for long shots without drawing every limb.
 		var proxy=Carve.new()
 		if rival:
@@ -211,6 +215,7 @@ func choose_target():
 			patrol=randf_range(2,6)
 			goal=home+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*(randf_range(8,14) if elite else randf_range(.6,6.8))
 			if kind=="Spider": goal=home
+			if kind=="Fox": goal=home+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*12
 	pack.plan(self)
 
 func shockwave():
@@ -317,6 +322,11 @@ func tick(dt):
 				raid.sound.play("buzz",.6)
 		if kind=="Wasp" and cooldown>0:
 			dir=-dir.rotated(Vector3.UP,strafe*.37)
+		if kind in CALLS and distance>1.9 and distance<({"Viper":5.5,"Fox":8,"Owl":12}[kind]) and cooldown<=0:
+			windup=.94 if kind=="Owl" else .68
+			heading=dir
+			raid.sound.at(CALLS[kind],center(),.95)
+			if target==raid.player: raid.message({"Viper":"Viper strike","Fox":"Fox pounce","Owl":"Owl dive"}[kind]+"   •   Dodge sideways")
 		if kind in ["Ladybird","Queen","Stag","Dragonfly","Wasp","Mantis"] and distance<(6 if kind=="Mantis" else 10) and distance>2 and cooldown<=0:
 			windup=.84 if boss else (.67 if kind=="Mantis" else .52)
 			heading=dir
@@ -326,7 +336,9 @@ func tick(dt):
 		windup-=dt
 		speed=0
 		mode="warn"
-		if windup<=0: charge=.34 if kind=="Mantis" else .57
+		if windup<=0:
+			charge={"Owl":.8,"Fox":.52,"Viper":.37,"Mantis":.34}.get(kind,.57)
+			if kind=="Fox": velocity.y=4.6
 	elif charge>0:
 		charge-=dt
 		speed=18 if kind=="Mantis" else 15
@@ -355,12 +367,23 @@ func tick(dt):
 		var ground=Oakwood.height(position.x,position.z)
 		var altitude=ground+cfg[5]+sin(raid.clock.elapsed*4)*.29
 		if seen and distance<4: altitude=target.position.y+.61
+		if kind=="Owl" and seen:
+			if charge>0 or distance<2: altitude=goal.y+.54
+			elif windup>0: altitude=goal.y+2.6
 		velocity.y=clamp((altitude-position.y)*4,-6,6)
 	else: velocity.y=max(-16,velocity.y-dt*23)
 	var face=goal-position if seen else dir
 	if Vector2(face.x,face.z).length()>.03:
 		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),min(1,dt*9))
 	move_and_slide()
+	sound_wait-=dt
+	if sound_wait<=0 and position.distance_squared_to(raid.player.position)<19*19:
+		sound_wait=.34 if rival else (.64 if flying else .48)
+		if flying or velocity.slide(Vector3.UP).length()>1:
+			var cue="paws" if rival else ("wings" if flying else "skitter")
+			if kind=="Fox": cue="paws"
+			var gain=.14 if raid.blocked(center(),raid.player.position+Vector3.UP) else .46
+			raid.sound.at(cue,center(),gain)
 	if rival and tactics.treated>0: mode="heal"
 	elif rival and tactics.reload_left>0: mode="reload"
 	if position.distance_squared_to(raid.player.position)<1600: visual.pose(dt,speed,mode)
@@ -369,7 +392,7 @@ func bite():
 	if not is_instance_valid(target) or target.hp<=0: return
 	var dest=target.position+Vector3.UP*.67
 	if center().distance_to(dest)>mid+1.65 or raid.blocked(center(),dest): return
-	if target==raid.player: raid.sound.play("snap",.72)
+	if target==raid.player: raid.sound.at("snap",center(),.84)
 	target.hurt(cfg[2],position,cfg[7])
 	if kind=="Mosquito": hp=min(cfg[0],hp+4)
 	cooldown=1.25 if not boss else .93
