@@ -28,6 +28,21 @@ func start():
 	var pond=w.pond_fx
 	await physics_frame
 	var model=p.model
+	var weapons=preload("res://scripts/art/weapon.gd")
+	var stock=weapons.mesh_for("Rifle",{})
+	var fitted=weapons.mesh_for("Rifle",{"Grip":1,"Sight":1})
+	check(stock==weapons.mesh_for("Rifle",{}) and fitted!=stock,"gun geometry reused with distinct attachments")
+	check(fitted==weapons.mesh_for("Rifle",{"Sight":1,"Grip":1}),"attachment order does not cause another bake")
+	var sights=preload("res://scripts/art/sight_view.gd").new()
+	p.camera.add_child(sights)
+	sights.present(p.camera,"Rifle",{},1,0)
+	var plain=sights.mesh
+	sights.present(p.camera,"Rifle",{"Sight":1},1,0)
+	check(plain!=sights.mesh,"optic has a distinct mesh")
+	sights.present(p.camera,"Precision",{},1,0)
+	sights.present(p.camera,"Rifle",{},1,0)
+	check(sights.mesh==plain,"aiming after swap reuses the correct mesh")
+	sights.queue_free()
 	var data=model.tail.mesh.surface_get_arrays(0)
 	check(data[Mesh.ARRAY_TEX_UV].size()==data[Mesh.ARRAY_VERTEX].size(),"fur follows whole brush")
 	model.face.pose(.2,2.86,"idle",0)

@@ -11,6 +11,7 @@ const WOOD="a64d29"
 const MINT="57ffe2"
 var current=""
 var optic=false
+var sight_meshes={}
 
 func present(camera,id,gear,blend,kick):
 	visible=blend>.01
@@ -19,17 +20,20 @@ func present(camera,id,gear,blend,kick):
 	if current!=id or optic!=fitted:
 		current=id
 		optic=fitted
-		var m=Carve.new()
-		if id=="Sling": sling(m)
-		elif id=="Bow": bow(m)
-		else: barrel(m,id)
-		if fitted and id!="Precision":
-			ring(m,.31,1.45,MINT)
-			for side in [-1,1]:
-				var root=Vector3(side*.32,-.08,-1.45)
-				Forest.leaf(m,root,root+Vector3(side*.175,.16,0),Vector3(side*.058,-.047,0),"b4df46")
-				m.beam(Vector3(side*.307,0,-1.42),Vector3(side*.204,0,-1.42),.021,.008,BRASS,6)
-		mesh=m.bake()
+		var key=id+("|sight" if fitted else "")
+		if not sight_meshes.has(key):
+			var m=Carve.new()
+			if id=="Sling": sling(m)
+			elif id=="Bow": bow(m)
+			else: barrel(m,id)
+			if fitted and id!="Precision":
+				ring(m,.31,1.45,MINT)
+				for side in [-1,1]:
+					var root=Vector3(side*.32,-.08,-1.45)
+					Forest.leaf(m,root,root+Vector3(side*.175,.16,0),Vector3(side*.058,-.047,0),"b4df46")
+					m.beam(Vector3(side*.307,0,-1.42),Vector3(side*.204,0,-1.42),.021,.008,BRASS,6)
+			sight_meshes[key]=m.bake()
+		mesh=sight_meshes[key]
 		cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var unit=.055
 	var half_height=unit*tan(deg_to_rad(camera.fov*.5))

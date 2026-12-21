@@ -7,22 +7,54 @@ const CREAM="ffe7a8"
 const LENGTH={"Thorn":.89,"Pistol":.38,"Rifle":.85,"Scatter":.71,"Royal":1.05,"Tactical":.64,
 	"Launcher":.51,"Precision":1.13,"Cannon":.88,"Blaster":.55}
 
+# Bodies and attachments share immutable geometry across players, loot and bots.
+# Only cache a bounded set of modified guns. Never share a node or its recoil.
+static var stock={}
+static var fitted={}
+static var flashes={}
+
+static func mesh_for(id,gear):
+	if gear.is_empty():
+		if not stock.has(id): stock[id]=build(id,gear).bake()
+		return stock[id]
+	var key=id
+	for part in Catalog.PARTS:
+		if gear.has(part): key+="|"+part
+	if not fitted.has(key):
+		if fitted.size()>=12: fitted.erase(fitted.keys()[0])
+		fitted[key]=build(id,gear).bake()
+	return fitted[key]
+
+static func mount(parent,id,gear):
+	var node=MeshInstance3D.new()
+	node.mesh=mesh_for(id,gear)
+	parent.add_child(node)
+	return node
+
 static func flare(gun,id):
 	if id not in LENGTH: return null
-	var m=Carve.new()
 	var color="4ffbff" if id in ["Cannon","Blaster"] else "ff9424"
+	if not flashes.has(color): flashes[color]=flash_mesh(color)
+	var node=MeshInstance3D.new()
+	node.mesh=flashes[color]
+	node.position=Vector3(0,.12,-LENGTH[id]-.2)
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.hide()
+	gun.add_child(node)
+	return node
+
+static func flash_mesh(color):
+	var m=Carve.new()
 	for i in 7:
 		var v=Vector3.RIGHT.rotated(Vector3.FORWARD,i*TAU/7)
 		m.beam(Vector3.ZERO,v*(.14 if i%2 else .23)+Vector3.FORWARD*.16,.078,.002,color,4)
 	m.beam(Vector3.ZERO,Vector3.FORWARD*.46,.106,.003,"fff9c4",6)
-	var node=m.attach(gun,Vector3(0,.12,-LENGTH[id]-.2))
+	var mesh=m.bake()
 	var mat=StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo=true
 	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	node.material_override=mat
-	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.hide()
-	return node
+	mesh.surface_set_material(0,mat)
+	return mesh
 
 static func build(id,gear):
 	var m=Carve.new()

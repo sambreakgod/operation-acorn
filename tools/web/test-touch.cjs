@@ -12,13 +12,13 @@ const canvas = {
     hasPointerCapture(id) { return captures.has(id); },
     setPointerCapture(id) { captures.add(id); }
 };
-const window = { PointerEvent: true };
+const window = { PointerEvent: true, addEventListener(type, fn) { handlers[type] = fn; } };
 vm.runInNewContext(fs.readFileSync(__dirname + '/touch.js', 'utf8'), {
     window, document: { getElementById: () => canvas }, navigator: { maxTouchPoints: 5 }
 });
 const input = window.oakwoodTouches;
-const emit = (type, pointerId, x, y) => handlers[type]({
-    pointerId, pointerType: 'touch', clientX: 24 + x * 800, clientY: 6 + y * 360
+const emit = (type, pointerId, x, y, timeStamp = 0) => handlers[type]({
+    pointerId, pointerType: 'touch', clientX: 24 + x * 800, clientY: 6 + y * 360, timeStamp
 });
 emit('pointerdown', 15, .2, .6);
 assert.equal(input.drain(), '');
@@ -55,4 +55,14 @@ for (const id of [202, 203, 204]) {
 }
 emit('pointerup', 201, .16, .47);
 batches.push(input.drain());
+emit('pointerdown', 8, .5, .5, 123);
+emit('pointerdown', 9, .6, .5, 125);
+emit('pointermove', 8, .6, .5, 145);
+assert.deepEqual(JSON.parse(input.drain()).map(row=>row[4]), [123,125,145]);
+emit('pointerup', 9, .6, .5, 162);
+handlers.blur();
+handlers.pagehide();
+assert.deepEqual(JSON.parse(input.drain()), [['cancel',8,0,0],['cancel',9,0,0]]);
+emit('pointermove', 8, .9, .6, 185);
+assert.equal(input.drain(), '');
 console.log(JSON.stringify(batches));

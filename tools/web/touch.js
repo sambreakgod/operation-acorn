@@ -10,7 +10,7 @@
         const rect = canvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         queue.push([kind, event.pointerId, (event.clientX - rect.left) / rect.width,
-            (event.clientY - rect.top) / rect.height]);
+            (event.clientY - rect.top) / rect.height, event.timeStamp]);
     }
     canvas.addEventListener('pointerdown', e => {
         if (!enabled || e.pointerType !== 'touch') return;
@@ -28,6 +28,15 @@
             if (active.delete(e.pointerId)) send(type === 'pointerup' ? 'up' : 'cancel', e);
         });
     }
+    // Mobile browsers may suspend the page without a final pointerup.
+    function cancelActive() {
+        for (const row of queue) active.add(row[1]);
+        queue.length = 0;
+        for (const id of active) queue.push(['cancel', id, 0, 0]);
+        active.clear();
+    }
+    window.addEventListener('blur', cancelActive);
+    window.addEventListener('pagehide', cancelActive);
     window.oakwoodTouches = {
         touchscreen: navigator.maxTouchPoints > 0,
         enable(value) {

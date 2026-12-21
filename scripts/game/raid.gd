@@ -136,6 +136,11 @@ func start(save_data,audio,entry_level=0,chapter=-1):
 		story=preload("res://scripts/game/harvest.gd").new(chapter)
 		if chapter!=5: clock.queen_at=clock.night
 		story.begin(self)
+	# Spawn selection may have repositioned the operator and nearby rivals.
+	player.rotation.y=player.yaw
+	player.view(0)
+	player.reset_physics_interpolation()
+	for unit in enemies: unit.reset_physics_interpolation()
 
 # Leave space for undiscovered guardians and the scheduled boss.
 func ambient_limit():
@@ -145,6 +150,7 @@ func spawn(kind,p):
 	var unit=Enemy.new()
 	add_child(unit)
 	unit.spawn(self,kind,p)
+	unit.reset_physics_interpolation()
 	if kind=="Centipede": warden=unit
 	enemies.append(unit)
 	if unit.rival: rivals.append(unit)
@@ -228,6 +234,7 @@ func tracer(p,dir,size):
 	node.scale=Vector3.ONE
 	node.look_at(p+dir,Vector3.RIGHT if abs(dir.y)>.99 else Vector3.UP)
 	node.scale=Vector3(1,1,size)
+	node.reset_physics_interpolation()
 	return node
 
 func recycle(node):
@@ -248,7 +255,7 @@ func burst(point,style=""):
 		var dir=Vector3(randf()-.5,randf()-.5,randf()-.5).normalized()
 		var mote=tracer(point,dir,.16)
 		if style!="": mote.material_override=tracer_paint(style)
-		var tw=create_tween()
+		var tw=create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 		tw.tween_property(mote,"position",point+dir*(.57 if style!="" else .39),.14 if style!="" else .095)
 		tw.parallel().tween_property(mote,"scale",Vector3.ONE*.002,.14 if style!="" else .095)
 		tw.tween_callback(recycle.bind(mote))
@@ -265,6 +272,7 @@ func volley(unit,origin,point,w,spread):
 	var dir=(point-origin).normalized()
 	if unit==player:
 		flash.position=origin+dir*.72
+		flash.reset_physics_interpolation()
 		flash.light_color=Color("6cfafa" if w.ammo=="Cells" else "ffb054")
 		flash.light_energy=.6 if w.ammo in ["Pebbles","Arrows"] else 4.1
 	burst(origin+dir*.54)

@@ -11,10 +11,16 @@ func tri(a:Vector3,b:Vector3,c:Vector3,col):
 	var n=(c-a).cross(b-a).normalized()
 	if n==Vector3.ZERO: return
 	var tint=Color(col) if col is String else col
-	for p in [a,b,c]:
-		v.append(p)
-		normals.append(n)
-		colors.append(tint)
+	# Avoid a temporary Array per triangle when baking a model on pickup.
+	v.append(a)
+	v.append(b)
+	v.append(c)
+	normals.append(n)
+	normals.append(n)
+	normals.append(n)
+	colors.append(tint)
+	colors.append(tint)
+	colors.append(tint)
 
 func quad(a,b,c,d,col):
 	tri(a,b,c,col)
@@ -22,12 +28,12 @@ func quad(a,b,c,d,col):
 
 func skin(rings,col,variation=0.05):
 	var count=rings[0].size()
+	var tone=Color(col) if col is String else col
 	for i in rings.size()-1:
 		var a=rings[i]
 		var b=rings[i+1]
 		for j in count:
 			var k=(j+1)%count
-			var tone=Color(col) if col is String else col
 			quad(a[j],a[k],b[k],b[j],tone.darkened(variation*(0.5+0.5*sin(71*j+13*i))))
 
 func oval(p,r,col,sides=10,layers=6,tilt=0.0):
@@ -35,15 +41,21 @@ func oval(p,r,col,sides=10,layers=6,tilt=0.0):
 	for i in layers+1:
 		var a=PI*(i/float(layers)-0.5)
 		var ring=[]
+		var radius=cos(a)
+		var y=sin(a)
 		for j in sides:
 			var b=TAU*j/sides
-			var point=Vector3(cos(b)*cos(a),sin(a),sin(b)*cos(a))*r
-			ring.append(p+point.rotated(Vector3.FORWARD,tilt))
+			var point=Vector3(cos(b)*radius,y,sin(b)*radius)*r
+			ring.append(p+point if tilt==0 else p+point.rotated(Vector3.FORWARD,tilt))
 		rings.append(ring)
 	var start=v.size()
 	skin(rings,col)
 	# Round the lit silhouette without adding triangles. Keep facets on wood.
 	var inv=Vector3.ONE/(r*r).max(Vector3.ONE*.000001)
+	if tilt==0:
+		for k in range(start,v.size()):
+			normals[k]=((v[k]-p)*inv).normalized()
+		return
 	for k in range(start,v.size()):
 		var axis=(v[k]-p).rotated(Vector3.FORWARD,-tilt)*inv
 		normals[k]=axis.normalized().rotated(Vector3.FORWARD,tilt)

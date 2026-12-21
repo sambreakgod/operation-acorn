@@ -86,6 +86,7 @@ func setup(owner_squad,source,snapshot):
 			world.badge(player.model,mini(7,int(source.data.league/100)))
 	previous_hp=player.hp
 	player.view(0)
+	player.reset_physics_interpolation()
 	watch_camera=Camera3D.new()
 	add_child(watch_camera)
 	message("Find supplies and call any open exit" if evacuation else "Steer your leaf   •   Avoid the Swarm")
@@ -140,13 +141,18 @@ func sync_frame(snapshot):
 		player.model.pose(.1,0,"dead")
 	if hp>0 and previous_hp<=0:
 		squad.main.controls.reset()
+		if field:
+			player.position=squad.pos(mine)
+			player.reset_physics_interpolation()
 		player.camera.current=true
 	player.hp=hp
 	previous_hp=hp
 	if mine.out or mine.get("boarded",false): watch_camera.current=true
+	var present={}
 	for u in snapshot.players:
 		var id=int(u.id)
 		if id==squad.me: continue
+		present[id]=true
 		var hostile=u.team!=mine.team
 		if not units.has(id):
 			if hostile:
@@ -162,6 +168,8 @@ func sync_frame(snapshot):
 				partner.build("Grey","Rifle")
 				partner.position=squad.pos(u)
 				units[id]=partner
+			units[id].rotation.y=u.yaw
+			units[id].reset_physics_interpolation()
 		var body=units[id]
 		body.visible=not u.out and not u.get("boarded",false)
 		if hostile:
@@ -180,7 +188,7 @@ func sync_frame(snapshot):
 				body.visual.kick=1
 			squad.shots[id]=u.shots
 	for id in units:
-		if not snapshot.players.any(func(u): return u.id==id):
+		if not present.has(id):
 			units[id].hide()
 			if units[id] is Enemy:
 				units[id].collision_layer=0
@@ -195,6 +203,8 @@ func sync_insects(s):
 			var actor=spawn(squad.BUGS[int(bug.kind)],squad.pos(bug))
 			actor.max_hp=bug.max
 			actor.set_meta("seat",-id)
+			actor.rotation.y=bug.yaw
+			actor.reset_physics_interpolation()
 			insects[id]=actor
 			if bug.kind==3:
 				queen=actor
@@ -209,25 +219,25 @@ func sync_insects(s):
 		insects.erase(id)
 
 func interpolate(dt):
+	var weight=squad.blend_step(dt)
+	var mine=squad.my_unit
+	if field and not mine.hp and not mine.out and not mine.get("boarded",false):
+		squad.move_remote(player,squad.pos(mine),player.rotation.y,weight)
+		player.view(dt)
 	if evacuation:
 		for bug in squad.state.bugs:
 			var actor=insects[int(bug.id)]
-			actor.position=actor.position.lerp(squad.pos(bug),1-exp(-dt*20))
-			actor.rotation.y=lerp_angle(actor.rotation.y,bug.yaw,1-exp(-dt*20))
+			squad.move_remote(actor,squad.pos(bug),bug.yaw,weight)
 			actor.detail()
 			if actor.visual.visible: actor.visual.pose(dt,3,"warn" if bug.delay>15 else "idle")
 	for u in squad.state.players:
 		var id=int(u.id)
 		if id==squad.me or u.out or u.get("boarded",false): continue
 		var body=units[id]
-		var target=squad.pos(u)
-		if not u.bot: target.y=u.get("y",target.y)
-		var weight=1-exp(-dt*20)
 		var old=body.position
-		body.position=old.lerp(target,weight)
-		body.rotation.y=lerp_angle(body.rotation.y,u.yaw,weight)
+		var jumped=squad.move_remote(body,squad.pos(u),u.yaw,weight)
 		if body is Enemy:
-			body.velocity=(body.position-old)/maxf(dt,.001)
+			body.velocity=Vector3.ZERO if jumped else (body.position-old)/maxf(dt,.001)
 			body.detail()
 			if not body.visual.visible: continue
 		var visual=body.visual if body is Enemy else body
@@ -238,8 +248,10 @@ func interpolate(dt):
 		var friends=live.filter(func(u): return u.team==squad.my_unit.team)
 		var subject=units[int((friends[0] if friends else live[witness%live.size()]).id)]
 		var focus=subject.position+Vector3.UP
+		var old_camera=watch_camera.position
 		watch_camera.position=focus+Vector3(0,2,4).rotated(Vector3.UP,subject.rotation.y)
 		watch_camera.look_at(focus)
+		if old_camera.distance_squared_to(watch_camera.position)>64: watch_camera.reset_physics_interpolation()
 	for t in squad.traces: t[2]-=dt
 	squad.traces=squad.traces.filter(func(t): return t[2]>0)
 
@@ -267,6 +279,7 @@ func field_frame(s,mine):
 			riding=false
 			landing=true
 			release_time=1.15
+			drop_bird.reset_physics_interpolation()
 			squad.main.controls.reset()
 			if not squad.main.controls.mobile and squad.main.menus.state=="":
 				Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -284,9 +297,6 @@ func field_frame(s,mine):
 			player.refresh_armor()
 			last_armour=player.armor
 			if last_armour<=0: sound.play("snap")
-	if not mine.hp and not mine.out and not mine.get("boarded",false):
-		player.position=squad.pos(mine)
-		player.view(0)
 	if not mine.out:
 		var stocks={}
 		for token in mine.bag:
@@ -340,12 +350,14 @@ func tick(dt,c):
 	super.tick(dt,c)
 	if release_time>0:
 		# Follow the real descent while the eagle carries on along its route.
+		var first_frame=release_time==1.15
 		release_time=maxf(0,release_time-dt)
 		drop_bird.flap(dt)
 		drop_bird.position-=drop_bird.basis.z*14.25*dt
 		var weight=smoothstep(0,1.15,release_time)
 		player.camera.position=player.camera.position.lerp(Vector3(3.4,3.1,7.7),weight)
 		player.camera.rotation=player.camera.rotation.lerp(Vector3(-.19,.39,0),weight)
+		if first_frame: player.reset_physics_interpolation()
 		if release_time==0: drop_bird.queue_free()
 	if field:
 		world.bounce(self)

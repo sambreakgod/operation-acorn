@@ -82,6 +82,8 @@ func begin(raid):
 		f.mesh=mesh
 		feathers.append(f)
 	frame(raid,0)
+	player.reset_physics_interpolation()
+	bird.reset_physics_interpolation()
 
 func frame(raid,dt):
 	var p=raid.player

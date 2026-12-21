@@ -90,8 +90,8 @@ func ride(raid,gate):
 	scout.position=gate.dest+Vector3.UP*.36
 	scout.velocity=Vector3.ZERO
 	scout.parkour.reset()
-	scout.reset_physics_interpolation()
 	scout.view(0)
+	scout.reset_physics_interpolation()
 	raid.sound.play("scramble")
 	raid.message(LABEL[gate.target]+"   •   "+("Follow the green diamonds" if gate.target==0 else "Green lifts return to the floor"))
 	raid.sky.next_probe=0

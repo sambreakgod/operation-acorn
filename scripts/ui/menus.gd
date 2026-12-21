@@ -727,6 +727,7 @@ func settings():
 	button("Auto fire   •   "+("On" if profile.data.auto_fire else "Off"),891,449,236,toggle_preference.bind("auto_fire"))
 	label("Auto fire needs a visible target while aiming. Explosive weapons stay manual.",95,516,1090,17,FAINT)
 	label("Easy uses aim assist on all devices. Set Assist to 0 to turn it off." if profile.data.easy else "Assist applies to touch and gamepads. Resolution changes 3D rendering only.",95,550,1090,17,FAINT)
+	if main.adaptive: label("3D resolution can dip below your setting to maintain the target FPS.",95,580,1090,17,FAINT)
 
 func option(key,direction):
 	var options=profile.data.options

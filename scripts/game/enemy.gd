@@ -46,6 +46,9 @@ var elite=false
 var crown
 var pack=preload("res://scripts/game/pack.gd").new()
 var sound_wait=0.0
+var patrol_motion=Vector3.ZERO
+var patrol_ticks=0
+var patrol_slot=0
 const CALLS={"Fox":"growl","Owl":"hoot","Viper":"hiss"}
 var cargo=false
 var armour=preload("res://scripts/game/shell.gd").new()
@@ -56,6 +59,7 @@ var dart_warning=0.0
 
 func spawn(world,id,p):
 	raid=world
+	patrol_slot=raid.enemies.size()%3
 	position=p
 	home=p
 	goal=p
@@ -140,7 +144,11 @@ func spawn(world,id,p):
 
 func detail():
 	if not distant: return
-	var full=position.distance_squared_to(raid.player.position)<(2304 if raid.forest.light.shadow_enabled else 1296)
+	# Avoid changing meshes repeatedly when a runner skirts the LOD boundary.
+	var limit=48.0 if raid.forest.light.shadow_enabled else 36.0
+	if visual.visible: limit+=2.0
+	var full=position.distance_squared_to(raid.player.position)<limit*limit
+	if visual.visible==full and distant.visible!=full: return
 	visual.visible=full
 	distant.visible=not full
 
@@ -250,10 +258,37 @@ func shockwave():
 	stomp=5.4 if hp<570 else 9.0
 	cooldown=1.45
 
+# Distant patrols outside the camera view can share one swept collision
+# across three fixed ticks. Keep perception, timers and combat at full rate.
+func advance_patrol():
+	var batch=is_on_floor() and not flying and not seen and not boss and not elite and charge<=0 and windup<=0 and velocity.y<=0 and position.distance_squared_to(raid.player.position)>32*32
+	if batch and not raid.player.camera.is_position_in_frustum(center()):
+		patrol_motion+=velocity
+		patrol_ticks+=1
+		if patrol_ticks<3 and Engine.get_physics_frames()%3!=patrol_slot:
+			# This tick's ground contact is already in the accumulated sweep.
+			velocity.y=0
+			return
+		velocity=patrol_motion
+	elif patrol_ticks:
+		velocity+=patrol_motion
+		patrol_ticks+=1
+	move_and_slide()
+	if patrol_ticks:
+		velocity/=patrol_ticks
+		patrol_ticks=0
+		patrol_motion=Vector3.ZERO
+
 func tick(dt):
 	if dead: return
-	for key in ["cooldown","think","memory","patrol","summon","retreat","stomp","shelter"]:
-		set(key,get(key)-dt)
+	cooldown-=dt
+	think-=dt
+	memory-=dt
+	patrol-=dt
+	summon-=dt
+	retreat-=dt
+	stomp-=dt
+	shelter-=dt
 	if rival:
 		tactics.tick(self,dt)
 		if dead: return
@@ -268,6 +303,8 @@ func tick(dt):
 	visual.rotation.z=lerpf(visual.rotation.z,.23*sin(snared*18) if snared>0 else 0.0,minf(dt*18,1))
 	if stagger>0:
 		stagger-=dt
+		patrol_motion=Vector3.ZERO
+		patrol_ticks=0
 		velocity=recoil_push
 		move_and_slide()
 		recoil_push*=exp(-dt*10)
@@ -393,8 +430,8 @@ func tick(dt):
 	else: velocity.y=max(-16,velocity.y-dt*23)
 	var face=goal-position if seen else dir
 	if Vector2(face.x,face.z).length()>.03:
-		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),min(1,dt*9))
-	move_and_slide()
+		rotation.y=lerp_angle(rotation.y,atan2(-face.x,-face.z),1-exp(-9.75*dt))
+	advance_patrol()
 	sound_wait-=dt
 	if sound_wait<=0 and position.distance_squared_to(raid.player.position)<19*19:
 		sound_wait=.34 if rival else (.64 if flying else .48)

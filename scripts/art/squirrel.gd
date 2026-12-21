@@ -5,6 +5,7 @@ const INK="2d1414"
 const GOLD="ffd324"
 const BELT="6a3530"
 const Wardrobe=preload("res://data/wardrobe.gd")
+const Weapon=preload("res://scripts/art/weapon.gd")
 const Kit=preload("res://scripts/art/kit.gd")
 var equipment={}
 var bark_rows=[]
@@ -241,7 +242,8 @@ func equip(id,gear={}):
 		if is_instance_valid(spare): spare.queue_free()
 		spare_id=next
 		if next:
-			spare=preload("res://scripts/art/weapon.gd").build(next,{}).attach(body,Vector3(.28,.42,.59))
+			spare=Weapon.mount(body,next,{})
+			spare.position=Vector3(.28,.42,.59)
 			spare.rotation=Vector3(1.57,0,-.21)
 			spare.scale=Vector3.ONE*.79
 	var fitted={}
@@ -251,14 +253,14 @@ func equip(id,gear={}):
 	parts=fitted
 	current=id
 	if gun: gun.queue_free()
-	gun=preload("res://scripts/art/weapon.gd").build(id,parts).attach(arms)
+	gun=Weapon.mount(arms,id,parts)
 	if veteran:
 		var gold=StandardMaterial3D.new()
 		gold.albedo_color=Color("ffbc27")
 		gold.metallic=.32
 		gold.roughness=.28
 		gun.material_override=gold
-	flare=preload("res://scripts/art/weapon.gd").flare(gun,id)
+	flare=Weapon.flare(gun,id)
 
 func beret():
 	var hat=Carve.new()

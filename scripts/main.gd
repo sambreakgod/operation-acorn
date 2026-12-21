@@ -19,6 +19,8 @@ var previous="Title"
 var show_map=false
 var time=0.0
 var loading=false
+var pacing=preload("res://scripts/game/frame_pacing.gd").new()
+var adaptive=false
 
 func _ready():
 	if "--test-profile" in OS.get_cmdline_user_args(): profile.path="user://automation.json"
@@ -32,11 +34,13 @@ func _ready():
 			profile.data=previous_save.data
 			restored=true
 			profile.save()
-	if not restored and (controls.mobile or OS.has_feature("web")):
-		profile.data.options.merge({"Resolution":70,"Shadows":0,"FPS":30},true)
+	adaptive=controls.mobile or OS.has_feature("web")
+	if adaptive: pacing.defaults(profile.data,restored)
 	add_child(sfx)
 	home_scene()
 	var canvas=CanvasLayer.new()
+	# Menus and touch feedback already update on render frames.
+	canvas.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(canvas)
 	canvas.add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -75,6 +79,7 @@ func safe_area():
 func home_scene():
 	if home: home.queue_free()
 	home=Oakwood.new()
+	home.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(home)
 	home.setup(true,profile.data.pouch>2)
 	Facilities.build(home,profile.data.rooms)
@@ -103,10 +108,11 @@ func set_companion():
 	companion.scale=Vector3.ONE*(.46 if profile.data.pet=="Rabbit" else .62)
 
 func apply_options():
-	var opts=profile.data.options
+	var opts=raid.profile.data.options if raid else profile.data.options
 	AudioServer.set_bus_volume_db(0,linear_to_db(opts.Volume*.01))
 	Engine.max_fps=opts.FPS
-	get_viewport().scaling_3d_scale=clamp(opts.Resolution*.01,.5,1.0)
+	pacing.configure(opts)
+	get_viewport().scaling_3d_scale=pacing.scale
 	var world=raid.forest if raid else home
 	world.light.shadow_enabled=bool(opts.Shadows)
 	world.detail(opts.Shadows)
@@ -154,6 +160,7 @@ func primary():
 	return "Sling"
 
 func mode(page):
+	pacing.restart()
 	if match_active and squad.bridge: squad.bridge.pauseSolo(page!="")
 	if page!="Walk": walk.leave(page)
 	if home and not match_active:
@@ -316,6 +323,8 @@ func _physics_process(dt):
 
 func _process(dt):
 	if squad.visible and not match_active: return
+	if adaptive and raid and menus.state=="" and raid.outcome=="" and pacing.sample(dt):
+		get_viewport().scaling_3d_scale=pacing.scale
 	time+=dt
 	menus.swipe.tick(dt)
 	if menus.state=="Splash":

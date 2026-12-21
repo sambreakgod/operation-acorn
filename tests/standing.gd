@@ -18,12 +18,37 @@ func _initialize():
 		return
 	run.call_deferred()
 
+func check_motion(sq):
+	var actor=Node3D.new()
+	root.add_child(actor)
+	for fps in [60,120]:
+		actor.position=Vector3.ZERO
+		actor.rotation.y=PI-.1
+		sq.begin_snapshot(0)
+		var frame_count=int(fps/20)
+		for packet in range(1,5):
+			sq.begin_snapshot(packet)
+			for i in frame_count:
+				var previous=actor.position
+				sq.move_remote(actor,Vector3.RIGHT*packet,-PI+.1,sq.blend_step(1.0/fps))
+				assert(is_equal_approx(actor.position.x-previous.x,1.0/frame_count))
+				assert(absf(actor.rotation.y)>2.9)
+		# A stalled connection holds the latest position rather than extrapolating.
+		assert(sq.blend_step(.5)==1.0)
+		sq.begin_snapshot(6)
+		assert(sq.move_remote(actor,Vector3.UP*54,0,sq.blend_step(1.0/fps)))
+		assert(actor.position==Vector3.UP*54)
+	sq.last=-1
+	actor.free()
+	print("PASS 20 Hz network smoothing, angle wrap and lift corrections")
+
 func run():
 	var game=load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	game.menus.change("Title")
 	var room=MockRoom.new()
 	var sq=game.squad
+	check_motion(sq)
 	sq.bridge=room
 	var pad=game.controls
 	var kit=game.profile.data.kit.duplicate()

@@ -50,7 +50,13 @@ async function wait(test){
  const h=client(),g=client();
  try{
   for(const [mode,id] of [["solo","botSolo"],["hard","hard"]]){
-   h.api.patrol();h.click(id);assert.equal(h.read().mode,mode);h.api.leave();console.log("PASS lobby",mode)
+   h.api.patrol();h.click(id);assert.equal(h.read().mode,mode);
+   const first=JSON.parse(h.api.read(-1));
+   assert.equal(h.api.read(first.step),"same");
+   await wait(()=>h.api.read(first.step)!=="same");
+   assert(JSON.parse(h.api.read(first.step)).step>first.step);
+   h.api.leave();assert.equal(h.api.read(first.step),"");
+   console.log("PASS lobby and snapshot cursor",mode)
   }
   for(const mode of ["duo","versus","raid","coop"]){
    const battle=mode==="duo"||mode==="versus";
@@ -64,6 +70,11 @@ async function wait(test){
    await wait(()=>h.ui("launch").disabled===false);
    h.click("launch");await wait(()=>g.read());
    assert.equal(g.read().mode,mode);
+   for(const c of [h,g]){
+    const update=JSON.parse(c.api.read(-1));
+    assert.equal(c.api.read(update.step),"same");
+    assert.equal(update.mode,mode);
+   }
    for(const c of [h,g]){c.api.command("drop");c.api.scout(1,0,63,.5,true,0,false)}
    await wait(()=>g.read().players.filter(p=>!p.bot).every(p=>p.z===63));
    assert.equal(liveTracks,0);

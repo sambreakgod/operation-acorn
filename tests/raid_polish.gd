@@ -32,6 +32,7 @@ func start():
 	var base=Vector3(0,23,65)
 	r.forest.solid(base-Vector3.UP*.1,Vector3(28,.2,40))
 	p.position=base
+	p.yaw=0 # Align with the test lane regardless of the random rescue spawn.
 	var pad=game.controls
 	var dt=1.0/60
 	await physics_frame

@@ -46,6 +46,7 @@ func enter():
 	show()
 	mode="walk"
 	goal=-1
+	main.home.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_ON
 	var actor=main.portrait
 	actor.position=Vector3(feet.x,.05,feet.y)
 	actor.rotation.y=0
@@ -55,6 +56,7 @@ func enter():
 	cam.position=Vector3(0,11,14)
 	cam.look_at(Vector3(0,.58,0))
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	main.home.reset_physics_interpolation()
 	var pad=main.controls
 	pad.buttons={}
 	pad.weapon_panel=Rect2()
@@ -72,6 +74,7 @@ func leave(page):
 		deck.hide()
 		deck.sign.hide()
 	if main.home:
+		main.home.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 		main.lens.projection=Camera3D.PROJECTION_PERSPECTIVE
 		main.lens.position=Vector3(0,1.24,4.54)
 		main.portrait.position=Vector3(1.22,0,1.04)
@@ -96,6 +99,8 @@ func back():
 		main.portrait.equip(main.primary(),main.profile.data.kit)
 		main.portrait.position=Vector3(feet.x,.05,feet.y)
 		deck.shade.position=Vector3(feet.x,.064,feet.y)
+		main.portrait.reset_physics_interpolation()
+		deck.shade.reset_physics_interpolation()
 	else: main.menus.change("Treehouse")
 
 func visit(i):
@@ -109,6 +114,8 @@ func visit(i):
 		main.portrait.position=Vector3(0,.05,3.5)
 		main.portrait.rotation.y=0
 		deck.shade.position=Vector3(0,.064,3.5)
+		main.portrait.reset_physics_interpolation()
+		deck.shade.reset_physics_interpolation()
 	else: main.menus.change(Deck.PAGES[i])
 
 func point(p):
@@ -169,6 +176,7 @@ func start_round():
 
 func move_target():
 	deck.sign.position=Vector3(-6.4+fposmod(hits*4.87+4,12.8),1.26,-1.2+fposmod(hits*1.7,3.4))
+	deck.sign.reset_physics_interpolation()
 	board=main.lens.unproject_position(deck.sign.position)
 
 func shoot(p):

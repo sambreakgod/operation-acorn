@@ -40,10 +40,21 @@ func draw_boundary(unit):
 		var side=direction.orthogonal()*14
 		draw_colored_polygon(PackedVector2Array([tip,base+side,base-side]),ZONE_BLUE)
 		label_at(Vector2(size.x*.5,154),"Return to safety   •   %d m"%ceili(gap),ZONE_BLUE,22)
-	if absf(gap)>26: return
+	if absf(gap)>25 or state.zone.r<=0: return
 	var previous=null
 	var steps=maxi(48,ceili(state.zone.r*TAU/1.4))
-	for i in range(steps+1):
+	var first=0
+	var stop=steps+1
+	# Only the arc within 25 m can be visible. Skip the far side of the
+	# early, wide circles without changing the spacing of the rendered line.
+	var distance=here.distance_to(center)
+	if distance+state.zone.r>25 and distance>0:
+		var ratio=(distance*distance+state.zone.r*state.zone.r-625)/(2.0*distance*state.zone.r)
+		var arc=acos(clampf(ratio,-1.0,1.0))
+		var angle=(here-center).angle()
+		first=floori((angle-arc)*steps/TAU)
+		stop=ceili((angle+arc)*steps/TAU)+1
+	for i in range(first,stop):
 		var edge=center+Vector2.from_angle(TAU*i/steps)*state.zone.r
 		if edge.distance_squared_to(here)>625:
 			previous=null
@@ -161,6 +172,7 @@ var state={}
 var me=0
 var my_unit
 var last=-1
+var blend_left=0.0
 var shots={}
 var traces=[]
 var asking=false
@@ -269,7 +281,9 @@ func lobby():
 
 func poll(dt):
 	if not waiting: return
-	var raw=bridge.read()
+	# Keep sampling input and animating between host ticks without copying
+	# thousands of bytes back into Godot every physics frame.
+	var raw=bridge.read(last) if OS.has_feature("web") else bridge.read()
 	if raw=="lobby":
 		if main.match_active: finish_match()
 		elif visible: cleanup()
@@ -279,7 +293,7 @@ func poll(dt):
 		elif visible: cleanup()
 		waiting=false
 		return
-	var snapshot=JSON.parse_string(raw)
+	var snapshot=state if raw=="same" else JSON.parse_string(raw)
 	if snapshot.get("bots",false):
 		if not main.match_active:
 			if snapshot.get("raid",false) and not stake(JSON.parse_string(bridge.selected())):
@@ -290,10 +304,11 @@ func poll(dt):
 				return
 			start_match(snapshot,int(bridge.seat()))
 		if snapshot.step!=last: match_frame(snapshot)
-		if not my_unit.hp and not finished():
+		var ended=finished()
+		if not ended:
 			main.raid.interpolate(dt)
 			queue_redraw()
-		if finished() or not my_unit.hp:
+		if ended or not my_unit.hp:
 			var input=main.controls
 			if input.web_input:
 				var events=input.web_input.drain()
@@ -301,9 +316,6 @@ func poll(dt):
 					for row in JSON.parse_string(events):
 						handle(input.web_event(row,size))
 						if not visible: return
-		else:
-			main.raid.interpolate(dt)
-			queue_redraw()
 		return
 	if not visible:
 		if snapshot.get("rivals",false) and not stake(JSON.parse_string(bridge.selected())):
@@ -442,6 +454,7 @@ func body(u,scout):
 			v.scale=Vector3.ONE*Creatures.TYPES[kind][4]
 		v.position=pos(u)
 		v.rotation.y=u.yaw
+		v.reset_physics_interpolation()
 		v.set_meta("hp",u.hp)
 		bodies[key]=v
 	var model=bodies[key]
@@ -457,12 +470,34 @@ func body(u,scout):
 	shots[key]=u.shots if scout else 0
 	return key
 
+func begin_snapshot(step):
+	# 20 Hz host. Spread each correction evenly across its sample interval
+	# instead of easing to a near stop before every next packet.
+	blend_left=clampf((step-last)*.05,.05,.10) if last>=0 else 0.0
+	last=step
+
+func blend_step(dt):
+	var weight=minf(dt/blend_left,1.0) if blend_left>0 else 1.0
+	blend_left=maxf(0.0,blend_left-dt)
+	return weight
+
+func move_remote(body,target,yaw,weight):
+	# Lift rides, spawns and large corrections must not sweep across the map.
+	if body.position.distance_squared_to(target)>64:
+		body.position=target
+		body.rotation.y=yaw
+		body.reset_physics_interpolation()
+		return true
+	if body.position!=target: body.position=body.position.lerp(target,weight)
+	if not is_equal_approx(body.rotation.y,yaw): body.rotation.y=lerp_angle(body.rotation.y,yaw,weight)
+	return false
+
 func receive(snapshot):
 	if state.get("phase","")!=snapshot.phase: main.sfx.play("call" if snapshot.phase in ["hold","won"] else "ping")
 	state=snapshot
 	bots=state.get("bots",false)
 	rivals=state.get("rivals",false)
-	last=state.step
+	begin_snapshot(state.step)
 	var keep={}
 	for p in state.players:
 		keep[body(p,true)]=true
@@ -489,19 +524,20 @@ func receive(snapshot):
 
 func animate(dt):
 	if not my_unit: return
-	var factor=1-exp(-dt*18)
+	var factor=blend_step(dt)
 	for u in state.players+state.bugs:
 		var scout=u.has("ammo")
 		var model=bodies[int(u.id) if scout else -1-int(u.id)]
-		model.position=model.position.lerp(pos(u),factor)
-		model.rotation.y=lerp_angle(model.rotation.y,u.yaw,factor)
+		move_remote(model,pos(u),u.yaw,factor)
 		if scout:
 			model.pose(dt,6 if u.run else 0,"dead" if u.hp<=0 else ("aim" if u.delay>0 else "idle"))
 		else: model.pose(dt,3,"idle")
 	var focus=bodies[int(watching().id)].position
 	if junior: glow_tick(focus,dt)
+	var old_lens=lens.position
 	lens.position=focus+Vector3(0,10,9)
 	lens.look_at(focus+Vector3(0,0,-1))
+	if old_lens.distance_squared_to(lens.position)>64: lens.reset_physics_interpolation()
 	bird.visible=not bots and ((state.phase=="hold" and state.timer<12) or state.phase=="won")
 	if forest: forest.camera_clearance(13.8,focus.y)
 	if bird.visible:
@@ -566,6 +602,7 @@ func cleanup():
 	traces.clear()
 	shots.clear()
 	state={}
+	last=-1
 	my_unit=null
 	hide()
 
@@ -776,14 +813,18 @@ func start_match(snapshot,slot):
 
 func match_frame(snapshot):
 	state=snapshot
-	last=state.step
+	begin_snapshot(state.step)
 	for p in state.players:
 		if int(p.id)==me: my_unit=p
 	arena.sync_frame(snapshot)
 	if arena.field: field_crates()
 	for i in crates.size():
-		crates[i].position=pos(state.boxes[i])
-		crates[i].visible=not state.boxes[i].taken
+		var crate=crates[i]
+		var place=pos(state.boxes[i])
+		if crate.position!=place:
+			crate.position=place
+			crate.reset_physics_interpolation()
+		if crate.visible==state.boxes[i].taken: crate.visible=not state.boxes[i].taken
 	rival_cargo()
 	if arena.field:
 		if last_left>3 and state.left<=3 and not state.raid: main.sfx.play("boss")

@@ -46,6 +46,10 @@ const VIEWS=["Standard","Close","Wide"]
 const DISTANCES=[4.4,2.85,7.1]
 var view_distance=4.4
 var camera_arm=1.0
+var arm_hold=0.0
+var previous_floor_y=0.0
+var step_offset=0.0
+var optic_zoom=23.0
 var grip_view=0.0
 var pace_view=0.0
 var landing_dip=0.0
@@ -114,6 +118,8 @@ func init(owner_raid,save_data):
 	collision_layer=2
 	collision_mask=3
 	floor_snap_length=.43
+	# Keep travel speed along the surface stable as the trail changes grade.
+	floor_constant_speed=true
 	floor_max_angle=1.05
 	shape.shape=CapsuleShape3D.new()
 	shape.shape.radius=.345
@@ -258,7 +264,8 @@ func tick(dt,c):
 	# Slow deliberate thumb corrections over a visible target. A fast swipe
 	# still turns at full speed and lifting the thumb stops rotation.
 	if c.get("simple_touch",false) and aiming and is_instance_valid(under_sight) and not under_sight.dead:
-		sensitivity*=1.0-.5*profile.data.options.Assist*.01*(1.0-smoothstep(150,730,c.look.length()/maxf(dt,.001)))
+		var look_speed=c.get("look_speed",c.look.length()/maxf(dt,.001))
+		sensitivity*=1.0-.5*profile.data.options.Assist*.01*(1.0-smoothstep(150,730,look_speed))
 	var delta_look=c.look*sensitivity*(1-(.68 if weapon=="Precision" and not hatchet else (.54 if profile.bag.has("Sight") else .44))*zoom)
 	yaw-=delta_look.x
 	pitch=clamp(pitch-delta_look.y,-1.17,1.14)
@@ -280,7 +287,8 @@ func tick(dt,c):
 			hatchet=true
 			raid.sound.play("click")
 			raid.message("Oak hatchet   •   Hold Fire to chop")
-	if profile.data.auto_sprint and c.move.y<-.8 and not aiming and not c.fire_held: c.sprint_held=true
+	# A held thumb can drift a little without toggling sprint every other tick.
+	if profile.data.auto_sprint and c.move.y<(-.72 if sprinting else -.8) and not aiming and not c.fire_held: c.sprint_held=true
 	follow_heading(dt,c)
 	move_scout(dt,c)
 	raid.stealth.update(self,dt)
@@ -335,7 +343,7 @@ func tick(dt,c):
 	var local_speed=basis.inverse()*velocity
 	if not climbing and not aiming and busy<=0 and cooldown<=0 and not c.fire_held and not c.has("fire"):
 		facing=clampf(-local_speed.x*.095,-.68,.68)
-	model.rotation.y=lerp_angle(model.rotation.y,facing,minf(1,dt*18))
+	model.rotation.y=lerp_angle(model.rotation.y,facing,1-exp(-21*dt))
 	if dodge>0: mode="dive"
 	if raid.gear.throwing>0: mode="throw"
 	if vault>0: mode="vault"
@@ -352,8 +360,12 @@ func tick(dt,c):
 	if activity=="strike":
 		mode="strike"
 		model.swing=1.0-busy/SWING
-	model.pose(dt,velocity.length(),mode,delta_look.x*9+velocity.dot(basis.x)*.042,pitch)
-	model.rotation.z=lerp_angle(model.rotation.z,sin(dodge/.42*PI)*.27*sign(dash.dot(transform.basis.x))-parkour.side*.59,minf(dt*21,1))
+	# Ignore vertical landings and pressure into a wall when advancing the feet.
+	var stride_speed=velocity.slide(Vector3.UP).length()
+	if climbing: stride_speed=velocity.length()
+	elif is_on_floor(): stride_speed=get_real_velocity().slide(get_floor_normal()).length()
+	model.pose(dt,stride_speed,mode,delta_look.x*9+velocity.dot(basis.x)*.042,pitch)
+	model.rotation.z=lerp_angle(model.rotation.z,sin(dodge/.42*PI)*.27*sign(dash.dot(transform.basis.x))-parkour.side*.59,1-exp(-26*dt))
 	if dodge>0:
 		var lean=sin(dodge/.42*PI)
 		var heading=atan2(-dash.x,-dash.z)-yaw
@@ -367,6 +379,20 @@ func tick(dt,c):
 	else:
 		model.rotation.x=0
 		model.position=Vector3.ZERO
+
+func ground_velocity(current:Vector3,target:Vector3,dt:float)->Vector3:
+	# Accelerate at a bounded rate, then ease through the last part of the
+	# turn. Integrate both parts if a tick straddles the transition.
+	var gap=current.distance_to(target)
+	if gap<.025: return target
+	var stopping=target.is_zero_approx()
+	var braking=current.dot(target-current)<0
+	var rate=100.0 if stopping else (88.0 if braking else 68.0)
+	var tail=1.2 if stopping else 2.25
+	var linear_time=maxf(0,(gap-tail)/rate)
+	if dt<=linear_time: return current.move_toward(target,rate*dt)
+	var left=minf(gap,tail)*exp(-(dt-linear_time)*rate/tail)
+	return target if left<.025 else target.lerp(current,left/gap)
 
 func move_scout(dt,c):
 	gliding=false
@@ -389,10 +415,12 @@ func move_scout(dt,c):
 	var boost=1+profile.data.skills.Mobility*.04
 	var forward=-transform.basis.z
 	var chest_point=position+Vector3.UP*.89
-	var wall=raid.ray(chest_point,chest_point+forward*1.08,1)
-	if not wall and c.has("jump") and not is_on_floor():
+	var wall={}
+	if c.has("jump") and not is_on_floor():
+		wall=raid.ray(chest_point,chest_point+forward*1.08,1)
 		# Catch glancing approaches without having to turn the camera into the wall.
 		for side in [-1,1]:
+			if wall: break
 			wall=raid.ray(chest_point,chest_point+transform.basis.x*side*.85,1)
 			if wall and wall.collider.is_in_group("climb"): break
 			wall={}
@@ -466,8 +494,10 @@ func move_scout(dt,c):
 	if not low and shape.shape.height<1.6:
 		low=not raid.ray(position+Vector3.UP,position+Vector3.UP*1.84,1).is_empty()
 	if low: peeking=false
-	shape.shape.height=1.18 if low else 1.75
-	shape.position.y=shape.shape.height*.5
+	var body_height=1.18 if low else 1.75
+	if not is_equal_approx(shape.shape.height,body_height):
+		shape.shape.height=body_height
+		shape.position.y=body_height*.5
 	var sprint=c.sprint_held and not tired and not aiming and not low and dir.length()>.3 and busy<=0
 	sprinting=sprint and not climbing and not effects.has("Web")
 	if slide_time>0 and c.move.y>.48: slide_time=0
@@ -520,11 +550,10 @@ func move_scout(dt,c):
 			velocity.x=dir.x*speed
 			velocity.z=dir.z*speed
 		var planar=velocity.slide(Vector3.UP)
-		var acceleration=2.0 if kick_time>0 else 15.0
 		if is_on_floor():
-			# Brake harder for a stop or reversal, without a diagonal speed bonus.
-			acceleration=88.0 if dir.length_squared()<.01 or planar.dot(dir)<0 else lerpf(68,46,smoothstep(2,8,planar.length()))
-		planar=planar.move_toward(dir*speed,dt*acceleration)
+			planar=ground_velocity(planar,dir*speed,dt)
+		else:
+			planar=planar.move_toward(dir*speed,dt*(2.0 if kick_time>0 else 15.0))
 		velocity.x=planar.x
 		velocity.z=planar.z
 		velocity.y-=dt*23
@@ -642,58 +671,84 @@ func follow_heading(dt,c):
 	# so a tiny horizontal change cannot flip the camera by half a turn.
 	var steering=1-smoothstep(.04,.83,c.move.normalized().y)
 	var target=stick_yaw-atan2(c.move.x,-c.move.y)*steering
-	yaw=lerp_angle(yaw,target,1-exp(-8.5*dt))
+	# A small thumb correction should not swing the camera through a full turn.
+	var follow=smoothstep(.08,.61,c.move.length())
+	yaw=lerp_angle(yaw,target,1-exp(-8.5*follow*dt))
 	# Convert world travel back into the player's local movement frame.
 	travel_bias=yaw-stick_yaw
 	c.move=c.move.rotated(travel_bias)
-	if pitch_delay<=0: pitch=lerpf(pitch,-.16,1-exp(-3*dt))
+	if pitch_delay<=0: pitch=lerpf(pitch,-.16,1-exp(-3*follow*dt))
+
+func recover_arm(limit,dt):
+	# The lens must clear a wall immediately. Wait for a sustained opening
+	# before easing out so gaps between branches don't pump the camera.
+	if dt<=0:
+		camera_arm=limit
+		arm_hold=0.0
+	elif limit<1 and limit<=camera_arm:
+		camera_arm=limit
+		arm_hold=.05
+	else:
+		var release=maxf(0,dt-arm_hold)
+		arm_hold=maxf(0,arm_hold-dt)
+		camera_arm=lerpf(camera_arm,limit,1-exp(-10*release))
 
 func view(dt):
 	# Camera inherits the player's translation and yaw, including between ticks.
-	var shake=recoil*profile.data.options.Shake
 	var fast=smoothstep(5.6,9.4,velocity.slide(Vector3.UP).length()) if not climbing else 0.0
 	pace_view=lerpf(pace_view,fast,1-exp(-7*dt))
 	landing_dip*=exp(-16*dt)
-	# Critically damped recoil with a short rise and a longer recovery.
-	recoil_speed+=(-360*recoil-34*recoil_speed)*dt
-	recoil=clampf(recoil+recoil_speed*dt,0,.13)
+	# Closed-form critically damped recoil preserves the 60 Hz peak at any dt.
+	var slope=recoil_speed+20*recoil
+	var decay=exp(-20*dt)
+	recoil=clampf((recoil+slope*dt)*decay,0,.13)
+	recoil_speed=(recoil_speed-20*slope*dt)*decay
+	var shake=recoil*profile.data.options.Shake
 	lateral_kick*=exp(-16*dt)
 	# Look up the trunk and keep the boom beneath the next branch.
 	grip_view=lerpf(grip_view,1.0 if climbing and not aiming else 0.0,1-exp(-12*dt))
 	hook_view=lerpf(hook_view,float(raid.hook.active),1-exp(-9*dt))
 	camera.rotation=Vector3(pitch+recoil+.23*grip_view-.21*hook_view,lateral_kick,shake*.14)
-	ads=smoothstep(0,1,zoom) if not hatchet else 0.0
+	ads=smoothstep(0,1,zoom)
 	var height=lerpf(.84 if low else 1.36,1.0 if low else 1.53,ads)
 	if raid.course.progress>=0 and not aiming: height+=.52
 	pivot_height=lerpf(pivot_height,height,1-exp(-22*dt))
-	var pivot=Vector3.UP*(pivot_height-.24*grip_view-landing_dip*profile.data.options.Shake*(1-zoom))
+	# Absorb ground-snap seams only, preserving airborne motion and eye aim.
+	var rise=global_position.y-previous_floor_y
+	previous_floor_y=global_position.y
+	if dt<=0 or absf(rise)>.45: step_offset=0.0
+	elif is_on_floor() and was_grounded and not climbing:
+		step_offset=clampf(step_offset-rise,-.14,.14)
+	step_offset*=exp(-20*dt)
+	var pivot=Vector3.UP*(pivot_height-.24*grip_view+step_offset*(1-ads)-landing_dip*profile.data.options.Shake*(1-zoom))
 	offset=lerpf(offset,shoulder*(.32+.96*hook_view),1-exp(-12*dt))
 	var target_distance=DISTANCES[profile.data.camera]
 	view_distance=target_distance if dt==0 else lerpf(view_distance,target_distance,1-exp(-10*dt))
 	var length=view_distance+.75*grip_view
 	# In tight cover first tuck the shoulder in, then shorten the boom.
 	var side=camera.basis.x*offset
-	var wall=raid.ray(to_global(pivot),to_global(pivot+side*1.5))
+	var wall=raid.ray(to_global(pivot),to_global(pivot+side*1.5)) if ads<1 else {}
 	var room=clampf((wall.position.distance_to(to_global(pivot))-.22)/maxf(.01,absf(offset)),0,1) if wall else 1.0
 	shoulder_room=minf(room,lerpf(shoulder_room,room,1-exp(-10*dt)))
 	var arm=camera.basis*Vector3(offset*shoulder_room,.68-.62*grip_view,length)*(1-ads)
 	camera_probe.transform=Transform3D(Basis.IDENTITY,to_global(pivot))
 	camera_probe.motion=global_basis*arm
-	var space=get_world_3d().direct_space_state
-	var safe=space.cast_motion(camera_probe)
-	var limit=safe[0] if safe.size() else 1.0
+	var limit=1.0
 	# Shape casts ignore initial overlaps, for example under a low beam.
 	# Keep the lens on the player's side even in that case.
 	var origin=camera_probe.transform.origin
 	if arm.length_squared()>.001:
+		var safe=get_world_3d().direct_space_state.cast_motion(camera_probe)
+		if not safe.is_empty(): limit=safe[0]
 		var hit=raid.ray(origin,origin+camera_probe.motion)
 		if hit: limit=minf(limit,maxf(0,origin.distance_to(hit.position)-.16)/arm.length())
-	# Retract immediately at walls, ease back out once the obstruction clears.
-	camera_arm=minf(limit,lerpf(camera_arm,1,1-exp(-9*dt)))
+	recover_arm(limit,dt)
 	camera.position=pivot+arm*camera_arm
 	update_clearance(pivot)
-	model.visible=camera.position.distance_to(pivot)>1.55 and ads<.62
-	camera.fov=66+5.0*pace_view*(1-zoom)*profile.data.options.Shake-(41 if weapon=="Precision" and not hatchet else (31 if profile.bag.has("Sight") else 23))*ads
+	model.visible=camera.position.distance_to(pivot)>(1.48 if model.visible else 1.66) and ads<.62
+	var optic=41.0 if weapon=="Precision" else (31.0 if profile.bag.has("Sight") else 23.0)
+	optic_zoom=optic if dt<=0 or ads==0 else move_toward(optic_zoom,optic,dt*155)
+	camera.fov=66+5.0*pace_view*(1-zoom)*profile.data.options.Shake-optic_zoom*ads
 	sights.present(camera,weapon,profile.bag,smoothstep(.55,1,ads),model.kick)
 
 func update_clearance(pivot):
@@ -769,7 +824,7 @@ func shoot(assist,automatic=false):
 	var impulse=deg_to_rad(w.kick)*brace_factor*(1+.37*bloom)*(.75 if aiming else 1.0)
 	if raid.easy: impulse*=.55
 	impulse*=1-.24*focus
-	recoil_speed+=impulse*52
+	recoil_speed+=impulse*27.5
 	if weapon not in ["Sling","Bow"]: muzzle_time=.068
 	# Sustained automatic fire follows a repeatable sweep, resetting after a pause.
 	var drift=sin((sequence-1)*.84)*.46 if w.delay<.15 else randf_range(-.15,.15)

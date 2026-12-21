@@ -328,6 +328,7 @@ function link(s,c){
       }
       if(!s.state){panel.close();document.getElementById("canvas")?.focus()}
       s.state=msg;
+      s.frame=raw;
     }
   });
   c.on("close",drop);c.on("error",drop);
@@ -353,8 +354,10 @@ function pulse(s){
   if(now-s.at[s.id]>400)delete s.inputs[s.id];
   if(s.host){
     (s.junior?Adventures:H).tick(s.state,s.inputs);
-    const frame=H.frame(s.state);
-    for(const c of s.links.values())send(c,frame);
+    // The renderer consumes the same snapshot as the peers. In a solo room
+    // don't serialise a tick until the game actually requests it.
+    s.frame=s.links.size?H.frame(s.state):null;
+    for(const c of s.links.values())send(c,s.frame);
   }else if(s.state.field&&s.pose){
     report(s.pose);
     s.pose[6]=0;
@@ -442,7 +445,14 @@ window.OakSquad={
    return s.radioError||"Enable nearby mic";
  },
  leave:close,
- read(){return session?.state?H.frame(session.state):panel.open?"lobby":""},
+ read(last){
+   const s=session;
+   if(!s?.state)return panel.open?"lobby":"";
+   if(last===s.state.step)return "same";
+   // A direct read without a cursor also sees commands issued between ticks.
+   if(last===undefined)return H.frame(s.state);
+   return s.frame??=H.frame(s.state);
+ },
  terrain(json){
    if(session?.host&&session.state?.duration){
      const data=JSON.parse(json);

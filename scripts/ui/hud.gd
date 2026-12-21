@@ -584,7 +584,9 @@ func minimap(player,clock):
 		draw_circle(center+(projection*(Vector2(zone.x,zone.z)-origin)).limit_length(74),5,MINT)
 		for unit in raid.squad.state.players:
 			if unit.out or unit.id==raid.squad.me: continue
-			var diff=projection*(Vector2(unit.x,unit.z)-origin)
+			var body=raid.units.get(int(unit.id))
+			var pos=Oakwood.flat(body.position) if is_instance_valid(body) else Vector2(unit.x,unit.z)
+			var diff=projection*(pos-origin)
 			if unit.team==raid.squad.my_unit.team or diff.length()<45: draw_circle(center+diff.limit_length(74),5,GOLD if unit.team==raid.squad.my_unit.team else RED)
 	var world=raid.levels
 	var level=world.layer(player.position)

@@ -14,11 +14,13 @@ const PAD={"jump":JOY_BUTTON_A,"dodge":JOY_BUTTON_B,"use":JOY_BUTTON_X,"reload":
 var mobile=OS.has_feature("mobile") or (OS.has_feature("web") and DisplayServer.is_touchscreen_available()) or "--touch" in OS.get_cmdline_user_args()
 var fingers={}
 var last_point={}
+var sample_ms={}
 var web_input=null
 var origin=Vector2.ZERO
 var stick=Vector2.ZERO
 var look=Vector2.ZERO
 var swipe=Vector2.ZERO
+var swipe_elapsed=0.0
 var tap_id=-1
 var tap_start=Vector2.ZERO
 var tap_age=0.0
@@ -113,6 +115,7 @@ func release(index,canceled):
 		if action=="fire": fire_buffer=0
 	fingers.erase(index)
 	last_point.erase(index)
+	sample_ms.erase(index)
 
 func web_event(row, canvas_size):
 	var event
@@ -124,7 +127,13 @@ func web_event(row, canvas_size):
 		event.canceled=row[0]=="cancel"
 	event.index=int(row[1])
 	event.position=Vector2(row[2],row[3])*canvas_size
+	if row.size()>4 and row[4]!=null: event.set_meta("sample_ms",row[4])
 	return event
+
+func swipe_turn(distance,elapsed):
+	var pace=distance.length()/maxf(elapsed,.001)
+	var gain=.74+.26*smoothstep(60,440,pace)+.32*smoothstep(610,1700,pace)
+	return distance*Vector2(1.78,1.25)*gain
 
 func handle(e,width):
 	if mobile and (e is InputEventMouseMotion or e is InputEventMouseButton) and e.device==InputEvent.DEVICE_ID_EMULATION:
@@ -139,6 +148,7 @@ func handle(e,width):
 			release(e.index,e.canceled)
 			return
 		last_point[e.index]=e.position
+		if e.has_meta("sample_ms"): sample_ms[e.index]=e.get_meta("sample_ms")
 		var action=""
 		if weapon_panel.has_point(e.position): action="cycle"
 		if swap_panel.has_point(e.position): action="swap"
@@ -196,7 +206,17 @@ func handle(e,width):
 			"move": steer(e.position)
 			"look","fire","aim","jump","dodge","crouch","strike","reload","use":
 				if fingers[e.index]=="aim" and e.position.distance_to(aim_origin)>10: aim_dragged=true
-				swipe+=delta
+				# Browser events may span several ticks or arrive together after a slow frame.
+				# Measure speed per thumb and apply all displacement without trailing motion.
+				var time=e.get_meta("sample_ms",-1.0)
+				var elapsed=(time-sample_ms.get(e.index,time))*.001
+				if time>=0: sample_ms[e.index]=time
+				if elapsed>0 and delta!=Vector2.ZERO:
+					var period=minf(.05,elapsed)
+					look+=swipe_turn(delta,period)
+					swipe_elapsed+=period
+				else:
+					swipe+=delta
 	elif e is InputEventKey or e is InputEventJoypadButton or e is InputEventMouseButton:
 		for key in KEYS:
 			if e.is_action_pressed(key): taps[key]=true
@@ -206,9 +226,11 @@ func reset():
 	tap_id=-1
 	tap_window=0
 	swipe=Vector2.ZERO
+	swipe_elapsed=0.0
 	expanded=false
 	fingers.clear()
 	last_point.clear()
+	sample_ms.clear()
 	stick=Vector2.ZERO
 	taps.clear()
 	look=Vector2.ZERO
@@ -220,10 +242,8 @@ func reset():
 func sample(dt):
 	tap_age+=dt
 	tap_window=maxf(0,tap_window-dt)
-	# Apply the curve once per simulation step, independent of event count.
-	var pace=swipe.length()/maxf(dt,.001)
-	var gain=.74+.26*smoothstep(60,440,pace)+.32*smoothstep(610,1700,pace)
-	look+=swipe*Vector2(1.78,1.25)*gain
+	# Native drag events have no timestamps. Group them per simulation step.
+	if swipe!=Vector2.ZERO: look+=swipe_turn(swipe,dt)
 	swipe=Vector2.ZERO
 	var pad=Vector2(Input.get_joy_axis(0,JOY_AXIS_RIGHT_X),Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y))
 	if pad.length()>.17:
@@ -232,12 +252,16 @@ func sample(dt):
 	var movement=Input.get_vector("left","right","forward","back",.18)
 	if stick.length()>movement.length(): movement=stick
 	var cmd=taps.duplicate()
-	cmd.fresh_fire=taps.has("fire") or (not Input.get_connected_joypads().is_empty() and Input.is_action_just_pressed("fire"))
+	var has_pad=not Input.get_connected_joypads().is_empty()
+	cmd.fresh_fire=taps.has("fire") or (has_pad and Input.is_action_just_pressed("fire"))
 	cmd.move=movement
 	cmd.looking="look" in fingers.values() and tap_id<0
 	cmd.move_id=move_id if stick.length()>.01 else -1
 	cmd.look=look
-	cmd.assist=mobile or not Input.get_connected_joypads().is_empty()
+	# ADS slowdown must use the same time base as the touch acceleration.
+	if swipe_elapsed>0: cmd.look_speed=look.length()/swipe_elapsed
+	swipe_elapsed=0.0
+	cmd.assist=mobile or has_pad
 	for key in ["aim","fire","crouch","sprint","jump"]:
 		cmd[key+"_held"]=fingers.values().has(key) or (Input.is_action_pressed(key) and not (mobile and key in ["fire","aim"]))
 	if mobile:

@@ -116,7 +116,7 @@ func build(id):
 	if id=="Acorn grenade": return preload("res://scripts/art/forest_gear.gd").grenade().bake()
 	if id=="Bark plate": return preload("res://scripts/art/forest_gear.gd").plate().bake()
 	if id in Catalog.GUNS:
-		return preload("res://scripts/art/weapon.gd").build(id,{}).bake()
+		return preload("res://scripts/art/weapon.gd").mesh_for(id,{})
 	var m=Carve.new()
 	var ink="25344a"
 	var gold="ffca39"

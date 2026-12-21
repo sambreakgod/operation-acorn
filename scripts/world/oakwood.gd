@@ -108,23 +108,34 @@ func landscape():
 	for point in PLACES.values()+EXITS+SPAWNS: paths.append(point)
 	# Interpolate a continuous trail mask across shared corners. Keep the
 	# original triangle order and RNG stream for collisions and world layout.
-	var mask={}
+	# Adjacent cells use the same corner heights and trail values.
+	var stride=EDGE+1
+	var corners=PackedVector3Array()
+	var mask=PackedVector2Array()
 	for x in range(-EDGE,EDGE+1,2):
 		for z in range(-EDGE,EDGE+1,2):
 			var p=Vector2(x,z)
 			var dist=Trail.trail(p)
 			for end in paths:
 				dist=minf(dist,p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2.ZERO,end)))
-			mask[p]=1.-smoothstep(.65,4.45,dist-.54*sin(z*.3)-.36*sin(x*.71))
+			corners.append(at(p))
+			mask.append(Vector2(1.-smoothstep(.65,4.45,dist-.54*sin(z*.3)-.36*sin(x*.71)),0))
+	var first=0
 	for x in range(-EDGE,EDGE,2):
 		for z in range(-EDGE,EDGE,2):
-			var p=Vector2(x,z)
+			var across=first+stride
 			var tint=Color("45994a").lerp(Color("c6ce49"),.5+.43*sin(x*.16+cos(z*.31)*3))
-			if height(x,z)<-2.7: tint=Color("894352")
+			if corners[first].y< -2.7: tint=Color("894352")
 			tint=tint.darkened((rng.randf() if x>=-90 and x<90 and z>=-90 and z<90 else .45)*.075)
-			m.quad(at(p),at(p+Vector2(2,0)),at(p+Vector2(2,2)),at(p+Vector2(0,2)),tint)
-			for i in range(m.v.size()-6,m.v.size()):
-				m.uv.append(Vector2(mask[flat(m.v[i])],0))
+			m.quad(corners[first],corners[across],corners[across+1],corners[first+1],tint)
+			m.uv.append(mask[first])
+			m.uv.append(mask[across])
+			m.uv.append(mask[across+1])
+			m.uv.append(mask[first])
+			m.uv.append(mask[across+1])
+			m.uv.append(mask[first+1])
+			first+=1
+		first+=1
 	terra=m.attach(self)
 	terra.material_override=weather
 	terra.create_trimesh_collision()
