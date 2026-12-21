@@ -27,10 +27,11 @@ static func draw_page(ui):
 		var amount=d.stash.get(part,0)
 		var materials=[]
 		var ready=true
-		for item in rule.cost:
+		var cost=Profile.Winter.bill(d,part)
+		for item in cost:
 			var count=d.stash.get(item,0)
-			materials.append("%s %d/%d"%[Catalog.title(item),count,rule.cost[item]])
-			if count<rule.cost[item]: ready=false
+			materials.append("%s %d/%d"%[Catalog.title(item),count,cost[item]])
+			if count<cost[item]: ready=false
 		ui.panel(510,y,685,74,Color("285b38") if packed else Color("163e36"))
 		ui.label(part+"   ×"+str(amount),526,y+7,256,20,ui.GOLD if not packed else MINT,ui.heavy)
 		ui.label("   ".join(materials),526,y+40,265,15,ui.PAPER if ready else Color("ffcbac"))

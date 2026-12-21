@@ -53,7 +53,7 @@ func prepare_camera_cover():
 	cover.shader=preload("res://assets/cover.gdshader")
 	sight_materials=[cover,leaves,weather,oak_meshes[0].surface_get_material(0)]
 	for node in get_children():
-		if node==terra or not node is MeshInstance3D or node.material_override: continue
+		if node==terra or node.has_meta("grip") or not node is MeshInstance3D or node.material_override: continue
 		if node.mesh is ArrayMesh and node.mesh.surface_get_material(0)==Carve.paint:
 			node.material_override=cover
 	# Keep actual terrain opaque below the camera, including on steep slopes.

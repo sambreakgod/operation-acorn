@@ -270,6 +270,7 @@ func _input(event):
 	raid_input(event)
 
 func raid_input(event):
+	if match_active and raid.field and squad.field_input(event): return
 	controls.handle(event,hud.size.x)
 	for key in ["pause","bag","map"]:
 		if controls.taps.has(key):
@@ -280,7 +281,12 @@ func raid_input(event):
 func _physics_process(dt):
 	if squad.waiting:
 		squad.poll(dt)
-		if not match_active or squad.finished() or squad.my_unit.hp<=0: return
+		if not match_active or squad.finished(): return
+		if squad.my_unit.hp<=0:
+			if raid.field and not squad.my_unit.out and not squad.my_unit.get("boarded",false):
+				var move=controls.sample(dt).move.rotated(-raid.player.yaw)
+				squad.bridge.command("crawl",move.x,move.y)
+			return
 	if walk.visible:
 		if controls.web_input:
 			var batch=controls.web_input.drain()

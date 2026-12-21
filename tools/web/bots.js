@@ -6,7 +6,7 @@ const brains=new WeakMap();
 const W=179,offset=89,dirs=[-1,1,-W,W];
 const index=(x,z)=>Math.round(x)+offset+(Math.round(z)+offset)*W;
 const point=i=>({x:i%W-offset,z:Math.floor(i/W)-offset});
-function navigation(walls){
+function navigation(walls,layer=0,broken=[]){
   // Rasterise once, with a small margin for turns around trunks and corners.
   const solid=new Uint8Array(W*W);
   for(const [x,z,w,h] of walls||[]){
@@ -15,6 +15,10 @@ function navigation(walls){
         if(h?Math.abs(a-x)<=w+.34&&Math.abs(b-z)<=h+.34:(a-x)**2+(b-z)**2<(w+.34)**2)solid[index(a,b)]=1;
       }
     }
+  }
+  if(layer)for(let i=0;i<solid.length;i++){
+    const {x,z}=point(i);
+    if(!Field.deck(layer,x,z,broken))solid[i]=1;
   }
   for(let i=0;i<W;i++)solid[i]=solid[W*W-i-1]=solid[i*W]=solid[i*W+W-1]=1;
   const queue=new Int32Array(W*W),previous=new Int32Array(W*W);
@@ -84,8 +88,8 @@ function resolve(s){
 }
 function decide(s,p,ai,route){
   const partner=s.players.find(q=>q!==p&&q.team===p.team);
-  const enemies=s.players.filter(q=>q.hp&&q.team!==p.team&&dist(p,q)<20&&Rivals.clear(s,p,q));
-  const foe=nearest(p,enemies);
+  const enemies=s.players.filter(q=>q.hp&&q.team!==p.team&&Rivals.dist(p,q)<(q.hidden?3:20)&&Rivals.clear(s,p,q));
+  const foe=nearest(p,enemies)||(s.field&&s.raid?nearest(p,s.bugs.filter(b=>b.hp>0&&Rivals.dist(p,b)<13&&Rivals.clear(s,p,b))):null);
   const safe=q=>dist(q,s.zone)<=Math.max(2,s.zone.r-3);
   const rushing=!safe(p);
   let goal,stop=1;
@@ -93,7 +97,12 @@ function decide(s,p,ai,route){
     if(ai.target!==foe.id)ai.react=s.step+7+p.id%6;
     ai.target=foe.id;
   }else ai.target=-1;
-  if(rushing){
+   if(s.field){
+    const plan=Field.tactic(s,p,partner,foe,safe);
+    if(plan){goal=plan.goal;stop=plan.stop}
+  }
+  if(goal){/* role decision */}
+  else if(rushing){
     goal=s.zone;stop=.5;
   }else if(partner&&!partner.hp&&!partner.out&&safe(partner)&&dist(p,partner)<25&&!foe){
     goal=partner;stop=1.6;
@@ -104,7 +113,7 @@ function decide(s,p,ai,route){
     goal=partner;stop=2;
   }else{
     const pack=nearest(p,s.drops.filter(d=>safe(d)&&d.items.length&&dist(p,d)<10));
-    const box=nearest(p,s.boxes.filter(b=>!b.taken&&safe(b)));
+    const box=nearest(p,s.boxes.filter(b=>!b.taken&&safe(b)&&(!s.field||Rivals.layer(b)===Rivals.layer(p))));
     if(p.bag.length<10&&(pack||box))goal=pack||box;
     else{
       if(!ai.patrol||!safe(ai.patrol)||dist(p,ai.patrol)<3||s.step>=ai.until){
@@ -128,12 +137,15 @@ function decide(s,p,ai,route){
 function command(s,p){
   if(p.snared>s.step)return [0,0,false];
   let brain=brains.get(s);
-  if(!brain||brain.walls!==s.walls){
-    brain={walls:s.walls,route:navigation(s.walls),units:{}};
+  if(!brain||brain.walls!==s.walls||brain.changes!==s.broken?.length){
+    brain={walls:s.walls,changes:s.broken?.length,routes:[navigation(s.walls)],units:{}};
     brains.set(s,brain);
   }
-  const ai=brain.units[p.id]??={};
-  if(!ai.goal||(s.step+p.id)%7===0)decide(s,p,ai,brain.route);
+  const level=s.field?Rivals.layer(p):0;
+  const route=brain.routes[level]??=navigation([],level,s.broken);
+  if(brain.units[p.id]?.level!==level)brain.units[p.id]={level};
+  const ai=brain.units[p.id];
+  if(!ai.goal||(s.step+p.id)%7===0)decide(s,p,ai,route);
   const fire=ai.engaged&&s.step>=ai.react&&(s.step+p.id*7)%10===0;
   if(dist(p,ai.goal)<=ai.stop&&Rivals.clear(s,p,ai.goal))return [0,0,fire];
   while(ai.path.length&&dist(p,ai.path.at(-1))<.38)ai.path.pop();
@@ -160,7 +172,7 @@ function accept(s,id,m){
   const [,target,power,snare]=m;
   if(m[0]!=="hit"||m.length!==4||!Number.isInteger(power)||power<1||power>200||typeof snare!=="boolean")return;
   const q=s.players.find(v=>v.bot&&v.id===target&&v.hp>0);
-  if(!q||dist(p,q)>112)return;
+  if(!q||Rivals.dist(p,q)>112||Rivals.layer(p)!==Rivals.layer(q))return;
   Rivals.hurt(q,power);
   if(snare)q.snared=s.step+80;
   if(!q.hp)p.frags++;

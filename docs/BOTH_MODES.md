@@ -1,0 +1,73 @@
+# Squirrels Gone Nuts playtest
+
+Use the web build for Last Team Standing and Online squad. Both use the Oakwood player, camera, saved touch layout, weapons and movement controls. The Easy solo tutorial and Story Mode keep their original encounters.
+
+## Last Team Standing
+
+Choose the left panel after the splash. Select 5-minute Blitz, 10 minutes or 30 minutes. Pick Oakwood, Amber Ridge or Frost Hollow. The latter two use the Oakwood layout with new traversal obstacles, springs and shifted supply locations. In a shared game the host chooses the setting.
+
+| Queue | Players | Win condition |
+| --- | --- | --- |
+| Solo | You and 12 individual AI squirrels | Be the last survivor |
+| Host or join Duo | Two friends against six AI pairs | Keep one member of your team alive |
+| Hardcore | You against six AI pairs | Outlast all six teams |
+| Public duel | Two human opponents and 12 individual AI squirrels | Finish first in a ten-minute match |
+
+1. Jump from the eagle within 16 seconds and steer the leaf glider. Everyone begins with a pistol. Your packed Treehouse gear stays at home.
+2. Pass close to crates and dropped packs to collect their contents. A weapon's damage comparison shows the difference per shot if all pellets hit. Use Swap to take the highlighted weapon. A Golden acorn event can drop a pink Mythic cache with a top-tier weapon.
+3. Watch the next safe area on the map. The Swarm moves in six stages. Three woodland events change each match. Check the feed for hazards and supplies.
+4. Use **Signal** or **P** to mark danger, request supplies or call for help. Stand near a downed teammate for two seconds to revive them. If you are eliminated first, follow your partner until the team result is known.
+5. After elimination, choose **Spectate** and tap or press Space to switch survivors. Use **Results** or **P** to return. The host keeps the room running while other human players are active.
+
+Your first win earns a rucksack pin. Its colour follows your local rank. A match can credit the profile only once. Use Stats for placement, damage, assists and time survived.
+
+## Extraction Shooter
+
+For the expanded solo raid, choose **Difficulty → Standard** before **Play Oakwood**. Eight rival squirrels hunt, avoid danger, defend exits or search for valuables. A rival's call can give you a lift. Stay close to a searchable container to open it. Taking damage or moving away interrupts the search. Look for a stranded family at Mushroom Grove. The patrol condition changes with successful returns.
+
+| Route | Wait | Access |
+| --- | --- | --- |
+| Kestrel | 30 s | Leaves service at 65% of the raid |
+| Osprey | 30 s | Leaves service at 82% |
+| Merlin | 30 s | Available through the end of the raid |
+| Burrow | 5 s | Underground at Burrow Gate, costs a battery |
+| Pigeon | 15 s | Scrap Heap, costs six seeds in Standard or a seed find online. Closes at 90% |
+| Last flight | 45 s | Opens with 90 seconds left near the Great Oak approach |
+
+Start the call before the wait would run past closing. Be within four metres at pickup. There is up to a four-second grace period before the raid ends. Standard also has **Pack → Escape leaf** above nine metres with a Breeze feather.
+
+Use **Treehouse → Winter stores** to store honey, collect scrap from your buddy, build village improvements, track recipes or visit the trophy shelf. Trader jobs have three reputation levels per trader. Dismantle spare stored guns under Trophies or repair the active gun in the solo Pack for one scrap.
+
+### Online squad
+
+Choose co-op for two or three people or Rivals for up to twelve in teams of three or fewer. Private Rivals can risk selected packed gear. Public play uses loaners. The host simulates the world. Different squads can take the same flight or leave independently. Boarding secures your result while other scouts keep playing. Your group can fight insects and the late Ant Queen for Royal jelly.
+
+Crawl towards help when downed. Use the interaction button next to a downed partner to drag or release them. Stay close for the revive. Use it beside a downed stranger to offer help. A close-range hit can finish a downed rival. Signals from other teams are shown within 22 metres.
+
+The optional microphone is available through **Signal** in private two-person Extraction rooms. Both players need to enable it and grant browser permission. The voice connection closes outside 22 metres or between different levels. The mic stays ready until switched off. Turn it off in Signal, hide the tab or leave the room to release the mic. Direct connections can expose network addresses to other players.
+
+## Woodland interactions in shared matches and Solo Last Team Standing
+
+- Shoot hives, suspended acorns or pinecones. Rolling pinecones hit a scout once per roll.
+- Shoot an orange knot to cut a swing vine. Red boards on the northern canopy bridges can collapse. Use the mushrooms to bounce up.
+- Crouch quietly in berry bushes to evade patrols. Shooting reveals you. Very close enemies still spot you.
+- Use the underground ore cart between Salt Mine and Burrow Gate. Jump to dismount.
+
+## Verification
+
+From the project root, use an isolated test profile. The JavaScript tests generate the snapshots consumed by the Godot match test.
+
+```sh
+export OAK_TEST_DIR="$(mktemp -d)"
+node tools/web/test-squad.cjs
+node tools/web/test-field.cjs "$OAK_TEST_DIR"
+node tools/web/test-rooms.cjs
+node tools/web/test-touch.cjs > "$OAK_TEST_DIR/pointers.json"
+godot --headless --editor --import
+godot --headless --fixed-fps 60 -s tests/modes.gd -- --test-profile
+godot --headless --fixed-fps 60 -s tests/winter.gd -- --test-profile
+godot --headless --fixed-fps 60 -s tests/two_thumbs.gd -- --test-profile "$OAK_TEST_DIR/pointers.json"
+godot --headless --fixed-fps 60 -s tests/suite.gd -- --test-profile
+```
+
+The room tests use simulated PeerJS links and audio tracks. Check an exported build on two actual devices for touch targeting, camera framing, performance, real signalling, mic permissions and audio playback before release. Match results rely on the host and client-reported impacts. Rankings are local. There is no dedicated competitive server or global ranking service.

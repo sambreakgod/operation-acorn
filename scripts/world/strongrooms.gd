@@ -172,7 +172,7 @@ func tick(r):
 func defend_village(r,pad):
 	pulse=false
 	responder=null
-	if r.clock.beacon<Oakwood.EXITS.size(): return
+	if r.clock.beacon<(6 if r.rescue else Oakwood.EXITS.size()): return
 	var flare=Carve.new()
 	for j in 3:
 		var d=Vector3.RIGHT.rotated(Vector3.UP,j*TAU/3)

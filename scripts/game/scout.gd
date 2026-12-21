@@ -572,7 +572,7 @@ func move_scout(dt,c):
 			raid.sound.play("step")
 		elif c.jump_held and not tired and stamina>0 and "Web" not in effects and not is_on_floor() and vault<=0 and dodge<=0 and parkour.landing==null and raid.course.progress<0:
 			var flying=species=="Flying"
-			if (flying or profile.data.quick) and velocity.y<(-2 if flying else -3.8) and not raid.ray(position,position+Vector3.DOWN*1.3):
+			if (flying or profile.data.quick or raid.standing) and velocity.y<(-2 if flying else -3.8) and not raid.ray(position,position+Vector3.DOWN*1.3):
 				gliding=true
 				velocity.y=-2 if flying else -3.8
 				drain=9 if flying else 22

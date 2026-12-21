@@ -207,6 +207,8 @@ func refresh():
 			"Operators": operators()
 			"Skills","Contracts": progress()
 			"Construction": construction()
+			"Trader jobs","Winter stores": Profile.Winter.page(self,state=="Winter stores")
+			"Trophies": trophy_room()
 			"Settings": settings()
 			"Paused": pause_menu()
 			"Story Mode": Harvest.briefing(self)
@@ -389,7 +391,9 @@ func lobby():
 	button("‹   Main menu",53,596,161,change.bind("Title"),false,57)
 	button("Walk deck",224,596,163,change.bind("Walk"),false,57).add_theme_font_size_override("font_size",19)
 	button("Wardrobe",524,592,232,change.bind("Wardrobe"),false,55)
-	var inspect=place(Control.new(),395,135,463,450)
+	button("Winter stores",429,509,197,change.bind("Winter stores"),true,52)
+	button("Trader jobs",634,509,197,change.bind("Trader jobs"),false,52)
+	var inspect=place(Control.new(),395,135,463,364)
 	inspect.mouse_default_cursor_shape=Control.CURSOR_DRAG
 	inspect.gui_input.connect(rotate_operator)
 	label("Drag to rotate",488,653,305,17,PAPER,heavy,1).add_theme_constant_override("outline_size",6)
@@ -433,14 +437,14 @@ func deployment():
 	var d=profile.data
 	label("OAKWOOD",83,146,330,39,GOLD,title_font)
 	button("Quick  •  10 min" if d.quick else "Full  •  30 min",452,150,278,toggle_mode.bind(not d.quick))
-	label("Easy    •    Auto loot    •    Half damage    •    Health recovery" if d.easy else "Standard    •    Manual loot    •    3 rival squirrels",85,211,686,21,PAPER,heavy)
+	label("Easy    •    Auto loot    •    Half damage    •    Health recovery" if d.easy else "Standard    •    Manual loot    •    8 rivals",85,211,686,21,PAPER,heavy)
 	label("STARTING LEVEL",85,256,650,17,GOLD,heavy)
 	var levels=preload("res://scripts/world/levels.gd")
 	for i in 3:
 		button(levels.LABEL[i],85+i*222,285,211,choose_entry.bind(i),i==entry_level,61)
 	label(["Gold lifts go up. Blue lifts go underground.","Hunt the Sun plume at Crown Market. Green lifts go down.","Hunt the Star crystal at Heartstone. Green lifts go up."][entry_level],85,356,675,18,PAPER)
 	label("Dusk at 7:00    •    Queen at 7:30    •    Dark at 8:30" if d.quick else "Dusk at 24 min    •    Ant Queen at 25 min    •    Dark at 27 min",85,394,700,18,FAINT)
-	label("Call a bird on the floor. Defend the ring for 30 seconds.",85,444,680,19,GOLD,heavy)
+	label("Call a bird on the floor. Defend the ring for 30 seconds." if d.easy else "Today’s patrol   /   "+Profile.Winter.CLIMATES[d.winter.raids%8]+"   •   Check map for exits.",85,444,680,19,GOLD,heavy)
 	label("Leaf glider included. Hold Jump while falling to glide." if d.quick else "Slingshot, hatchet, 30 pebbles, a small pack and a dressing.",85,494,680,18)
 	panel(769,157,422,395,Color("17483c"))
 	label("Gear at risk",794,175,369,24,GOLD,heavy)
@@ -546,6 +550,9 @@ func inventory():
 	if not a.get_child_count(): label("Empty storage",97,268,420,17,FAINT)
 	if not b.get_child_count(): label("No items packed",666,268,400,17,FAINT)
 	help=label("One item per pouch slot. Issued gear and blueprints stay in your pack." if raid else "Weapons load automatically. Armour, parts and packs activate when carried.",84,554,1100,16,FAINT)
+	if raid and not main.match_active:
+		button("Repair   /   1 scrap",674,606,227,field_repair)
+		if main.raid.rescue: button("Escape leaf",462,606,192,escape_leaf)
 	if raid and main.raid.near:
 		button("Search nearby   ›",915,606,275,Salvage.inspect_loot.bind(self),true)
 	if trading:
@@ -643,6 +650,7 @@ func progress():
 	var d=profile.data
 	if not skills:
 		profile.update_jobs()
+		button("Trader jobs",720,606,207,change.bind("Trader jobs"))
 		button("Permanent" if rotating else "Daily  /  Weekly",942,606,247,switch_jobs)
 		if rotating:
 			for i in 2:
@@ -751,7 +759,7 @@ func pause_menu():
 	if main.controls.mobile:
 		button("Controls   •   "+("Simple" if main.hud.layout.simple else "Full"),82,360,298,toggle_touch)
 	button("Leave match" if main.match_active else "Abandon raid",82,452,298,confirm_loss)
-	label("DUO MATCH STAYS LIVE" if main.match_active and main.squad.state.players.size()==14 else "FIELD MANUAL",475,160,450,25,GOLD,heavy)
+	label("ONLINE MATCH STAYS LIVE" if main.match_active and main.squad.state.get("mode","") in ["duo","versus","raid","coop"] else "FIELD MANUAL",475,160,450,25,GOLD,heavy)
 	if main.controls.mobile:
 		var tips=[
 			"Push forward to sprint. Double-tap open space on the right to dive.",
@@ -761,12 +769,12 @@ func pause_menu():
 			"Hold JUMP to climb. In Quick raids, hold it while falling to glide.",
 			"MORE reveals extra actions including VIEW, DUCK and DIVE." if main.hud.layout.simple else "Sprint + DUCK slides. DIVE evades. Aim from low cover to peek.",
 			"Tap FIT to add bark armour. The acorn button throws a grenade.",
-			"Stay inside the circle. Stand by your partner for 2s to revive." if main.match_active else "Defend the beacon. Stand inside the ring when the bird arrives."
+			"Stay inside the circle. Stand by your partner for 2s to revive." if main.match_active and not main.raid.evacuation else "Defend the beacon. Stand inside the ring when the bird arrives."
 		]
 		for i in tips.size(): label(tips[i],470,218+43*i,715,18)
 		return
 	for i in 8:
-		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Aim high + Jump   Hook   •   Jump to release   •   C   Camera","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons    V   Cycle    X   Swap    F   Hatchet    G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Z   Fit bark    B   Acorn grenade    T   Trap    Sprint + crouch to slide","Stay inside the circle. Stand by your partner for 2s to revive." if main.match_active else "A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
+		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Aim high + Jump   Hook   •   Jump to release   •   C   Camera","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons    V   Cycle    X   Swap    F   Hatchet    G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Z   Fit bark    B   Acorn grenade    T   Trap    Sprint + crouch to slide","Stay inside the circle. Stand by your partner for 2s to revive." if main.match_active and not main.raid.evacuation else "A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
 	button("Leave match" if main.match_active else "Leave chapter" if main.raid.story else "Confirm loss of pack",82,516,298,main.abandon,true)
@@ -891,3 +899,48 @@ func combat_tips():
 	for i in lines.size():
 		label(lines[i][0],86,146+i*62,283,21,GOLD,heavy)
 		label(lines[i][1],375,149+i*62,808,18,PAPER)
+
+func winter_action(op,i):
+	feedback=Profile.Winter.pay(profile,op,i)
+	refresh()
+
+func field_repair():
+	var p=main.raid.player
+	if p.weapon=="Sling" or p.wear[p.weapon]>=100: feedback="Weapon already in good condition"
+	elif not profile.bag.has("Scrap"): feedback="Find one scrap"
+	else:
+		Catalog.add(profile.bag,"Scrap",-1)
+		p.wear[p.weapon]=100.0
+		feedback="Weapon repaired"
+	refresh()
+
+func escape_leaf():
+	if not profile.bag.has("Breeze feather"):
+		feedback="Find a Breeze feather and reach high ground"
+		refresh()
+		return
+	var r=main.raid
+	if r.player.position.y<9 or r.clock.beacon>=0 or r.player.hp<=0:
+		feedback="Climb above 9m before calling a rescue"
+		refresh()
+		return
+	Catalog.add(profile.bag,"Breeze feather",-1)
+	change("")
+	r.bird=preload("res://scenes/bird.tscn").instantiate()
+	r.add_child(r.bird)
+	r.clock.beacon=0
+	r.end("Extracted")
+
+func trophy_room():
+	var d=profile.data
+	label("Winter collection    /    "+str(d.winter.trophies.size())+" rare finds",88,148,640,24,GOLD,heavy)
+	var case_list=list_box("awards",88,210,524,334)
+	for item in d.winter.trophies:
+		row(case_list,d.stash,item,"★   "+Catalog.title(item),func(): feedback=description(item); refresh())
+	if not d.winter.trophies: label("Return with epic loot to fill your shelf.",89,222,495,18)
+	label("Dismantle spare weapons",640,148,540,24,GOLD,heavy)
+	var spares=list_box("spare",640,210,540,334)
+	for id in d.stash:
+		if id not in Catalog.GUNS or id=="Sling": continue
+		row(spares,d.stash,id,Catalog.title(id)+" ×%d   ›   +%d scrap"%[d.stash[id],1+Catalog.ITEMS[id][2]],winter_action.bind("recycle",id))
+	label("Tap a spare weapon to dismantle one copy.",640,549,549,17,FAINT)

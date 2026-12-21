@@ -31,6 +31,7 @@ func start():
 	for node in ui.frame.get_children():
 		if node is Button and node.text=="Wardrobe": node.pressed.emit()
 	check(ui.state=="Wardrobe","wardrobe button")
+	var original_fur=game.portrait.fur
 	ui.try_style("Outfit","Night watch")
 	ui.save_style()
 	check(ui.state=="Wardrobe" and profile.data.style.Outfit=="Pathfinder","locked outfit")
@@ -38,7 +39,7 @@ func start():
 	ui.try_style("Pattern","Bandit")
 	check(game.portrait.fur==Color("ffae39") and game.portrait.pattern=="Bandit","live preview")
 	game.back()
-	check(game.portrait.fur==Color("f56321") and game.portrait.pattern=="Plain","cancel restores")
+	check(game.portrait.fur==original_fur and game.portrait.pattern=="Plain","cancel restores")
 	profile.data.stats.kills=8
 	profile.data.kit={"Helmet":1,"Vest":1,"Pack":1,"Pistol":1,"Rifle":1}
 	ui.change("Wardrobe")
