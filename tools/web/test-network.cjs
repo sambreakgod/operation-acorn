@@ -3,6 +3,7 @@ const http=require("node:http");
 const fs=require("node:fs");
 const cloud=process.argv.includes("--cloud");
 async function run(){
+  if(!cloud)await require("./test-launch.cjs")();
   if(!cloud)require("peer").PeerServer({port:9000,path:"/"});
   // Load the actual bundled lobby and simulation with the renderer removed.
   const pageHTML=fs.readFileSync("build/web/index.html","utf8").split('<script src="index.js">')[0]

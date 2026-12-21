@@ -7,13 +7,50 @@
 </style>
 <script>
 const originalFetch=window.fetch.bind(window);
+function freshLaunch(compat){
+ const page=new URL(location.href);
+ page.searchParams.set('refresh',Date.now());
+ if(compat)page.searchParams.set('compat','1');
+ location.replace(page.href);
+}
+function launchHelp(err){
+ const box=document.getElementById('status-notice');
+ const graphics=String(err).includes('WebGL2');
+ box.textContent=graphics
+   ? 'WebGL 2 is unavailable. Open the game directly in Safari or Chrome with graphics acceleration enabled.'
+   : 'The game could not start. Check your connection and try again. '+String(err).slice(0,160);
+ const button=document.createElement('button');
+ button.textContent='Retry with fresh files';
+ button.style.cssText='display:block;margin:14px auto 0;padding:12px 20px;border:0;border-radius:12px;background:#ffce47;color:#241404;font:bold 18px system-ui';
+ button.onclick=()=>freshLaunch(true);
+ box.appendChild(button);
+}
 window.fetch=async function(resource,options){
  const url=new URL(resource.url||resource,location.href);
- if(url.pathname.endsWith('/index.wasm')){
-   const r=await originalFetch('engine.bin',options);
-   if(!r.ok)return r;
-   return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'application/wasm','Content-Length':'WASM_BYTES'}});
+ const wasm=url.pathname.endsWith('/index.wasm');
+ const pack=/\/oakwood-[0-9a-f]+\.pck$/.test(url.pathname);
+ if(url.origin!==location.origin||(!wasm&&!pack))return originalFetch(resource,options);
+ const params=new URLSearchParams(location.search);
+ const compat=params.has('compat');
+ for(let attempt=0;attempt<2;attempt++){
+   const unzip=wasm&&!compat&&!attempt&&typeof DecompressionStream==='function'&&typeof ReadableStream!=='undefined'&&typeof ReadableStream.prototype.pipeThrough==='function';
+   const src=unzip?new URL('engine.bin',url):new URL(url);
+   if(attempt||compat)src.searchParams.set('retry',Date.now());
+   try{
+     const r=await originalFetch(src.href,{...options,...(attempt||compat?{cache:'reload'}:{})});
+     if(!r.ok){
+       if(pack&&r.status===404&&!params.has('refresh')){
+         // An older HTML page can outlive its versioned pack on Pages.
+         freshLaunch(false);
+         return new Promise(()=>{});
+       }
+       throw new Error('HTTP '+r.status);
+     }
+     if(unzip)return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'application/wasm','Content-Length':'WASM_BYTES'}});
+     return r;
+   }catch(err){
+     if(attempt||err.name==='AbortError')throw err;
+   }
  }
- return originalFetch(resource,options);
 };
 </script>

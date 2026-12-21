@@ -48,8 +48,8 @@ def build():
         loader = loader.replace("WASM_BYTES", str(wasm.stat().st_size))
         with wasm.open("rb") as src, gzip.open(folder / "engine.bin", "wb", 6) as dst:
             shutil.copyfileobj(src, dst)
-        wasm.unlink()
         patches = {
+            "function displayFailureNotice(err) {": "function displayFailureNotice(err) {\n\t\tqueueMicrotask(() => launchHelp(err));",
             '<script src="index.js">': loader + '<script src="index.js">',
             'const GODOT_CONFIG = {': 'const GODOT_CONFIG = {"mainPack":"' + name + '",',
             '"index.pck"': '"' + name + '"',
