@@ -11,6 +11,7 @@ func stock(p):
 
 func throw_nut(p):
 	if stock(p)<=0: return
+	p.raid.stealth.reveal()
 	var start=p.position+Vector3.UP*(.83 if p.low else 1.3)
 	var dir=-p.camera.global_basis.z
 	var speed=dir*15+Vector3.UP*5.2

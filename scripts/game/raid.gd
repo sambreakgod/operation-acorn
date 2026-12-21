@@ -11,6 +11,8 @@ var course=preload("res://scripts/world/canopy_run.gd").new()
 var wildlife=preload("res://scripts/world/wildlife.gd").new()
 var sky=preload("res://scripts/world/showers.gd").new()
 var forest=Oakwood.new()
+var stealth=preload("res://scripts/game/stealth.gd").new()
+var hook=preload("res://scripts/game/grapple.gd").new()
 var vines=preload("res://scripts/world/vines.gd").new()
 var barricades=preload("res://scripts/world/barricades.gd").new()
 var treasures=preload("res://scripts/world/treasures.gd").new()
@@ -73,6 +75,8 @@ func start(save_data,audio,entry_level=0):
 	treasures.build(forest,levels)
 	barricades.build(forest)
 	vines.build(forest)
+	stealth.build(forest)
+	hook.build(self)
 	forest.prepare_camera_cover()
 	var spawn_point=Oakwood.at(Oakwood.SPAWNS[0])
 	if entry_level in [1,2]:
@@ -164,6 +168,13 @@ func melee():
 	if barricades.pieces.has(unit):
 		barricades.hit(self,unit,54)
 		return
+	if stealth.can_finish(player,unit):
+		damage(unit,unit.hp,player.position,true)
+		elimination="SILENT   •   "+unit.kind.to_upper()+"   +20 XP"
+		sound.play("rustle",.64)
+		return
+	stealth.reveal()
+	noise(player.position,7)
 	burst(unit.center())
 	sound.play("chop")
 	damage(unit,86 if player.species=="Fox" else 43,player.position,true)
@@ -192,6 +203,7 @@ func tracer(p,dir,size):
 	else:
 		node=pool.pop_back()
 		node.show()
+	node.material_override=null
 	node.position=p
 	node.scale=Vector3.ONE
 	node.look_at(p+dir,Vector3.RIGHT if abs(dir.y)>.99 else Vector3.UP)
@@ -202,12 +214,20 @@ func recycle(node):
 	node.hide()
 	pool.append(node)
 
-func burst(point):
-	for i in 5:
+var impact_paints={}
+func burst(point,style=""):
+	if style!="" and not impact_paints.has(style):
+		var mat=StandardMaterial3D.new()
+		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color=Color(style)
+		impact_paints[style]=mat
+	for i in (8 if style!="" else 5):
 		var dir=Vector3(randf()-.5,randf()-.5,randf()-.5).normalized()
 		var mote=tracer(point,dir,.16)
+		if style!="": mote.material_override=impact_paints[style]
 		var tw=create_tween()
-		tw.tween_property(mote,"position",point+dir*.39,.095)
+		tw.tween_property(mote,"position",point+dir*(.57 if style!="" else .39),.14 if style!="" else .095)
+		tw.parallel().tween_property(mote,"scale",Vector3.ONE*.002,.14 if style!="" else .095)
 		tw.tween_callback(recycle.bind(mote))
 
 func volley(unit,origin,point,w,spread):
@@ -233,16 +253,18 @@ func projectiles(dt):
 		bullet.distance+=p.distance_to(end)
 		if impact:
 			var target=impact.collider
+			var tint=""
 			if barricades.pieces.has(target):
 				barricades.hit(self,target,bullet.power)
 			elif target==player:
 				player.hurt(bullet.power,bullet.start)
 			elif target is Enemy and not target.dead:
 				var headshot=impact.position.y-target.position.y>target.mid*1.42
+				tint="88efff" if target.armour.hp>0 and not headshot else ("fff7ac" if headshot else "ff9355")
 				var amount=bullet.power*(1.72 if headshot else 1.0)*clamp(1.15-bullet.distance*.008,.51,1)
 				damage(target,amount,bullet.start,bullet.friendly,headshot)
 			Relics.strike(self,bullet,impact.position+impact.normal*.06,target)
-			burst(impact.position)
+			burst(impact.position+impact.normal*.05,tint)
 			if bullet.blast>0:
 				splash(bullet,impact.position+impact.normal*.08,target)
 		if impact or bullet.distance>108:

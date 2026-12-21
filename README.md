@@ -104,6 +104,12 @@ Find **Lantern Row** on the east side of the map. Cross the treetop bridges or f
 
 ![The extraction bird carrying a scout](docs/images/rescue.png)
 
+## Wild Frontier
+
+Aim high at the Great Oak and press Jump when the gold hook appears. Steer during the pull and jump again to let go. Crouch in red-berry bushes to hide, then approach an unaware enemy from behind for a silent axe strike.
+
+![Grappling toward the Great Oak in a landscape raid](docs/images/grapple.png)
+
 ## Woodland Survival
 
 Sprint into a jump and hold forward to catch a ledge. Listen for a fox near the Pond, a viper in the Spore Lab and an owl after dark. Stop by a salvage bag and choose **Bag → Search nearby** to select individual stacks.

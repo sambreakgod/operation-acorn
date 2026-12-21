@@ -157,3 +157,11 @@ Red braces identify destructible cover. A plank wall has 95 health. A crate has 
 Three predators share the existing encounter budget. A fox patrols west of the Pond and pounces, a viper guards the underground Spore Lab with a short venom strike, and a night reinforcement slot can spawn a diving owl that slows its target. Each gives a sound and on-screen warning before committing to a direction. Break sight or sidestep during the warning. Each carries amber, acorns and medical supplies.
 
 Enemy salvage uses a shared satchel mesh and a beam for higher rarity drops. Search lists rare items first. Taking one stack leaves the rest on the ground and updates the beam. Capacity and extraction rules still apply.
+
+## Wild Frontier
+
+The cord reels toward a visible climbable anchor while the player steers across the line. A body sweep stops at obstacles. Webs, a broken line of sight and moving out of range interrupt the pull. Jump releases early with momentum.
+
+Sixteen red-berry bushes offer concealment while crouched. A close search can uncover the player. Alerted enemies check a larger radius and the Queen ignores concealment. Shooting, throwing a grenade or landing an ordinary axe hit breaks concealment for 2.4 seconds. Only unaware, unarmoured ordinary ground targets are eligible for silent rear strikes. The axe checks reach, facing and cover at contact.
+
+Rain reduces the distance at which foes hear exposed player shots. Mist shortens visual detection above ground. Later fronts vary in strength, duration and wind. Automatic weapons have a repeatable horizontal sweep which resets between bursts. A fitted Sight adds range readout and zoom. The longrifle retains its dedicated magnification.

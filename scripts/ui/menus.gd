@@ -266,13 +266,15 @@ func guide():
 
 func field_tips():
 	var rows=[
+		["Grapple","Aim high at bark. Press Jump to hook, steer, then Jump to let go."],
+		["Hide & strike","Crouch in red berries. Sneak behind unaware foes and use the axe."],
 		["Goldleaf leap","Climb the tree to the right of spawn. Jump from the gold arrows."],
 		["Cross a wall","Sprint and jump alongside a wall. Jump again to kick away."],
 		["Move & fight","Sprint and crouch to slide. Aim from a crouch behind low cover to peek."],
 		["Break into a cellar","Find a red ! on the map. Enter from the south and expect an alarm."],
 		["Build a weapon","Extract a plan in your pack. Open Workshop → Weapon blueprints."]]
 	for i in rows.size():
-		var y=151+i*85
+		var y=144+i*63
 		label(rows[i][0],86,y,302,22,GOLD,heavy)
 		label(rows[i][1],393,y+3,787,18,PAPER)
 	button("Play Oakwood    ›",897,606,292,play_from_title,true)
@@ -682,7 +684,7 @@ func pause_menu():
 		for i in tips.size(): label(tips[i],470,218+43*i,715,18)
 		return
 	for i in 8:
-		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Jump again to leap off   •   Crouch to drop   •   C   Camera distance","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons    V   Cycle    X   Swap    F   Hatchet    G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Z   Fit bark    B   Acorn grenade    T   Trap    Sprint + crouch to slide","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
+		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Aim high + Jump   Hook   •   Jump to release   •   C   Camera","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons    V   Cycle    X   Swap    F   Hatchet    G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Z   Fit bark    B   Acorn grenade    T   Trap    Sprint + crouch to slide","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
 	button("Confirm loss of pack",82,516,298,main.abandon,true)

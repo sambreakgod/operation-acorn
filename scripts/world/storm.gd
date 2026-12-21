@@ -74,7 +74,7 @@ func tick(raid,cycle,rain,mist,under):
 	var t=raid.clock.elapsed
 	var p=raid.player.position
 	var w=raid.forest
-	peak=smoothstep(101,110,cycle)*(1-smoothstep(126,136,cycle))
+	peak=smoothstep(.56,.97,rain)*smoothstep(101,110,cycle)*(1-smoothstep(126,136,cycle))
 	gusts.position=p+Vector3(-3,8,0)
 	gusts.gravity=Vector3(.52+rain*1.36,-.97,.31*sin(t*.36))
 	gusts.visible=not under

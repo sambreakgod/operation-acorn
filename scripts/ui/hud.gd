@@ -155,6 +155,14 @@ func _draw():
 		for i in 4:
 			var a=PI*.5*i
 			draw_arc(mid,19+(.16-player.hit)*116,a+.48,a+1.09,10,ring_color,3,true)
+	if raid.hook.ready or raid.hook.active:
+		var grab="JUMP  •  HOOK" if raid.hook.ready else "JUMP  •  RELEASE"
+		var prompt_pos=mid if raid.hook.ready else mid+Vector2(0,122)
+		plate(prompt_pos+Vector2(-94,43),Vector2(188,33))
+		text_at(prompt_pos+Vector2(0,66),grab,GOLD,17,true)
+		if raid.hook.ready: draw_arc(mid,16,0,TAU,32,GOLD,3,true)
+	elif player.ads>.98 and (player.weapon=="Precision" or raid.profile.bag.has("Sight")):
+		if player.sight_range>0: text_at(mid+Vector2(61,-29),"%d m"%roundi(player.sight_range),MINT,17,true)
 	var scoped=player.ads>.98 and player.weapon=="Precision"
 	if scoped:
 		var radius=size.y*.272
@@ -200,6 +208,10 @@ func _draw():
 		text_at(slot+Vector2(50,32),"BARK ×%d"%raid.profile.bag["Bark plate"],GOLD,17,true)
 		text_at(slot+Vector2(50,65),"FIT" if controls.mobile else "Z   FIT",CREAM,20,true)
 	var status=player.effects.keys()
+	if player.finisher: status.append("Silent strike" if controls.mobile else "F • Silent strike")
+	elif raid.stealth.hidden: status.append("Hidden")
+	elif raid.stealth.close: status.append("Stay low" if raid.stealth.exposed<=0 else "Exposed")
+	elif raid.stealth.quiet: status.append("Sneaking")
 	if player.recovering(): status.append("Recovering")
 	if player.gliding: status.append("Gliding")
 	if player.peeking: status.append("Peek")
@@ -282,7 +294,7 @@ func prepare_touch():
 				for key in ["shoulder","camera","reload","strike","dodge","grenade","trap","gadget"]:
 					pad.buttons.erase(key)
 				if player.axe_near: pad.buttons.strike=layout.positions.strike
-				if not pad.crouching and not player.cover_ready and not player.climbing and not (player.sprinting and player.is_on_floor() and player.stamina>=14): pad.buttons.erase("crouch")
+				if not raid.stealth.close and not pad.crouching and not player.cover_ready and not player.climbing and not (player.sprinting and player.is_on_floor() and player.stamina>=14): pad.buttons.erase("crouch")
 				if player.hp>=player.traits[4] and player.effects.is_empty():
 					pad.buttons.erase("heal")
 				elif not Catalog.MEDS.keys().any(func(item): return item in raid.profile.bag):
@@ -296,7 +308,10 @@ func touch_layout():
 	var labels={"more":"LESS" if pad.expanded else "MORE","grenade":"NUT ×%d"%raid.gear.stock(raid.player),"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SIDE",
 		"aim":"EXIT" if pad.aiming else "AIM","strike":"AXE","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
-	if raid.vines.active: labels.jump="LET GO"
+	if raid.player.finisher: labels.strike="SILENT"
+	if raid.hook.ready: labels.jump="HOOK"
+	elif raid.hook.active: labels.jump="LET GO"
+	elif raid.vines.active: labels.jump="LET GO"
 	elif raid.vines.nearby: labels.jump="SWING"
 	if raid.player.sprinting: labels.crouch="SLIDE"
 	elif raid.player.cover_ready and not pad.crouching: labels.crouch="COVER"

@@ -23,7 +23,12 @@ func present(camera,id,gear,blend,kick):
 		if id=="Sling": sling(m)
 		elif id=="Bow": bow(m)
 		else: barrel(m,id)
-		if fitted and id!="Precision": ring(m,.25,1.45,MINT)
+		if fitted and id!="Precision":
+			ring(m,.31,1.45,MINT)
+			for side in [-1,1]:
+				var root=Vector3(side*.32,-.08,-1.45)
+				Forest.leaf(m,root,root+Vector3(side*.175,.16,0),Vector3(side*.058,-.047,0),"b4df46")
+				m.beam(Vector3(side*.307,0,-1.42),Vector3(side*.204,0,-1.42),.021,.008,BRASS,6)
 		mesh=m.bake()
 		cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var unit=.055

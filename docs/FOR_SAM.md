@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/woodland-survival** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/wild-frontier** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -207,3 +207,10 @@ Bring your gear back to a bird beacon. Keep moving during the countdown and retu
 3. Stop about two metres from its bag. Choose **Bag → Search nearby** and tap just the amber. Back out and check that the rest stays there. In Easy mode walking right up to an unopened bag collects what fits.
 4. Bring antidotes to the underground Spore Lab. Listen for a hiss. If you stay until full darkness, watch for an owl diving from above.
 5. Call a bird and stay in the circle until pickup. Check your storage back at the treehouse.
+
+## Try Wild Frontier
+
+1. Start on the forest floor. Look just left of the first supply crate for a round green bush with bright red berries. Stop in it, then tap **Duck** or hold Ctrl. **Hidden** appears above your health. Fire once and watch the status change.
+2. With a ranged weapon selected, look up at the side of a big trunk from a few squirrel lengths away. Aim until you see a gold circle and **Hook**. Tap **Hook** or press Space. Steer sideways while the rope pulls you, then tap **Let go** or press Space again. The hook comes free with every raid.
+3. Try crouching behind an unaware ant. When you see **Silent**, tap the axe or press F. If the ant turns around first, expect a normal fight.
+4. For a closer view, take a Sight from Rusty Red or the Workshop into a raid. Aim at a target to see the distance in metres.
