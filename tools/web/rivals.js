@@ -1,4 +1,4 @@
-// Private and pickup games use the same host simulation. No client sends damage or loot.
+// Private and pickup games use the same host simulation. Field clients report impacts. The host resolves damage and loot.
 (function(root){
 "use strict";
 // damage, cadence (ticks), magazine, reload (ticks), range in metres
@@ -48,6 +48,7 @@ function hurt(p,amount){
 }
 function eliminate(s,p){
  if(p.out||p.boarded)return;
+ if(s.field)p.finds=p.bag.length;
  p.out=true;p.hp=0;p.run=false;p.bleed=0;
  const items=p.bag.concat(p.kit);
  if(items.length)s.drops.push({x:p.x,z:p.z,y:p.y??0,items});
@@ -104,7 +105,8 @@ function shoot(s,p,fire){
      return;
    }
    hurt(target,solo?Math.ceil(damage*.5):damage);if(!target.hp)p.frags++;
- }else if((target.hp-=damage)<=0){
+ }else if(s.field)Field.wound(s,p,target,damage);
+ else if((target.hp-=damage)<=0){
    s.kills++;
    if(target.kind===3)s.drops.push({x:target.x,z:target.z,items:["Royal jelly"]});
  }

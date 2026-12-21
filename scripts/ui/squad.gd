@@ -17,6 +17,11 @@ var bots=false
 const ZONE_BLUE=Color("67ebff")
 
 func watching():
+	if state.get("field",false) and (my_unit.out or my_unit.get("boarded",false)):
+		var live=state.players.filter(func(p): return p.hp>0 and p.id!=me)
+		for p in live:
+			if p.team==my_unit.team: return p
+		if live: return live[arena.witness%live.size()]
 	if bots and my_unit.out:
 		for p in state.players:
 			if not p.bot and p.hp>0: return p
@@ -725,9 +730,12 @@ func _draw():
 		label_at(Vector2(x,size.y*.5+33),summary)
 
 func finished():
+	if state.get("phase","") in ["won","lost"]: return true
 	if state.get("field",false) and my_unit and not watching_end:
-		if my_unit.get("boarded",false) or my_unit.out: return true
-	return state.get("phase","") in ["won","lost"]
+		if my_unit.get("boarded",false): return true
+		if my_unit.out:
+			return state.raid or not state.players.any(func(p): return p.team==my_unit.team and p.hp>0)
+	return false
 
 func start_match(snapshot,slot):
 	state=snapshot
@@ -821,7 +829,7 @@ func draw_match():
 		label_at(quit_rect().get_center()+Vector2(0,7),"Retry" if onboard() and not banked else "Exit")
 		return
 	if main.menus.state!="": return
-	lens=arena.watch_camera if my_unit.out else arena.player.camera
+	lens=arena.watch_camera if my_unit.out or my_unit.get("boarded",false) else arena.player.camera
 	if not arena.evacuation: draw_boundary(watching())
 	if arena.field: draw_field()
 	for t in traces:
@@ -943,6 +951,9 @@ func field_input(event):
 	if watching_end and ((click and ping_box(-1).has_point(event.position)) or (key and event.keycode==KEY_P)):
 		watching_end=false
 		return true
+	if watching_end:
+		if click or (key and event.keycode==KEY_SPACE): arena.witness+=1
+		return true
 	if (key and event.keycode==KEY_P) or (click and ping_box(-1).has_point(event.position)):
 		panel_open=not panel_open
 		main.controls.reset()
@@ -982,7 +993,7 @@ func draw_field():
 		label_at(at,SIGNAL_NAMES[int(pin.kind)]+"  %dm"%me3.distance_to(mark),COLORS[0],19)
 	if my_unit.airborne: label_at(Vector2(x,129),"EAGLE DROP   •   JUMP to glide   •   %ds"%ceili(16-state.elapsed),GOLD,21)
 	elif my_unit.hp<=0:
-		label_at(Vector2(x,135),"Spectating   •   P for results" if watching_end else "Crawl to your partner   •   %ds"%ceili(my_unit.bleed/20.0),GOLD,21)
+		label_at(Vector2(x,135),"Spectating   •   Tap to switch   •   P for results" if watching_end else "Spectating your partner" if my_unit.out else "Crawl to your partner   •   %ds"%ceili(my_unit.bleed/20.0),GOLD,21)
 	elif state.raid:
 		var closest=null
 		for b in state.flights:
@@ -1009,7 +1020,7 @@ func draw_results():
 		draw_rect(Rect2(center-Vector2(350,80),Vector2(700,171)),INK)
 		label_at(center+Vector2(0,-47),"#%d   •   %d eliminations   •   %d assists   •   %d damage"%[my_unit.place,my_unit.kills,my_unit.assists,my_unit.damage],GOLD,20)
 		label_at(center+Vector2(0,-6),"%d headshots    •    %d revives    •    %d m travelled"%[my_unit.headshots,my_unit.revives,my_unit.walk],PAPER,18)
-		label_at(center+Vector2(0,42),"%d finds    •    %s survived"%[my_unit.bag.size(),RaidClock.stamp(my_unit.get("backAt",state.elapsed))],PAPER,18)
+		label_at(center+Vector2(0,42),"%d finds    •    %s survived"%[my_unit.get("finds",my_unit.bag.size()),RaidClock.stamp(my_unit.get("backAt",state.elapsed))],PAPER,18)
 	var lock=me==0 and state.phase=="standing" and state.players.any(func(p): return not p.bot and p.id!=me and not p.out and not p.get("boarded",false))
 	if lock: label_at(center+Vector2(0,116),"Hosting • stay until the other players finish",GOLD,18)
 	for i in 4:

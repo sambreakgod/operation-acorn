@@ -1,0 +1,63 @@
+// Exercise the actual lobby and host/guest protocol in separate JS realms.
+// No external signalling, camera, microphone or real browser required.
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
+const {EventEmitter}=require("node:events");
+const peers=new Map();
+let serial=0;
+class Channel extends EventEmitter{
+  open=true;dataChannel={bufferedAmount:0};
+  send(msg){setImmediate(()=>{if(this.open)this.other.emit("data",msg)})}
+  close(){if(!this.open)return;this.open=this.other.open=false;this.emit("close");this.other.emit("close")}
+}
+class Peer extends EventEmitter{
+  constructor(id="guest"+serial++){
+    super();this.id=id;
+    if(peers.has(id)){setImmediate(()=>this.emit("error",{type:"unavailable-id"}));return}
+    peers.set(id,this);setImmediate(()=>this.emit("open",id))
+  }
+  connect(id,options){
+    const a=new Channel,b=new Channel;a.other=b;b.other=a;b.metadata=options.metadata;
+    setImmediate(()=>{peers.get(id).emit("connection",b);a.emit("open");b.emit("open")});return a
+  }
+  destroy(){if(peers.get(this.id)===this)peers.delete(this.id)}
+  disconnect(){this.destroy()}
+}
+function client(){
+ const controls={};
+ const ui=name=>controls[name]??={value:({patrolTime:"600",wood:"0",duration:"1800"})[name]||"",
+  classList:{toggle(){}},querySelector:s=>ui(s.replace(/^#/,"")),replaceChildren(){},close(){this.open=false},showModal(){this.open=true}};
+ const document={body:{appendChild(){}},createElement:ui,getElementById:()=>null};
+ const ctx=vm.createContext({document,Peer,Option:class{},location:{search:""},URLSearchParams,RTCPeerConnection:class{},addEventListener(){},crypto:require("node:crypto").webcrypto,performance,setTimeout,clearTimeout,setInterval,clearInterval});
+ ctx.window=ctx;
+ for(const n of ["rivals","bots","field","holdout","adventures","squad"])vm.runInContext(fs.readFileSync(__dirname+"/"+n+".js","utf8"),ctx,{filename:n+".js"});
+ const api=ctx.OakSquad;
+ return {api,ui,click:k=>ui(k).onclick(),read:()=>api.read().startsWith("{")?JSON.parse(api.read()):null};
+}
+async function wait(test){
+ for(let n=0;n<150;n++){if(test())return;await new Promise(done=>setTimeout(done,10))}
+ throw Error("Timed out on "+test)
+}
+(async()=>{
+ const h=client(),g=client();
+ try{
+  for(const [mode,id] of [["solo","botSolo"],["hard","hard"]]){
+   h.api.patrol();h.click(id);assert.equal(h.read().mode,mode);h.api.leave();console.log("PASS lobby",mode)
+  }
+  for(const mode of ["duo","versus","raid","coop"]){
+   const battle=mode==="duo"||mode==="versus";
+   for(const c of [h,g])battle?c.api.patrol():c.api.open();
+   h.ui("duration").value=mode==="raid"?"-600":"600";
+   h.ui("code").textContent="";
+   h.click(mode==="versus"?"versus":battle?"botHost":"host");
+   await wait(()=>h.ui("code").textContent);
+   g.ui(battle?"duoCode":"invite").value=h.ui("code").textContent;
+   g.click(mode==="versus"?"versus":battle?"botJoin":"join");
+   await wait(()=>h.ui("launch").disabled===false);
+   h.click("launch");await wait(()=>g.read());
+   assert.equal(g.read().mode,mode);
+   for(const c of [h,g]){c.api.command("drop");c.api.scout(1,0,63,.5,true,0,false)}
+   await wait(()=>g.read().players.filter(p=>!p.bot).every(p=>p.z===63));
+   console.log("PASS shared room",mode);h.api.leave();g.api.leave()
+  }
+ }finally{h.api.leave();g.api.leave()}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -29,7 +29,7 @@ func run():
 	sq.bridge=room
 	var pad=game.controls
 	var kit=game.profile.data.kit.duplicate()
-	for kind in ["solo","raid","duo","versus"]:
+	for kind in ["solo","raid","duo","versus","hard","coop"]:
 		var s=JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("OAK_TEST_DIR")+"/"+kind+".json"))
 		room.snapshot=s
 		sq.waiting=true
@@ -48,6 +48,18 @@ func run():
 		game.menus.change("Map")
 		await process_frame
 		game.menus.change("")
+		if kind=="duo":
+			s.players[0].out=true
+			s.players[0].hp=0
+			s.step+=1
+			for n in 3: await physics_frame
+			assert(not sq.finished() and not sq.banked)
+		if s.raid:
+			assert(r.insects.size()==5)
+			s.bugs.pop_back()
+			s.step+=1
+			for n in 3: await physics_frame
+			assert(r.insects.size()==4)
 		s.players[0].place=1
 		s.players[0].boarded=s.raid
 		s.phase="won"

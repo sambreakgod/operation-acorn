@@ -4,6 +4,7 @@ extends Raid
 # rival steering, the circle, revivals and the final result for both players.
 var squad
 var units={}
+var insects={}
 var partner
 var previous_hp=0.0
 var watch_camera
@@ -170,7 +171,36 @@ func sync_frame(snapshot):
 				units[id].collision_layer=0
 				enemies.erase(units[id])
 
+func sync_insects(s):
+	var seen={}
+	for bug in s.bugs:
+		var id=int(bug.id)
+		seen[id]=true
+		if not insects.has(id):
+			var actor=spawn(squad.BUGS[int(bug.kind)],squad.pos(bug))
+			actor.max_hp=bug.max
+			actor.set_meta("seat",-id)
+			insects[id]=actor
+			if bug.kind==3:
+				queen=actor
+				sound.play("boss")
+		insects[id].hp=bug.hp
+	for id in insects.keys():
+		if seen.has(id): continue
+		var actor=insects[id]
+		enemies.erase(actor)
+		actor.collision_layer=0
+		actor.queue_free()
+		insects.erase(id)
+
 func interpolate(dt):
+	if evacuation:
+		for bug in squad.state.bugs:
+			var actor=insects[int(bug.id)]
+			actor.position=actor.position.lerp(squad.pos(bug),1-exp(-dt*20))
+			actor.rotation.y=lerp_angle(actor.rotation.y,bug.yaw,1-exp(-dt*20))
+			actor.detail()
+			if actor.visual.visible: actor.visual.pose(dt,3,"warn" if bug.delay>15 else "idle")
 	for u in squad.state.players:
 		var id=int(u.id)
 		if id==squad.me or u.out or u.get("boarded",false): continue
@@ -211,6 +241,7 @@ func terrain():
 	return {"walls":squad.collision_map(),"height":heights,"pads":pads}
 
 func field_frame(s,mine):
+	if evacuation: sync_insects(s)
 	if riding:
 		player.position=squad.pos(mine)
 		drop_bird.position=player.position+Vector3.UP*3.15

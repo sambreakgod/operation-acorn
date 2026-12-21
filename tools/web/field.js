@@ -69,12 +69,13 @@ function create(ids,duration,mode,roster,map=0){
  if(raid){
   s.flights=[[17,59,30,.65],[-62,0,30,.82],[54,-50,30,1],[0,57,5,1],[42,-22,15,.9],[0,18,45,1]].map(([x,z,wait,end],i)=>({x,z,y:i===3?-20:0,wait,close:duration*end,open:i===5?duration-90:0,name:calls[i],due:0}));
   s.zone.r=150;
+  for(const [k,x,z] of [[0,4,49],[1,-22,48],[2,-37,17],[1,37,-25],[0,2,-47]])spawnBug(s,k,x,z);
  }
  return s;
 }
 function terrain(s,data){
  for(const key of ["height","pads"])Object.defineProperty(s,key,{value:data[key],configurable:true});
- for(const p of [...s.boxes,...s.flights,...s.players])if(!p.y)p.y=ground(s,p);
+ for(const p of [...s.boxes,...s.flights,...s.players,...s.bugs])if(!p.y)p.y=ground(s,p);
 }
 function flight(s,p){
  if(p.airborne){
@@ -117,7 +118,7 @@ function hit(s,p,q,amount,head=false){
 }
 function death(s,q){
  if(q.recorded||q.boarded)return;
- q.recorded=true;
+ q.recorded=true;q.backAt=s.elapsed;
  const p=s.players.find(t=>t.id===q.source);
  if(p&&q.cause===p.name){
   p.kills++;p.chain=s.step-(p.lastKill??-200)>120?1:p.chain+1;p.lastKill=s.step;
@@ -192,6 +193,13 @@ function accept(s,id,m){
   return;
  }
  if(op==="hit"&&Number.isInteger(k)&&k>0&&k<=200&&typeof flag==="boolean"){
+  if(n<0){
+   const bug=s.bugs.find(b=>b.id===-n);
+   if(bug&&R.dist(p,bug)<=112&&R.layer(p)===R.layer(bug)){
+    wound(s,p,bug,k);if(flag)bug.snared=s.step+80;
+   }
+   return;
+  }
   const q=s.players.find(t=>t.id===n&&t.team!==p.team&&!off(t));
   if(!q||R.dist(p,q)>112||R.layer(p)!==R.layer(q))return;
   if(!q.hp){if(s.raid&&R.dist(p,q)<3)R.eliminate(s,q);return}
@@ -249,10 +257,46 @@ function travel(s,p){
  const high=p.perch>s.step;
  p.y=clamp((p.y??h)+(high?.19:-.22),h,h+4);
 }
+function spawnBug(s,kind,x,z){
+ const hp=[48,72,120,1100][kind];
+ s.bugs.push({id:++s.serial,kind,x,z,y:ground(s,{x,z}),hp,max:hp,delay:0,yaw:0});
+}
+function insects(s){
+ if(!s.queen&&s.elapsed>=s.duration*5/6){
+  s.queen=true;spawnBug(s,3,1,-52);feed(s,"Queen awake • Queen’s Hollow");
+ }
+ if(s.step%120===0&&s.bugs.length<9){
+  const pad=s.flights.find(b=>b.due>s.elapsed&&b.name!=="Burrow");
+  if(pad)spawnBug(s,s.serial%3,pad.x+9,pad.z-8);
+ }
+ for(const b of s.bugs){
+  if(b.delay)b.delay--;
+  if(b.hp<=0||b.snared>s.step)continue;
+  const q=s.players.filter(p=>live(p)&&R.dist(p,b)<(b.kind===3?37:22)&&R.clear(s,b,p))
+   .sort((a,c)=>R.dist(a,b)-R.dist(c,b))[0];
+  if(!q)continue;
+  b.yaw=Math.atan2(b.x-q.x,b.z-q.z);
+  if(R.dist(q,b)>1.65+b.kind*.36){
+   const v=[2.5,3.45,2,2.6][b.kind]/20;
+   b.x-=Math.sin(b.yaw)*v;b.z-=Math.cos(b.yaw)*v;b.y=ground(s,b);
+  }else if(!b.delay&&!q.evading){
+   q.cause=["Ant","Spider","Stag","Queen"][b.kind];R.hurt(q,[8,9,14,22][b.kind]);b.delay=22;
+  }
+ }
+}
+function wound(s,p,q,amount){
+ if(q.hp<=0)return;
+ p.damage+=Math.min(q.hp,amount);
+ q.hp=Math.max(0,q.hp-amount);
+ if(q.hp)return;
+ s.kills++;
+ if(q.kind===3){s.defeated=true;feed(s,p.name+" defeated the Queen")}
+ s.drops.push({x:q.x,z:q.z,y:q.y,items:[q.kind===3?"Royal jelly":[0,3,6][q.kind]]});
+}
 function before(s){
  s.elapsed=s.step/20;s.timer=Math.max(0,s.duration-s.elapsed);
  s.feed=s.feed.filter(f=>f.until>s.step);s.pings=s.pings.filter(f=>f.until>s.step);
- if(!s.raid)zone(s);
+ if(!s.raid)zone(s);else insects(s);
  for(const e of s.events){
   const age=s.elapsed-e.at;
   if(age<0||age>35)continue;
@@ -278,7 +322,7 @@ function before(s){
  }
 }
 function resolve(s){
- if(s.raid)rescue(s);
+ if(s.raid){rescue(s);s.bugs=s.bugs.filter(b=>b.hp>0)}
  const teams=new Set(s.players.filter(live).map(p=>p.team));
  for(const p of s.players){
   if(!off(p)&&!teams.has(p.team))R.eliminate(s,p);
@@ -290,7 +334,7 @@ function resolve(s){
   if(!s.players.some(p=>!p.bot&&!off(p)))s.phase=s.players.some(p=>!p.bot&&p.boarded)?"won":"lost";
  }else{
   s.draw=teams.size===0;
-  if(teams.size<=1||!s.players.some(p=>!p.bot&&teams.has(p.team))){
+  if(teams.size<=1){
    s.phase=teams.size===1&&s.players.some(p=>!p.bot&&teams.has(p.team))?"won":"lost";
    if(teams.size===1)for(const p of s.players)if(teams.has(p.team))p.place=1;
   }
@@ -303,16 +347,22 @@ function valid(s,unit){
   !["won","lost","standing"].includes(s.phase)||![300,600,1800].includes(s.duration)||
   !Number.isInteger(s.step)||s.step<0||!Number.isFinite(s.elapsed)||!Number.isFinite(s.timer)||
   !point(s.zone)||!point(s.flight)||!Number.isInteger(s.stage)||s.stage<0||s.stage>5||
+  s.raid!==["raid","coop"].includes(s.mode)||![0,1,2].includes(s.map)||!Number.isFinite(s.zone.r)||
+  !list(s.bugs,s.raid?10:0)||!s.bugs.every(b=>unit(b)&&point(b)&&Number.isInteger(b.id)&&b.id>0&&
+   [0,1,2,3].includes(b.kind)&&Number.isFinite(b.y)&&Number.isFinite(b.delay)&&Number.isFinite(b.max))||
   !list(s.rounds,6)||s.rounds.length!==6||!s.rounds.every(b=>point(b)&&Number.isFinite(b.r)&&Number.isFinite(b.start)&&Number.isFinite(b.end))||
   !list(s.boxes,64)||!s.boxes.every(b=>point(b)&&Number.isInteger(b.item)&&loot[b.item])||
   !list(s.events,3)||!s.events.every(e=>point(e)&&events.includes(e.name)&&Number.isFinite(e.at))||
   !list(s.pings,14)||!s.pings.every(p=>point(p)&&Number.isInteger(p.kind)&&p.kind>=0&&p.kind<=9)||
   !list(s.feed,3)||!s.feed.every(f=>typeof f.text==="string"&&f.text.length<100)||
-  !list(s.flights,6)||!s.flights.every(b=>point(b)&&calls.includes(b.name)&&Number.isFinite(b.due))||
+  !list(s.flights,6)||s.flights.length!==(s.raid?6:0)||!s.flights.every((b,i)=>point(b)&&b.name===calls[i]&&
+   [b.wait,b.close,b.open,b.due,b.y].every(Number.isFinite))||
   !list(s.players,16)||!s.players.every(p=>unit(p)&&typeof p.name==="string"&&p.name.length<25&&
+   typeof p.bot==="boolean"&&typeof p.run==="boolean"&&typeof p.airborne==="boolean"&&
+   [p.delay,p.shots,p.tx,p.tz,p.kills,p.assists,p.damage,p.headshots,p.revives,p.walk,p.place].every(Number.isFinite)&&
    Number.isInteger(p.id)&&p.id>=0&&p.id<=23&&Number.isFinite(p.y??0))||
   new Set(s.players.map(p=>p.id)).size!==s.players.length)return false;
  return R.valid(s);
 }
-root.Field={create,ground,terrain,flight,zone,hit,death,feed,accept,live,off,rescue,call,loot,events,before,resolve,valid,tactic,travel};
+root.Field={wound,create,ground,terrain,flight,zone,hit,death,feed,accept,live,off,rescue,call,loot,events,before,resolve,valid,tactic,travel};
 })(globalThis);

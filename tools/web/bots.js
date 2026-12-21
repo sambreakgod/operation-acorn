@@ -85,7 +85,7 @@ function resolve(s){
 function decide(s,p,ai,route){
   const partner=s.players.find(q=>q!==p&&q.team===p.team);
   const enemies=s.players.filter(q=>q.hp&&q.team!==p.team&&Rivals.dist(p,q)<20&&Rivals.clear(s,p,q));
-  const foe=nearest(p,enemies);
+  const foe=nearest(p,enemies)||(s.field&&s.raid?nearest(p,s.bugs.filter(b=>b.hp>0&&Rivals.dist(p,b)<13&&Rivals.clear(s,p,b))):null);
   const safe=q=>dist(q,s.zone)<=Math.max(2,s.zone.r-3);
   const rushing=!safe(p);
   let goal,stop=1;
