@@ -205,7 +205,17 @@ func run():
 	for high in [true,false]:
 		w.detail(high)
 		assert(sky.litter[0].visibility_range_end==(34 if high else 16))
+	r.sky.tick(r,1./60.)
 	await capture("trail")
+	w.set_autumn(true)
+	w.detail(true)
+	w.cycle(r.clock.sky_time(),r.player.position)
+	r.sky.tick(r,1./60.)
+	await capture("harvest")
+	w.set_autumn(false)
+	w.detail(false)
+	w.cycle(r.clock.sky_time(),r.player.position)
+	r.sky.tick(r,1./60.)
 	game.menus.change("Map")
 	await capture("atlas")
 	game.menus.change("")
@@ -258,6 +268,12 @@ func run():
 	lens.look_at(hit.position+Vector3.UP*.11)
 	await capture("bark")
 	r.fx.tick(4.)
+	# The camera stays fixed while the breeze moves the same trail-edge plants.
+	lens.position=Oakwood.at(Vector2(4.2,71.7))+Vector3.UP*1.18
+	lens.look_at(Oakwood.at(Vector2(3.4,68.5))+Vector3.UP*.73)
+	for view in ["breeze","gust"]:
+		for i in 55: r.sky.tick(r,1./60.)
+		await capture(view)
 	await action_views(r,lens)
 	lens.global_position=Vector3(12,11,-92)
 	lens.look_at(Vector3(0,9,-115))

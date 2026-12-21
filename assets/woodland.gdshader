@@ -6,7 +6,10 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 uniform vec3 scout = vec3(0.,-1000.,0.);
 uniform bool terrain = false;
 uniform bool foliage = false;
-uniform float gust = 0.0;
+uniform bool oak = false;
+// Phase, crosswind, storm strength and motion scale. The treehouse uses TIME.
+uniform vec4 airflow = vec4(-1.,0.,0.,1.);
+uniform vec3 wake = vec3(0.);
 uniform bool autumn = false;
 uniform float moon = 0.;
 uniform float wet = 0.0;
@@ -26,6 +29,13 @@ float patches(vec2 p) {
 		mix(hash(a+vec2(0,1)),hash(a+vec2(1,1)),t.x),t.y);
 }
 
+// Return a world-space displacement in the mesh's local frame. Grass clumps
+// have random yaw and oaks have nonuniform scale. No per-vertex matrix inverse.
+vec3 local_offset(mat3 frame, vec3 offset) {
+	vec3 lengths = vec3(dot(frame[0],frame[0]),dot(frame[1],frame[1]),dot(frame[2],frame[2]));
+	return (offset * frame) / max(lengths,vec3(.0001));
+}
+
 void vertex() {
 	local = VERTEX;
 	world = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
@@ -38,9 +48,38 @@ void vertex() {
 	} else if (COLOR.a < .65) {
 		COLOR.rgb = mix(COLOR.rgb,vec3(.043,.65,.69),moon);
 	}
-	if (foliage) {
-		VERTEX.x += sin(2.1*TIME + world.z + world.x*.61)*(.11+.25*gust)*clamp(VERTEX.y,0.0,1.0);
-		VERTEX.z += cos(1.7*TIME + world.x*.56 + world.z*.44)*(.09+.19*gust)*clamp(VERTEX.y,0.0,1.0);
+	// Oak forks with collision have zero weight. Fine twigs bend progressively
+	// from their base. Blade tips use the same passing gust, with a faster ripple.
+	bool grass = foliage && UV.x > .8;
+	float flex = oak || grass ? UV.y : clamp(local.y,0.,1.);
+	if (oak && COLOR.a < .35) flex = max(flex,.19*smoothstep(10.,20.,local.y));
+	if ((oak || foliage) && flex > .001) {
+		float phase = airflow.x < 0. ? TIME*1.72 : airflow.x;
+		float strength = airflow.z;
+		float crest = dot(world.xz,vec2(.73,.27)) - phase;
+		float swell = sin(dot(world.xz,vec2(.22,-.115)) - phase*.4);
+		float ripple = sin(crest*2. + local.x*3. + world.y*.41);
+		float push = .34 + .49*sin(crest) + .28*swell + .135*ripple;
+		float reach = oak ? .168+.19*strength : (grass ? .105+.142*strength : .099+.123*strength);
+		vec2 along = vec2(1.,airflow.y);
+		vec2 sway = along * push + vec2(-along.y,1.) * (.19*ripple + .14*swell);
+		vec3 bend = vec3(sway.x,-.12*abs(push),sway.y)*reach*airflow.w;
+		if (grass) {
+			// Depress only the blades near the scout's feet, leaving a short
+			// curved path as they spring back. Berry cover and flowers stay up.
+			vec3 delta = world - scout;
+			float trail = clamp(dot(delta,wake) / max(.001,dot(wake,wake)),0.,1.);
+			delta -= wake*trail;
+			float radius = length(delta.xz);
+			float brush = (1.-smoothstep(.12,.82,radius)) * (1.-smoothstep(.8,1.32,abs(delta.y))) * (1.-.72*trail);
+			bend.xz += (delta.xz/max(radius,.08)) * (.26*brush);
+			bend.y -= .18*brush;
+			flex *= .32+.68*flex;
+			vec3 straw = mix(vec3(.61,.255,.077),vec3(1.,.83,.18),COLOR.g);
+			COLOR.rgb = mix(COLOR.rgb,straw,autumn ? .62 : .0);
+			COLOR.rgb *= .81+.31*flex + .095*swell;
+		}
+		VERTEX += local_offset(mat3(MODEL_MATRIX),bend*flex);
 	}
 }
 

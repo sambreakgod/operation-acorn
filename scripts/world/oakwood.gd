@@ -27,6 +27,7 @@ const TABLES={
 var trees=[]
 const Flora=preload("res://scripts/art/undergrowth.gd")
 var skyline
+var drift
 var daylight
 var pond_fx=preload("res://scripts/world/pond.gd").new()
 var caches=[]
@@ -57,6 +58,7 @@ var last_moon=-1.0
 func set_autumn(enabled):
 	if enabled==autumn: return
 	autumn=enabled
+	leaves.set_shader_parameter("autumn",autumn)
 	bark.set_shader_parameter("autumn",autumn)
 	weather.set_shader_parameter("autumn",autumn)
 
@@ -114,6 +116,7 @@ static func flat(p):
 func landscape():
 	var m=Carve.new()
 	var paths=[]
+	var banks={}
 	for point in PLACES.values()+EXITS+SPAWNS: paths.append(point)
 	# Interpolate a continuous trail mask across shared corners. Keep the
 	# original triangle order and RNG stream for collisions and world layout.
@@ -131,7 +134,16 @@ func landscape():
 			corners.append(at(p))
 			var green=Color("27835a").lerp(Color("a7c53e"),.5+.45*sin(x*.16+cos(z*.31)*3))
 			meadow.append(Color("824053") if corners[-1].y< -2.7 else green)
-			mask.append(Vector2(1.-smoothstep(.65,4.45,dist-.54*sin(z*.3)-.36*sin(x*.71)),0))
+			var trail_weight=1.-smoothstep(.65,4.45,dist-.54*sin(z*.3)-.36*sin(x*.71))
+			mask.append(Vector2(trail_weight,0))
+			# Tufts follow the actual painted trail edges. Reuse the grass batches
+			# and the terrain corners, without extra raycasts or scatter RNG.
+			if trail_weight>.026 and trail_weight<.42 and corners[-1].y> -2.4 and p.distance_squared_to(PLACES["The Pond"])>110.:
+				var cell=Vector2i(floori(x/20.)*20,floori(z/20.)*20)
+				if not banks.has(cell): banks[cell]=[]
+				var a=sin(x*7.31+z*19.7)*13.
+				var size=.96+.26*cos(a)
+				banks[cell].append(Transform3D(Basis(Vector3.UP,a).scaled(Vector3.ONE*size),corners[-1]+Vector3.UP*.018))
 	var first=0
 	for x in range(-EDGE,EDGE,2):
 		for z in range(-EDGE,EDGE,2):
@@ -161,6 +173,7 @@ func landscape():
 	for i in [-1,1]:
 		solid(Vector3(i*(LIMIT+1),6,0),Vector3(1,120,2*EDGE),false)
 		solid(Vector3(0,6,i*(LIMIT+1)),Vector3(2*EDGE,120,1),false)
+	return banks
 
 # Rays return the body, including for secondary shapes such as oak branches.
 func solid(pos,size,climbable=true,surface="wood"):
@@ -224,7 +237,7 @@ func plant(p,r):
 	trees.append([p,r])
 	obstacles.append([p,r])
 
-func scatter():
+func scatter(banks):
 	var rocks=[Woodland.rock(),Woodland.rock(),Woodland.rock()]
 	for i in 370:
 		var p=Vector2(rng.randf_range(-78,78),rng.randf_range(-78,78))
@@ -266,8 +279,11 @@ func scatter():
 				var multi=MultiMesh.new()
 				multi.transform_format=MultiMesh.TRANSFORM_3D
 				multi.mesh=shapes[kind]
-				multi.instance_count=[3,4,41,23][kind] if outer else [4,5,84,48][kind]
-				for j in multi.instance_count:
+				var count=[3,4,41,23][kind] if outer else [4,5,84,48][kind]
+				var tufts=banks.get(Vector2i(x,z),[]) if kind==2 else []
+				multi.instance_count=count+tufts.size()
+				for j in tufts.size(): multi.set_instance_transform(j,tufts[j])
+				for j in count:
 					var p=Vector2(x+stream.randf()*20,z+stream.randf()*20)
 					var scale3=stream.randf_range(.54,1.55)
 					var seat=at(p)+Vector3.UP*.046
@@ -278,7 +294,7 @@ func scatter():
 						var delta=p-den
 						if absf(delta.x)<4 and delta.y> -5 and delta.y<15:
 							seat.y-=5.0
-					multi.set_instance_transform(j,Transform3D(Basis(Vector3.UP,stream.randf()*TAU).scaled(Vector3.ONE*scale3),seat))
+					multi.set_instance_transform(j+tufts.size(),Transform3D(Basis(Vector3.UP,stream.randf()*TAU).scaled(Vector3.ONE*scale3),seat))
 				var clump=MultiMeshInstance3D.new()
 				clump.multimesh=multi
 				clump.material_override=leaves
@@ -301,6 +317,7 @@ func scatter():
 			solid(tip+Vector3.UP*h*.06,Vector2(.48*h,.48*h),true,"leaf")
 
 func detail(high):
+	if drift: drift.detail(high)
 	if skyline:
 		for patch in skyline.litter: patch.visibility_range_end=34 if high else 16
 	for pair in tree_lods:
@@ -665,6 +682,7 @@ func setup(hub,upgraded=false):
 	add_child(dust)
 	cycle(0,Vector3.ZERO)
 	bark.shader=weather.shader
+	bark.set_shader_parameter("oak",true)
 	for i in 3:
 		branch_sets.append([])
 		oak_meshes.append(Woodland.oak(i,branch_sets.back()))
@@ -678,11 +696,11 @@ func setup(hub,upgraded=false):
 			put(far_meshes[i%3],Vector3(rng.randf_range(-38,38),-11,rng.randf_range(-42,-19)),Vector3(1.73,1,1.73))
 		glow(Vector3(1,2,2),"ffbb67",6)
 		return
-	landscape()
+	var banks=landscape()
 	landmarks()
 	field_sites()
 	preload("res://scripts/world/canopy_run.gd").build(self)
-	scatter()
+	scatter(banks)
 	Flora.scatter(self)
 	skyline=preload("res://scripts/art/ridgeline.gd").new()
 	skyline.build(self)
@@ -699,6 +717,9 @@ func setup(hub,upgraded=false):
 		cache(at(p),loot("Scrap Heap"),"Hidden stash")
 
 	trail.build(self)
+	preload("res://scripts/art/verge.gd").build(self)
+	drift=preload("res://scripts/art/leaf_drift.gd").new()
+	drift.build(self)
 
 func cycle(t,p):
 	if trail.sails: trail.sails.rotation.z=t*.51

@@ -5,6 +5,10 @@ var drops
 var strength=0.0
 var phase="Sunny"
 var sheltered=false
+var canopy=false
+var wind_phase=0.
+var previous=Vector3.INF
+var wake=Vector3.ZERO
 var next_probe=0.0
 var mist=0.0
 var breeze=0.0
@@ -44,7 +48,7 @@ func visibility_at(point):
 	if point.y < -10: return 1.0
 	return 1.0-.37*mist-.14*strength-.1*storm.peak
 
-func tick(raid):
+func tick(raid,dt=0.):
 	var w=raid.forest
 	var p=raid.player.position
 	var t=raid.clock.sky_time()
@@ -66,14 +70,16 @@ func tick(raid):
 		w.daylight.sky_horizon_color=w.env.fog_light_color
 	if w.skyline: w.skyline.update(p,smoothstep(1500,1620,t),strength)
 	w.light.light_energy*=1-.49*strength
-	w.leaves.set_shader_parameter("gust",strength)
 	w.weather.set_shader_parameter("wet",strength)
 	w.terra.material_override.set_shader_parameter("wet",strength)
 	if raid.clock.elapsed>=next_probe:
 		next_probe=raid.clock.elapsed+.17
-		sheltered=not raid.ray(p+Vector3.UP*1.55,p+Vector3.UP*10).is_empty()
+		var roof=raid.ray(p+Vector3.UP*1.55,p+Vector3.UP*10)
+		sheltered=not roof.is_empty()
+		canopy=sheltered and raid.player.parkour.branch(roof)!=null
 	storm.tick(raid,cycle,strength,mist,sheltered)
-	storm.gusts.gravity.z=breeze*(.43+strength)
+	wind(raid,dt)
+	w.drift.tick(raid,dt)
 	if storm.peak>.25: phase="Thunderstorm"
 	drops.gravity=Vector3(2+10*storm.peak,-17-13*storm.peak,breeze*7)
 	drops.position=p+Vector3(-1-2*storm.peak,9,-breeze*1.13)
@@ -81,3 +87,25 @@ func tick(raid):
 	drops.visible=drops.emitting
 	drops.color=Color(1,1,1,strength*(.54+.42*storm.peak))
 	raid.sound.blend(smoothstep(1440,1620,t),strength*(.24 if sheltered else 1.0))
+
+# Integrating the phase avoids jumping when a front arrives or the clock
+# changes speed. The shader's slowest wave completes two cycles per five turns.
+func wind(raid,dt):
+	var w=raid.forest
+	var p=raid.player.position
+	var force=.66*strength+.34*storm.peak
+	var motion=1. if raid.profile.data.options.Shake else .49
+	wind_phase=fposmod(wind_phase+dt*(1.72+force*2.5),TAU*5.)
+	var gust=Vector4(wind_phase,.42*breeze,force,motion)
+	w.leaves.set_shader_parameter("airflow",gust)
+	w.bark.set_shader_parameter("airflow",gust)
+	w.leaves.set_shader_parameter("wet",strength)
+	w.bark.set_shader_parameter("wet",strength)
+	# Suppress streaks when dropping from the eagle or transferring levels.
+	if previous.distance_squared_to(p)>9. or dt<=0.:
+		wake=Vector3.ZERO
+	else:
+		wake=((wake+previous-p)*exp(-5.4*dt)).limit_length(1.55)
+	previous=p
+	w.leaves.set_shader_parameter("scout",p)
+	w.leaves.set_shader_parameter("wake",wake)
