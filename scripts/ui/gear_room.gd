@@ -30,6 +30,7 @@ func receive(_pos,data):
 	data.action.call()
 
 func draw_page(ui):
+	ui.button("Kit lockers",522,59,224,ui.change.bind("Lockers"))
 	var d=ui.profile.data
 	var load=Catalog.mass(d.kit)
 	var limit=ui.profile.capacity(d.kit)

@@ -2,6 +2,8 @@ extends RefCounted
 
 # Times are raid seconds. No timers run while the player is in a menu.
 const FLIGHT=12.0
+var woods=preload("res://scripts/game/woodland_events.gd").new()
+var jackpot=randf()<.25
 var next_drop=14.0
 var drop_count=0
 var hunt_started=false
@@ -43,6 +45,7 @@ func landing_site(raid):
 func launch(raid,point):
 	drop_count+=1
 	next_drop=raid.clock.duration*.54 if drop_count==1 else INF
+	if drop_count==2 and jackpot: next_drop=raid.clock.duration*.65
 	goal=point
 	launched=raid.clock.elapsed
 	heading=(goal-raid.player.position).slide(Vector3.UP).normalized()
@@ -58,13 +61,20 @@ func launch(raid,point):
 		var b=a.rotated(Vector3.UP,TAU/16)
 		var rim=Vector3.UP*2.1
 		var peak=rim+Vector3.UP*.86
-		var col="ff492b" if i%4<2 else "fff2a4"
+		var col=("ffc31d" if drop_count>=2 else "ff492b") if i%4<2 else "fff2a4"
 		sail.tri(peak,rim+a*1.26,rim+b*1.26,col)
 		sail.quad(rim+a*1.26,rim+b*1.26,rim+b*1.32-Vector3.UP*.24,rim+a*1.32-Vector3.UP*.24,col)
 		if i%4==0: sail.beam(rim+a*1.26,Vector3.UP*.63+a*.39,.018,.018,"593742",4)
 	canopy=sail.attach(parcel)
 	raid.sound.play("call",.65)
-	raid.message("Legendary delivery   •   Follow the gold square" if drop_count==2 else "Supply bird   •   Gold square on your map")
+	if drop_count==3:
+		var pennant=Carve.new()
+		for side in [-1,1]:
+			var top=Vector3(side*1.12,2.27,0)
+			pennant.beam(top,top+Vector3(side*.49,-1.83,0),.16,.02,"ffcf27",5)
+		pennant.attach(canopy)
+	if drop_count==3: raid.message("Golden windfall   •   Royal resin and 105 acorns")
+	else: raid.message("Legendary delivery   •   Follow the gold square" if drop_count>=2 else "Supply bird   •   Gold square on your map")
 
 func fly(raid,dt):
 	var t=raid.clock.elapsed-launched
@@ -83,18 +93,30 @@ func fly(raid,dt):
 	courier=null
 	parcel=null
 	var loot={"Acorns":24,"Medkit":1,"Rifle":1,"Seeds":24,"Pack":1}
-	if drop_count==2:
+	if drop_count>=2:
 		loot={"Acorns":38,"Amber":1,"Blaster":1,"Cells":12}
 		var relic=["Royal","Cannon"].pick_random()
 		loot[relic]=1
 		if relic=="Royal": loot.Seeds=18
+		if drop_count==3:
+			loot.Acorns=105
+			loot["Royal resin"]=1
+			loot["Bark plate"]=2
 	# A non-solid drop cannot pin a scout standing in the landing zone.
 	raid.forest.cache(goal,loot,"Bird delivery",true)
 	var landed=raid.forest.caches.back().object
 	deliveries.append(landed)
+	if drop_count>=2:
+		var gold=Carve.new()
+		for i in 12:
+			var a=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/12)*1.26
+			gold.beam(a,a.rotated(Vector3.UP,TAU/12),.068,.068,"ffb41d",6)
+			gold.beam(a,a+Vector3.UP*(.95 if i%2 else .44),.095,.01,"fff176",5)
+		gold.attach(landed,Vector3.UP*.14,38)
+		raid.forest.caches.back().marker.text="★"
 	raid.burst(goal+Vector3.UP)
 	raid.noise(goal,19)
-	raid.message("Legendary weapon landed   •   Look for the glow" if drop_count==2 else "Supplies landed   •   Watch for rivals")
+	raid.message("Legendary weapon landed   •   Look for the glow" if drop_count>=2 else "Supplies landed   •   Watch for rivals")
 
 const Champion=preload("res://scripts/game/champion.gd")
 
@@ -128,7 +150,7 @@ func ambush(raid,t):
 	swarmed=true
 	if raid.player.position.distance_to(nest)>42: return
 	for i in (2 if raid.easy else 3):
-		if raid.enemies.size()>=mini(raid.NIGHT_LIMIT-1,raid.ambient_limit()): break
+		if raid.enemies.size()>=mini(raid.NIGHT_LIMIT-1,raid.ambient_limit()-int(not hunt_started)): break
 		var point=nest+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/3)*1.6
 		var hit=raid.ray(point+Vector3.UP*4,point+Vector3.DOWN*2)
 		if not hit or absf(hit.position.y-nest.y)>1.6: continue
@@ -138,6 +160,7 @@ func ambush(raid,t):
 
 
 func tick(raid,dt):
+	woods.tick(raid)
 	var t=raid.clock.elapsed
 	for i in range(deliveries.size()-1,-1,-1):
 		if not is_instance_valid(deliveries[i]) or deliveries[i].is_queued_for_deletion(): deliveries.remove_at(i)
@@ -159,6 +182,7 @@ func tick(raid,dt):
 
 func drop_points():
 	var points=[]
+	if woods.moving(): points.append(woods.carrier.position)
 	if courier: points.append(goal)
 	for box in deliveries:
 		if is_instance_valid(box) and not box.is_queued_for_deletion(): points.append(box.position)

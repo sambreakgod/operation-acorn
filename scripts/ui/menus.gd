@@ -164,6 +164,7 @@ func refresh():
 			"Blueprints": preload("res://scripts/ui/workshop.gd").plans(self)
 			"Workshop": preload("res://scripts/ui/workshop.gd").draw_page(self)
 			"Storage": room.draw_page(self)
+			"Lockers": Profile.Lockers.page(self)
 			"Pack","Trading post": inventory()
 			"Operators": operators()
 			"Skills","Contracts": progress()

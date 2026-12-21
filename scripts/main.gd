@@ -192,6 +192,9 @@ func mode(page):
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if page=="" and not controls.mobile else Input.MOUSE_MODE_VISIBLE
 
 func back():
+	if menus.state=="Lockers":
+		menus.change("Storage")
+		return
 	if menus.state=="Blueprints":
 		menus.change("Workshop")
 		return

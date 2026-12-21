@@ -66,6 +66,8 @@ var tired=false
 var dodge=0.0
 var slide_time=0.0
 var peeking=false
+var cover_ready=false
+var focus=0.0
 var bloom=0.0
 var slide_ready=true
 var dash=Vector3.ZERO
@@ -258,6 +260,8 @@ func tick(dt,c):
 	if profile.data.auto_sprint and c.move.y<-.8 and not aiming and not c.fire_held: c.sprint_held=true
 	follow_heading(dt,c)
 	move_scout(dt,c)
+	var steady=aiming and is_on_floor() and velocity.slide(Vector3.UP).length()<.65 and pain<=0 and busy<=0
+	focus=move_toward(focus,1.0 if steady else 0.0,dt*(2.7 if steady else 6.0))
 	view(dt)
 	update_trigger(dt)
 	if busy>0:
@@ -412,10 +416,12 @@ func move_scout(dt,c):
 		stamina-=14
 		raid.sound.play("rush")
 	peeking=false
-	if aiming and c.crouch_held and "Web" not in effects and is_on_floor() and not climbing and dodge<=0 and slide_time<=0:
+	cover_ready=false
+	if (c.get("simple_touch",false) or c.crouch_held) and "Web" not in effects and is_on_floor() and not climbing and dodge<=0 and slide_time<=0:
 		var chest=position+Vector3.UP*.68
 		var high=position+Vector3.UP*1.39
-		peeking=not raid.ray(chest,chest+forward*1.46).is_empty() and raid.ray(high,high+forward*1.5).is_empty()
+		cover_ready=not raid.ray(chest,chest+forward*1.46).is_empty() and raid.ray(high,high+forward*1.5).is_empty()
+	peeking=aiming and c.crouch_held and cover_ready
 	low=(c.crouch_held or dodge>0 or slide_time>0) and not climbing and not peeking
 	if not low and shape.shape.height<1.6:
 		low=not raid.ray(position+Vector3.UP,position+Vector3.UP*1.84,1).is_empty()
@@ -696,16 +702,17 @@ func shoot(assist,automatic=false):
 	var spread=deg_to_rad(w.spread)
 	var motion=minf(1,velocity.slide(Vector3.UP).length()/7)
 	var brace_factor=.78 if peeking or (low and slide_time<=0 and not parkour.slide) else 1.0
-	spread*=brace_factor*(1+.48*motion+bloom*.68)
+	spread*=(1-.16*focus)*brace_factor*(1+.48*motion+bloom*.68)
 	if aiming: spread*=.76 if weapon=="Scatter" else .26
 	if aiming and motion<.08 and bloom<.05 and w.pellets==1: spread*=.25
 	bloom=minf(1,bloom+.32)
 	raid.volley(self,origin,point,w,spread)
 	var impulse=deg_to_rad(w.kick)*brace_factor*(1+.37*bloom)*(.75 if aiming else 1.0)
 	if raid.easy: impulse*=.55
+	impulse*=1-.24*focus
 	recoil_speed+=impulse*52
 	if weapon not in ["Sling","Bow"]: muzzle_time=.068
-	lateral_kick=impulse*randf_range(-.18,.18)
+	lateral_kick=impulse*randf_range(-.18,.18)*(1-.55*focus)
 	model.kick=1
 	cooldown=w.delay
 	raid.sound.play(weapon)

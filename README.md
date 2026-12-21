@@ -6,6 +6,12 @@
 
 Recover supplies from Oakwood as a tactical squirrel. Use the trees to reach high-value caches, pick your fights, and call a rescue bird before the forest goes dark. Stay late to hunt the Ant Queen for her Royal jelly.
 
+## Living Woodland
+
+![Eagle pickup at Kestrel](docs/images/eagle-lift.png)
+
+Save a complete loadout in **Gear room → Kit lockers** before you leave. On the forest floor, follow the moving gold square for an armoured convoy. Dodge falling acorns and pick up the windfalls. Below ground, listen for the tunnel breach warning. Call an eagle back on the forest floor and hold the ring through the last patrol.
+
 ## Swing through the treetops
 
 ![A vine swing on the way to Crown Market](docs/images/swing.png)

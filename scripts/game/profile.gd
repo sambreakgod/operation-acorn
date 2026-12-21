@@ -2,10 +2,12 @@ class_name Profile
 extends RefCounted
 
 const Treasures=preload("res://scripts/world/treasures.gd")
+const Lockers=preload("res://scripts/game/lockers.gd")
 const PETS=["Rabbit","Hedgehog","Robin","Frog"]
 const Wardrobe=preload("res://data/wardrobe.gd")
 var path = "user://oakwood.json"
 var data = {
+	"lockers":[{}],"trim":"Clover",
 	"version":1, "easy":true, "quick":false, "auto_fire":false, "auto_sprint":false, "style":Wardrobe.DEFAULT.duplicate(), "camera":0, "pet":"Rabbit", "coins":110, "xp":0, "species":"Red", "pouch":2,
 	"unlocked":["Red","Grey"], "stash":{"Pistol":1,"Seeds":30,"Medkit":1},
 	"kit":{}, "stats":{"kills":0,"escapes":0,"night":0,"explored":0,"queens":0},
@@ -244,6 +246,7 @@ func progress_award(elapsed):
 
 func validated(raw):
 	if typeof(raw)!=TYPE_DICTIONARY or raw.get("version")!=1: return false
+	if not Lockers.validate(raw): return false
 	for key in ["quick","auto_fire","auto_sprint"]:
 		if not raw.has(key): raw[key]=false
 	if not raw.has("easy"): raw.easy=true

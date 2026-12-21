@@ -14,7 +14,8 @@ var shade
 static func station(i):
 	return Vector3((i-2.5)*3,0,-2.6)
 
-func build(rooms):
+func build(rooms,data):
+	var trim=Profile.Lockers.THEMES[data.trim]
 	var m=Carve.new()
 	var rng=RandomNumberGenerator.new()
 	rng.seed=407
@@ -46,7 +47,7 @@ func build(rooms):
 			if i<18: m.beam(p+Vector3.UP*y,p+Vector3(1,y,0),.08,.08,WOOD)
 	for i in NAMES.size():
 		var p=station(i)
-		var color=COLORS[i]
+		var color=trim if i in [0,3,5] else COLORS[i]
 		m.oval(p+Vector3.UP*.015,Vector3(1.37,.034,.96),"884038",14,4)
 		# Painted runner, brass studs and a pair of floor chevrons.
 		m.block(p+Vector3(0,.014,1.46),Vector3(2.31,.032,2.45),color)
@@ -55,17 +56,15 @@ func build(rooms):
 			m.beam(p+Vector3(0,.052,2.12),p+Vector3(side*.29,.052,2.33),.048,.046,"fff7c6")
 		match i:
 			0:
-				# Recessed timber locker with a hanging rifle and armoured chest.
+				# Recessed timber locker with owned weapons and armoured chest.
 				for j in 7:
 					m.block(p+Vector3((j-3)*.36,1.22,-.55),Vector3(.35,2.44,.18),WOOD if j%2 else "984c2b")
 				for s in [-1,1]:
 					m.block(p+Vector3(1.19*s,1.22,0),Vector3(.17,2.44,1.29),WOOD)
 					Woodland.crate(m,p+Vector3(s*.55,0,.21))
-				m.block(p+Vector3(0,2.48,0),Vector3(2.74,.17,1.49),color)
+				m.block(p+Vector3(0,2.48,-.34),Vector3(2.74,.17,.64),color)
 				m.block(p+Vector3(0,.82,0),Vector3(2.47,.13,1.24),RIM)
-				var rack=preload("res://scripts/art/weapon.gd").build("Rifle",{}).attach(self,p+Vector3(.54,1.58,.07))
-				rack.rotation.y=PI*.5
-				rack.scale=Vector3.ONE*1.37
+				display_gear(data,p,m,trim)
 				preload("res://scripts/art/forest_gear.gd").grenade().attach(self,p+Vector3(.75,1.15,.34))
 			1:
 				for side in [-1,1]:
@@ -99,6 +98,7 @@ func build(rooms):
 					m.oval(a+Vector3(0,.33,.046),Vector3.ONE*.084,color)
 					for k in 3: m.block(a+Vector3(0,.1-k*.173,.036),Vector3(.45,.044,.024),WOOD)
 			3:
+				trophies(data,p,m,trim)
 				m.block(p+Vector3.UP*.55,Vector3(2.38,1.1,1),WOOD)
 				m.block(p+Vector3.UP*1.13,Vector3(2.59,.15,1.09),RIM)
 				for j in 4:
@@ -137,3 +137,35 @@ func build(rooms):
 	sign=target.attach(self)
 	sign.rotation.x=-.63
 	sign.hide()
+
+func display_gear(d,p,m,trim):
+	var guns=[]
+	for bag in [d.kit]+d.lockers+[d.stash]:
+		for id in bag:
+			if id in Catalog.GUNS and id not in guns: guns.append(id)
+	if guns.is_empty(): guns.append("Sling")
+	for j in mini(2,guns.size()):
+		var rack=preload("res://scripts/art/weapon.gd").build(guns[j],{}).attach(self,p+Vector3(.48,1.36+j*.65,.44))
+		rack.rotation.y=PI*.5
+		rack.rotation.x=.14
+		rack.scale=Vector3.ONE*(.82 if guns[j]=="Bow" else 1.26)
+	for j in d.lockers.size():
+		var a=p+Vector3((j-1)*.76,.39,.73)
+		m.block(a,Vector3(.71,.68,.18),trim)
+		m.block(a+Vector3.BACK*.1,Vector3(.43,.09,.085),RIM)
+		m.oval(a+Vector3(0,.17,.1),Vector3.ONE*.063,"ffdb64" if d.lockers[j] else WOOD)
+
+func trophies(d,p,m,trim):
+	var counts=[d.stats.escapes,d.stats.kills,d.stats.queens]
+	for s in [-1,1]:
+		m.block(p+Vector3(s*1.19,1.81,.56),Vector3(.13,1.31,.22),WOOD)
+	m.block(p+Vector3(0,2.49,.56),Vector3(2.59,.15,.52),trim)
+	for j in 3:
+		var a=p+Vector3((j-1)*.77,1.26,.57)
+		var tone=["51eaca","ffb42f","ed73ff"][j] if counts[j]>0 else "567080"
+		m.beam(a,a+Vector3.UP*.12,.31,.26,WOOD)
+		m.beam(a+Vector3.UP*.12,a+Vector3.UP*.48,.15,.076,tone)
+		m.beam(a+Vector3.UP*.41,a+Vector3.UP*.84,.112,.32,tone,10)
+		for s in [-1,1]:
+			m.beam(a+Vector3(s*.13,.47,0),a+Vector3(s*.36,.79,0),.052,.04,tone)
+		if counts[j]>0: m.oval(a+Vector3.UP*.96,Vector3(.15,.18,.15),tone)

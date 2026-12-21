@@ -44,6 +44,8 @@ var patrol_end=1
 var elite=false
 var crown
 var pack=preload("res://scripts/game/pack.gd").new()
+var cargo=false
+var armour=preload("res://scripts/game/shell.gd").new()
 var keeper=-1
 var max_hp=0.0
 var segments
@@ -166,11 +168,12 @@ func hurt(amount,source,status=""):
 		tw.tween_callback(queue_free)
 
 func investigate(point):
-	if not seen:
+	if not seen and not cargo:
 		goal=point
 		memory=4
 
 func choose_target():
+	if cargo: return
 	var closest=cfg[3]*aggression*(1.52 if raid.clock.elapsed>=raid.clock.night and not rival else 1.0)
 	if memory>0: closest*=1.31
 	target=null

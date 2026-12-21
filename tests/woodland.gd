@@ -76,8 +76,11 @@ func run():
 		print("Cellar ",p.position," ",raid.prompt)
 		check(p.position.y< -4 and raid.near and raid.near.place=="Alarm lockbox","descend ramp to alarm")
 		check(raid.sky.sheltered and not raid.sky.drops.visible,"roof keeps rain out")
+		# The moving convoy may already be on patrol after the weather clock jumps.
+		var before_alarm=raid.enemies.size()
 		raid.interact()
-		check(raid.enemies.size()==2 and raid.enemies[0].memory>0,"alarm brings guards")
+		var responders=raid.enemies.slice(before_alarm)
+		check(responders.size()==2 and responders[0].kind=="Ant" and responders[1].kind=="Stag" and responders.all(func(unit): return unit.memory>0),"alarm brings guards")
 		clear_actors()
 		p.yaw=PI
 		Input.action_press("forward")

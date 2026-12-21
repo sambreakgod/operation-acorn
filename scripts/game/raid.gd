@@ -36,6 +36,8 @@ var damage_time=0.0
 var damage_point=Vector3.ZERO
 var critical=false
 var health_time=0.0
+var armour_time=0.0
+var cracked=false
 var chip=0.0
 var kill_time=0.0
 var streak=0
@@ -105,7 +107,8 @@ func start(save_data,audio,entry_level=0):
 		["Mantis",-72,71],["Hornet",76,-64],["Ant",4,49],["Spider",-22,48],
 		["Stag",-37,17],["Ladybird",8,9],["Spider",37,-25],["Ant",2,-47],
 		["Dragonfly",40,19],["Mosquito",32,25],["Centipede",82,-8]]:
-		spawn(group[0],Oakwood.at(Vector2(group[1],group[2]))+Vector3.UP*.44)
+		var bug=spawn(group[0],Oakwood.at(Vector2(group[1],group[2]))+Vector3.UP*.44)
+		if bug.kind in ["Stag","Ladybird"]: bug.armour.fit(bug,36)
 	for i in range(-1,2):
 		spawn("Ant",Vector3(-38+i*2,-4.69,-30))
 	message("Walk up to the crate to collect supplies" if easy else "Supply crate ahead   /   E to loot   •   M for map")
@@ -260,6 +263,8 @@ func splash(bullet,point,direct):
 func damage(target,amount,from,friendly,headshot=false):
 	if target.dead: return
 	var before=target.hp
+	var shielded=target.armour.hp>0 and not headshot
+	if shielded: amount=target.armour.absorb(target,amount)
 	target.hurt(amount,from)
 	if friendly:
 		if target!=last_victim or health_time<=0: chip=before
@@ -276,6 +281,10 @@ func damage(target,amount,from,friendly,headshot=false):
 		elif player.hit<.13 or target.dead:
 			sound.play("confirm" if target.dead else "hit",.65)
 		player.hit=.16
+		if shielded:
+			armour_time=.56
+			cracked=target.armour.hp<=0
+			burst(target.center()+Vector3.UP*target.mid)
 		if target.dead:
 			profile.progress("kills",20)
 			if target.boss: profile.progress("queens",180)
@@ -481,6 +490,7 @@ func tick(dt,c):
 	toast_time-=dt
 	damage_time-=dt
 	health_time-=dt
+	armour_time-=dt
 	streak_time-=dt
 	kill_time-=dt
 	if health_time>0 and damage_time<.4 and is_instance_valid(last_victim):
@@ -506,7 +516,9 @@ func tick(dt,c):
 		var p=forest.beacons[clock.beacon].position
 		inside=player.position.distance_to(p)<=4
 		var left=max(clock.arrival-clock.elapsed,0)
+		events.woods.defend(self,p,left)
 		bird.approach(p,player.position,left,dt)
+		flight.approach(self,p,left)
 	var result=clock.advance(dt*(30 if fast else 1),inside,player.hp>0)
 	if result!="":
 		end(result)

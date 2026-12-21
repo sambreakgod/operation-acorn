@@ -16,6 +16,10 @@ func _ready():
 	for s in [-1,1]:
 		m.oval(Vector3(.402*s,.54,-1.702),Vector3(.131,.152,.139),"211621")
 		m.beam(Vector3(.21*s,.631,-1.799),Vector3(.651*s,.841,-1.41),.131,.071,"dbc499")
+		for j in 5:
+			var nape=Vector3(s*(.27+j*.083),.34+j*.065,-1.15)
+			m.beam(nape,nape+Vector3(.17*s,-.28,.66-j*.062),.22,.012,"fff5cd" if j%2 else "ffe5ae",6)
+		m.oval(Vector3(.424*s,.579,-1.819),Vector3.ONE*.035,"ffffff",6,4)
 		var ankle=Vector3(.49*s,-1.13,-.18)
 		m.beam(Vector3(.39*s,0,0),ankle,.175,.117,"ffac28")
 		m.oval(ankle,Vector3(.17,.11,.14),"ffa419")
@@ -33,6 +37,10 @@ func _ready():
 			var end=Vector3(s*(.38+.342*i),-.13,1.59-i*.125)
 			wing.beam(root,end,.252,.076,"312330" if i%2 else "49303a")
 			wing.beam(root,end*.72+Vector3.UP*.158,.24,.093,"b77545")
+		for j in 8:
+			var start=Vector3(s*(.91+j*.365),.04,-.27)
+			var tip=start+Vector3(s*(.55+j*.068),-.119,.93-.094*j)
+			wing.beam(start,tip,.25,.038,"fff1bc" if j%2 else "f7b04e",7)
 		wings.append(wing.attach(self,Vector3(s*.38,.24,0)))
 	m.attach(self)
 	clasp(0)
@@ -45,10 +53,13 @@ func clasp(amount):
 func approach(pad,scout,left,dt):
 	# Bank into the ring, brake and extend both feet for the final metre.
 	var bank=smoothstep(.3,4.8,left)
-	var close=1-smoothstep(0,1.7,left)
+	var turn=smoothstep(1.6,10.0,left)*(1-smoothstep(10.0,21.0,left))
+	var close=(1-smoothstep(0,1.7,left)) if pad.distance_to(scout)<=4 else 0.0
 	position=pad.lerp(scout,close)
 	position+=Vector3(sin(left*.65)*bank*4.1,3.12+left*.5+bank*1.85,-left*2.05)
-	rotation.z=.37*sin(left*1.26)*bank
+	position+=Vector3(10*turn,4*turn,6*turn)
+	rotation.y=PI-.62*turn
+	rotation.z=.37*sin(left*1.26)*bank-.44*turn
 	rotation.x=.31*bank-.19*sin(PI*close)
 	flap(dt*(1.0+.6*close))
 
@@ -56,3 +67,4 @@ func flap(dt):
 	time+=dt
 	wings[0].rotation.z=sin(time*8)*.81
 	wings[1].rotation.z=-wings[0].rotation.z
+	for wing in wings: wing.rotation.x=.19*cos(time*8)

@@ -124,9 +124,15 @@ func _draw():
 	elif raid.events.hunting() and player.position.distance_to(raid.events.champion.position)<24:
 		text_at(Vector2(x,top+108),raid.events.crown_name.to_upper(),GOLD,18,true)
 		bar(Vector2(x-122,top+118),244,raid.events.champion.hp/raid.events.crown_hp,RED)
-	if raid.events.nest!=null and not raid.events.swarmed and clock.beacon<0:
+	if raid.events.nest!=null and not raid.events.swarmed and clock.beacon<0 and raid.events.woods.falling.is_empty():
 		var warning_time=raid.events.ambush_at-clock.elapsed
 		if warning_time>0: text_at(Vector2(x,top+67),"SWARM   /   %d s"%ceili(warning_time),RED,19,true)
+	for acorn in raid.events.woods.falling:
+		var delay=acorn.at-clock.elapsed
+		if delay<1.75 and player.position.distance_to(acorn.point)<1.16:
+			plate(Vector2(x-109,top+40),Vector2(218,38))
+			text_at(Vector2(x,top+66),"DODGE   •   %.1f s"%delay,GOLD,20,true)
+			break
 	if raid.toast_time>0:
 		var y=base-25 if controls.mobile else base-114
 		var width=font.get_string_size(raid.toast,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+32
@@ -197,6 +203,7 @@ func _draw():
 	if player.recovering(): status.append("Recovering")
 	if player.gliding: status.append("Gliding")
 	if player.peeking: status.append("Peek")
+	if player.focus>.94: status.append("Steady")
 	if player.dodge>0: status.append("Dive")
 	if raid.vines.nearby and not raid.vines.active: status.append("Jump to swing")
 	if player.slide_time>0 and not player.parkour.slide: status.append("Slide")
@@ -275,7 +282,7 @@ func prepare_touch():
 				for key in ["shoulder","camera","reload","strike","dodge","grenade","trap","gadget"]:
 					pad.buttons.erase(key)
 				if player.axe_near: pad.buttons.strike=layout.positions.strike
-				if not pad.crouching and not player.climbing and not (player.sprinting and player.is_on_floor() and player.stamina>=14): pad.buttons.erase("crouch")
+				if not pad.crouching and not player.cover_ready and not player.climbing and not (player.sprinting and player.is_on_floor() and player.stamina>=14): pad.buttons.erase("crouch")
 				if player.hp>=player.traits[4] and player.effects.is_empty():
 					pad.buttons.erase("heal")
 				elif not Catalog.MEDS.keys().any(func(item): return item in raid.profile.bag):
@@ -292,6 +299,7 @@ func touch_layout():
 	if raid.vines.active: labels.jump="LET GO"
 	elif raid.vines.nearby: labels.jump="SWING"
 	if raid.player.sprinting: labels.crouch="SLIDE"
+	elif raid.player.cover_ready and not pad.crouching: labels.crouch="COVER"
 	if not layout.editing and raid.player.hatchet:
 		labels.fire="CHOP"
 		pad.buttons.erase("reload")
@@ -442,7 +450,7 @@ func draw_map():
 		event_icon(center+Oakwood.flat(pos)*scale_map,false)
 	if raid.events.hunting(): event_icon(center+Oakwood.flat(raid.events.champion.position)*scale_map,true)
 	event_icon(Vector2(66,281),false)
-	text_at(Vector2(84,287),"Supply drop",GOLD,17)
+	text_at(Vector2(84,287),"Supplies / convoy",GOLD,17)
 	event_icon(Vector2(66,316),true)
 	text_at(Vector2(84,322),raid.events.crown_name if raid.events.hunting() else "Crowned hunt",RED,17)
 	Encounters.map(self,center,scale_map)
@@ -494,7 +502,7 @@ func minimap(player,clock):
 			var delta=tree[0]-origin
 			if delta.length_squared()<790:
 				draw_circle(center+projection*delta,minf(7,tree[1]*2.4),Color("72a44a"))
-		if raid.events.nest!=null and not raid.events.swarmed and clock.beacon<0:
+		if raid.events.nest!=null and not raid.events.swarmed and clock.beacon<0 and raid.events.woods.falling.is_empty():
 			var danger=projection*(Oakwood.flat(raid.events.nest)-origin)
 			text_at(center+danger.limit_length(68)+Vector2(0,7),"!",RED,22,true)
 		for site in Oakwood.PLACES.values()+[Vector2(72,0)]:

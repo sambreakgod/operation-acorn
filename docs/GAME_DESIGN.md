@@ -142,3 +142,12 @@ The scheduled hunt uses one existing encounter slot. Ironbark stag stomps, Gilde
 Ordinary ants, wasps and mosquitoes alert nearby members of their species. One closes directly and others approach from the sides when clear. Injured insects can retreat once. Undamaged spiders wait for close prey before rushing.
 
 Red braces identify destructible cover. A plank wall has 95 health. A crate has 52 and spills one pile of salvage. Permanent guardrails, structural walls and regular supply chests remain intact. The seven swing loops sit on treetop crossings. Starting a swing costs 12 stamina.
+
+## Living Woodland
+
+- At 34 seconds on the floor, the convoy looks for open ground with room for two beetles. The moving gold square follows a cargo carrier. Its escort can break formation to attack. Shell plates absorb 63% of body damage until depleted. Headshots bypass them.
+- After 91 seconds under open sky, a storm marks up to ten impact points. Each windfall yields eight acorns. A direct hit deals nine damage before difficulty and protection modifiers.
+- A tunnel breach can occur once when the player is underground and the raid clock has passed 26 seconds. It warns for four seconds, then sends up to two ants on Easy or three on Standard within the population budget.
+- A quarter of raids schedule an extra golden flight at 65% elapsed if airspace and terrain allow. It carries Royal resin, two bark plates, 105 acorns and a legendary weapon.
+- At 17 seconds left in a pickup, the call attracts nearby enemies. A free slot can bring in one defender if there are no nearby enemies. The original 30-second collection and survival rules still apply.
+- The treehouse keeps loose storage unlimited. Kit lockers hold actual inventory stacks. Swapping trades the complete kit with a locker and enforces current carry capacity. The deck displays up to two owned guns. Trophy colours track extractions, kills and Queen defeats.

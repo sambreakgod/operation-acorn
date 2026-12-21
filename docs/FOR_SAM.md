@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/wild-hunt** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/living-woodland** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -182,3 +182,20 @@ Use a gold lift to reach the treetops. Follow the pink star to Crown Market for 
 Choose **Treetops** and head north from Sky Landing towards Crown Market. Run underneath the gold ring and tap **Swing**. Keep moving and the vine will throw you forward. Chop through a red X crate with your hatchet.
 
 Take a green lift down. Look for the red hunt star on the forest floor from about 2 minutes 18 seconds into a Quick raid or 6 minutes 54 seconds into a Full raid. Get out of the coloured ring before it hits. The winner can take the Thorncaster and arrows. Use the gun to pin an insect while you line up your next shot.
+
+## Save a favourite kit
+
+![Two occupied lockers and a third available to build](images/lockers.png)
+
+1. Open **Gear room** and put your favourite weapon and ammunition in the right column.
+2. Tap **Kit lockers** at the top. Tap **Store kit**. The equipment moves into the locker and stays safe until you take it out.
+3. Tap **Equip** to take that kit out. If you already have another kit packed, **Swap kits** exchanges them. **Unpack** puts the locker contents back into loose storage.
+4. Your first locker is free. The next two cost 80 and 160 acorns. Deck colours are free. Pick a colour and tap **Walk deck** to see the new trim, rack and trophy cabinet.
+
+## Test the new encounters
+
+Start on the forest floor and stay outside. After about half a minute, watch the map for a moving gold square. Follow the flag on the beetle with the saddlebags. Shoot the blue plates off or aim for the head. Pick up the cargo when the carrier falls.
+
+About a minute and a half in, look for orange circles under falling acorns. Step outside before impact and pick up the small crates. In the tunnels, expect a four-second warning before ants arrive. Events wait for suitable terrain or available enemy slots.
+
+Bring your gear back to a bird beacon. Keep moving during the countdown and return to the ring before pickup. Watch for the last patrol and the eagle's banking turn.
