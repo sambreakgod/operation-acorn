@@ -76,7 +76,7 @@ func fly(raid,dt):
 	parcel.queue_free()
 	courier=null
 	parcel=null
-	var loot={"Acorns":24,"Medkit":1,"Rifle":1,"Seeds":24}
+	var loot={"Acorns":24,"Medkit":1,"Rifle":1,"Seeds":24,"Pack":1}
 	if drop_count==2: loot={"Acorns":38,"Amber":1,"Blaster":1,"Cells":12}
 	# A non-solid drop cannot pin a scout standing in the landing zone.
 	raid.forest.cache(goal,loot,"Bird delivery",true)

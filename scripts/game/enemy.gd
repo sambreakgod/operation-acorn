@@ -128,7 +128,11 @@ func hurt(amount,source,status=""):
 		dead=true
 		if distant: distant.hide()
 		collision_layer=0
-		raid.forest.cache(position,gear,"Field salvage",true)
+		var drop=position
+		if flying:
+			var ground=raid.ray(position,position+Vector3.DOWN*80)
+			if not ground.is_empty(): drop=ground.position
+		raid.forest.cache(drop,gear,"Field salvage",true)
 		if boss: raid.message("Queen neutralised  •  Golden Nutcracker dropped")
 		var tw=create_tween()
 		tw.tween_property(visual,"rotation:z",1.61,.26)

@@ -302,7 +302,7 @@ func move_scout(dt,c):
 		grip.advance(self,dt,c)
 		return
 	var dir=transform.basis*Vector3(c.move.x,0,c.move.y)
-	var effort=1.0+Catalog.mass(profile.bag)*.014
+	var effort=1.0+Catalog.mass(profile.bag)*.007
 	var boost=1+profile.data.skills.Mobility*.04
 	var forward=-transform.basis.z
 	var wall=raid.ray(position+Vector3.UP*.89,position+Vector3.UP*.89+forward*1.08,1)

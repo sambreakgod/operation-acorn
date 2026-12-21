@@ -61,7 +61,7 @@ func start():
 	check(entry.place=="Bird delivery" and entry.items.has("Rifle"),"crate delivered")
 	r.take_all(entry,game.profile.bag)
 	events.tick(r,.01)
-	check(events.drop_points().is_empty() and game.profile.bag.Rifle==1,"collected once")
+	check(events.drop_points().is_empty() and game.profile.bag.Rifle==1 and game.profile.bag.Pack==1,"collected once")
 	r.clock.elapsed=139
 	events.tick(r,.01)
 	check(events.hunting() and events.champion.gear.has("Amber"),"stag hunt")

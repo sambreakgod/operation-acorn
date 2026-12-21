@@ -39,7 +39,7 @@ var outcome=""
 var fast=false
 var easy=false
 var supply=null
-var last_pickup=0
+var loot_fits=false
 # Total active AI, including the three rival scouts. Keep room for the Queen.
 const PATROL_LIMIT=19
 const NIGHT_LIMIT=23
@@ -251,29 +251,43 @@ func take_all(entry,dst):
 			if enemies.size()>=AI_LIMIT: break
 			var ambush=Oakwood.flat(center)+Vector2(side*1.4,10)
 			spawn("Stag" if side==1 else "Ant",Oakwood.at(ambush)+Vector3.UP*.4).investigate(center)
-	for id in entry.items.keys():
+	var ids=entry.items.keys()
+	var moved=false
+	if ids.has("Pack") and not dst.has("Pack"):
+		ids.erase("Pack")
+		ids.push_front("Pack")
+	for id in ids:
 		var count=entry.items[id]
 		if is_same(dst,profile.bag):
-			while count>0 and not profile.move_item(entry.items,dst,id,count): count-=1
+			var amount=profile.pickup_count(id,count)
+			if amount>0 and profile.move_item(entry.items,dst,id,amount): moved=true
 		else:
 			Catalog.add(dst,id,count)
 			entry.items.erase(id)
+			moved=true
 	if entry.items.is_empty():
 		entry.object.queue_free()
 		forest.caches.erase(entry)
+	return moved
 
 func interact():
 	if near:
 		var label=near.place
 		var equip=easy and label=="Forward supply" and player.slots.size()==1 and not player.hatchet
-		take_all(near,profile.bag)
+		var had_pack=profile.bag.has("Pack")
+		if not take_all(near,profile.bag):
+			message("Bag full  •  Drop gear to make room")
+			return
 		player.sync()
 		sound.play("loot")
 		if easy and label=="Forward supply":
 			supply=null
 			if equip and "Scatter" in player.slots and player.rounds("Scatter")>0:
 				player.select("Scatter")
-		message("Pack full  •  Open your pack" if near.items.size() else label+"  •  Supplies taken")
+		if not had_pack and profile.bag.has("Pack"):
+			message("Pack equipped  •  %d kg capacity"%profile.capacity(profile.bag))
+		else:
+			message("Bag full  •  Some loot left" if near.items.size() else label+"  •  Supplies taken")
 		if equip and player.weapon=="Scatter": message("Shotgun ready   •   Follow the arrow to the bird beacon")
 		if label=="Alarm lockbox": message("Lockbox alarm   •   Hostiles at the entrance")
 		near=null
@@ -296,20 +310,31 @@ func contextual():
 	exit_index=-1
 	prompt=""
 	var p=player.position
-	var best=2.55
+	loot_fits=false
+	var best=INF
 	for entry in forest.caches:
 		var dist=entry.object.position.distance_to(p)
-		if dist<best and can_loot(p+Vector3.UP,entry.object):
+		if dist>3.2 or not can_loot(p+Vector3.UP,entry.object): continue
+		var fits=entry.items.keys().any(func(id): return profile.pickup_count(id,1)>0)
+		# Fresh loot takes priority over intentional discards and full stacks.
+		var rank=dist
+		if not fits: rank+=12
+		elif entry.place=="Dropped kit": rank+=8
+		elif profile.bag.has("Pack") or not entry.items.has("Pack"): rank+=4
+		if rank<best:
 			near=entry
-			best=dist
-	if near:
+			best=rank
+			loot_fits=fits
+	if near and loot_fits and near.place!="Dropped kit":
 		prompt="Loot   /   "+near.place
 		return
 	for i in forest.beacons.size():
 		if p.distance_to(forest.beacons[i].position)<=3.96 and clock.can_call():
+			near=null
 			exit_index=i
 			prompt="Call "+Oakwood.CALLSIGNS[i]+"   /   30 s"
 			return
+	if near: prompt="Recover dropped kit" if loot_fits else "Bag full  /  Free space"
 
 func milestones(before):
 	if before<clock.dusk and clock.elapsed>=clock.dusk:
@@ -371,13 +396,10 @@ func tick(dt,c):
 	projectiles(dt)
 	gear.tick(self,dt)
 	contextual()
-	if not near: last_pickup=0
 	if player.hp>0:
-		# Try each ordinary cache once per approach. Full packs can retry manually.
 		var traversing=c.jump_held or c.has("jump") or player.climbing or player.vault>0 or not player.is_on_floor()
-		var collect=easy and near and not traversing and near.object.get_instance_id()!=last_pickup and near.place!="Alarm lockbox"
+		var collect=easy and near and not traversing and loot_fits and near.place not in ["Alarm lockbox","Dropped kit"]
 		if c.has("use") or collect:
-			if near: last_pickup=near.object.get_instance_id()
 			interact()
 	var before=clock.elapsed
 	var inside=false

@@ -43,7 +43,7 @@ func transactions():
 	check(not p.move_item(p.data.stash,p.data.kit,"Seeds",-1),"reject negative amounts")
 	check(p.move_item(p.data.stash,p.data.kit,"Pistol"),"pack from storage")
 	check(p.deploy() and not p.deploy(),"single deployment")
-	check(not p.move_item({"Scrap":30},p.bag,"Scrap",30),"enforce weight limit")
+	check(not p.move_item({"Scrap":60},p.bag,"Scrap",60),"enforce weight limit")
 	check(not p.move_item(p.bag,p.secure,"Dressing"),"no laundering issued kit")
 	p.bag.merge({"Battery":1,"Amber":1,"Acorns":14})
 	check(p.move_item(p.bag,p.secure,"Battery") and p.move_item(p.bag,p.secure,"Amber"),"secure valuables")

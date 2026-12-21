@@ -21,6 +21,7 @@ const PLANS={
 	"Precision plan":{"gun":"Precision","cost":{"Scrap":5,"Battery":1,"Amber":1},"site":"Clover End cellar"},
 	"Cannon plan":{"gun":"Cannon","cost":{"Battery":2,"Royal jelly":1,"Amber":1},"site":"Queen's Hollow"}
 }
+const PACK_BONUS=18
 const ITEMS = {
 	"Tactical plan":[.12,125,3,"Reusable rifle blueprint • extract in pack"],
 	"Precision plan":[.12,140,3,"Reusable sniper blueprint • extract in pack"],
@@ -44,7 +45,7 @@ const ITEMS = {
 	"Cones":[0.15,3,1,"Pinecone shotgun shells"],
 	"Vest":[2,58,1,"Worn automatically • absorbs damage"],
 	"Helmet":[1,38,1,"Worn automatically • extra protection"],
-	"Pack":[1,65,2,"Field rucksack • +9 kg"],
+	"Pack":[1,65,2,"Field rucksack • +18 kg"],
 	"Grip":[0.35,62,1,"Fitted automatically • 25% less recoil"],
 	"Quick loader":[0.55,90,2,"Fitted automatically • 20% faster reload time"],
 	"Moss wrap":[0.2,29,1,"Fitted automatically • 35% smaller noise radius"],
@@ -94,11 +95,11 @@ const SHOPS = {
 	"Old Nut":["Pouch upgrade"]
 }
 const SPECIES = {
-	"Red":[14,1.0,1.3,100,100,"Fast climber",0],
-	"Grey":[19,0.93,1.0,100,100,"Heavy hauler",0],
-	"Black":[16,1.0,1.0,85,100,"Quiet paws",1],
-	"Flying":[15,1.0,1.0,100,85,"Hold jump to glide",2],
-	"Fox":[17,1.0,0.8,100,100,"Double melee damage",3]
+	"Red":[28,1.0,1.3,100,100,"Fast climber",0],
+	"Grey":[38,0.93,1.0,100,100,"Heavy hauler",0],
+	"Black":[32,1.0,1.0,85,100,"Quiet paws",1],
+	"Flying":[30,1.0,1.0,100,85,"Hold jump to glide",2],
+	"Fox":[34,1.0,0.8,100,100,"Double melee damage",3]
 }
 const CONTRACTS = {
 	"First flight":["escapes",1,45],

@@ -106,3 +106,9 @@ Run `godot --headless --fixed-fps 60 -s tests/flow.gd -- --test-profile`. The 13
 ### Short raids and events
 
 Run `godot --headless --fixed-fps 60 -s tests/quick.gd -- --test-profile`. The test advances the clock at milestones and checks both deliveries, hunting, the leaf glider, cover blocking automatic fire, magazine state after a switch, sprint mantling, the Queen and extraction credit. It uses a separate test profile. Run the main suite for the original 30-minute schedule. For the manual pass, play ten uninterrupted minutes, watch the drop from different approaches, check marker removal after a rival takes the crate and test optional controls on a phone.
+
+### Field packs
+
+Run `godot --headless --fixed-fps 60 -s tests/backpacks.gd -- --test-profile` after import. All 13 checks passed on Godot 4.7.2. Coverage includes competing crates, a full bag, exact leftovers, a retry after freeing space, deliberate drops, manual recovery, flying enemy loot, extraction persistence and protection against removing a needed pack. The quick raid test also checks that the first bird delivery contains the upgrade.
+
+Inspected the pickup message and worn pack row at 900 × 410 with touch controls enabled on Linux. Physical Android and iOS devices still need testing.
