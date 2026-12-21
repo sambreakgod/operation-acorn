@@ -21,23 +21,23 @@ static func oak(index,forks=null):
 	var m=Carve.new()
 	var rings=[]
 	var count=18
-	for row in [[-1.0,1.5],[.44,1.17],[2.7,1],[7,.97],[12,.83],[18,.51],[24,.09]]:
+	for row in [[-1.0,1.22],[.44,1.01],[2.7,.98],[7,.97],[12,.83],[18,.51],[24,.09]]:
 		var ring=[]
 		for i in count:
 			var a=i*TAU/count
-			var r=row[1]*(1+.072*sin(i*26+index))
+			var r=row[1]*(1+.035*sin(i*26+index))
 			ring.append(Vector3(r*cos(a)+.021*row[0],row[0],r*sin(a)))
 		rings.append(ring)
 	m.skin(rings,"a45132",.38)
 	for i in count:
 		var d=Vector3.RIGHT.rotated(Vector3.UP,TAU*i/count)
 		var root=d*randf_range(1.55,2.55)
-		m.beam(d*.84+Vector3.UP*randf_range(.9,2.8),root-Vector3.UP*.27,.227,.125,BARK.pick_random(),6,.27)
+		m.beam(d*.84+Vector3.UP*randf_range(.28,.57),root-Vector3.UP*.27,.166,.092,BARK.pick_random(),6,.27)
 		if i%3==0: m.beam(root*.85,root*1.6-Vector3.UP*.33,.193,.035,MOSS.pick_random())
 		for j in 4:
 			var y=j*3.0+randf_range(0,1.2)
-			var start=d*(1.016-.014*y)+Vector3.UP*y+Vector3.RIGHT*.021*y
-			m.beam(start,start+Vector3.UP*randf_range(1.1,3.8)+d*.02,.081,.014,BARK.pick_random(),5)
+			var start=d*(.991-.014*y)+Vector3.UP*y+Vector3.RIGHT*.021*y
+			m.beam(start,start+Vector3.UP*randf_range(1.1,3.8)+d*.02,.047,.014,BARK.pick_random(),5)
 		if i%2: continue
 		var p=Vector3.UP*randf_range(11.7,18)
 		var elbow=p+d*2.1+Vector3.UP*1.6

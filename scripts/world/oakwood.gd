@@ -38,6 +38,24 @@ var lod=[]
 var tree_lods=[]
 var weather=ShaderMaterial.new()
 var leaves=ShaderMaterial.new()
+var sight_materials=[]
+
+func prepare_camera_cover():
+	# Material overrides are local to this raid. Never modify the Carve
+	# material shared by the squirrel, its weapons and the entire forest.
+	var cover=ShaderMaterial.new()
+	cover.shader=preload("res://assets/cover.gdshader")
+	sight_materials=[cover,leaves,weather,oak_meshes[0].surface_get_material(0)]
+	for node in get_children():
+		if node==terra or not node is MeshInstance3D or node.material_override: continue
+		if node.mesh is ArrayMesh and node.mesh.surface_get_material(0)==Carve.paint:
+			node.material_override=cover
+	# Keep actual terrain opaque below the camera, including on steep slopes.
+	terra.material_override=weather.duplicate()
+
+func camera_clearance(depth,feet):
+	for mat in sight_materials:
+		mat.set_shader_parameter("clearance",Vector2(depth,feet+.08))
 
 static func height(x,z):
 	var base=1.31*sin(.085*x)*cos(.092*z)+.87*sin(z*.142+x*.05)+.42*cos(x*.22-z*.121)
@@ -493,7 +511,6 @@ func setup(hub,upgraded=false):
 	add_child(dust)
 	cycle(0,Vector3.ZERO)
 	var bark=weather.duplicate()
-	bark.set_shader_parameter("oak",true)
 	for i in 3:
 		branch_sets.append([])
 		oak_meshes.append(Woodland.oak(i,branch_sets.back()))

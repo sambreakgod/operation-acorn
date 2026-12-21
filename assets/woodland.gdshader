@@ -1,10 +1,11 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 
+#include "res://assets/view_clearance.gdshaderinc"
+
 uniform bool foliage = false;
 uniform float gust = 0.0;
 uniform float wet = 0.0;
-uniform bool oak = false;
 varying vec3 world;
 varying vec3 local;
 
@@ -30,9 +31,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (oak && local.y > 8.0 && length(VERTEX) < 6.0) {
-		if (smoothstep(3.6,6.0,length(VERTEX)) < hash(floor(FRAGCOORD.xy))) discard;
-	}
+	if (PROJECTION_MATRIX[3][3] == 0.0 && blocks_scout(VERTEX, FRAGCOORD.xy, world.y)) discard;
 	if (foliage) {
 		float coverage = smoothstep(.54,1.75,length(VERTEX));
 		if (coverage < hash(floor(FRAGCOORD.xy))) discard;

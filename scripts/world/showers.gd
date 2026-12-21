@@ -49,6 +49,7 @@ func tick(raid):
 	w.light.light_energy*=1-.49*strength
 	w.leaves.set_shader_parameter("gust",strength)
 	w.weather.set_shader_parameter("wet",strength)
+	w.terra.material_override.set_shader_parameter("wet",strength)
 	if raid.clock.elapsed>=next_probe:
 		next_probe=raid.clock.elapsed+.17
 		sheltered=not raid.ray(p+Vector3.UP*1.55,p+Vector3.UP*10).is_empty()
