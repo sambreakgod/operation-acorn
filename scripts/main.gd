@@ -125,9 +125,9 @@ func apply_options():
 	world.light.shadow_enabled=bool(opts.Shadows)
 	world.detail(opts.Shadows)
 
-func deploy(entry=0):
+func deploy(entry=0,chapter=-1):
 	if loading: return
-	if not profile.deploy():
+	if not profile.deploy(chapter):
 		menus.feedback="Over capacity or unable to save"
 		menus.refresh()
 		return
@@ -136,8 +136,8 @@ func deploy(entry=0):
 	home=null
 	raid=Raid.new()
 	add_child(raid)
-	raid.start(profile,sfx,entry)
-	if controls.mobile:
+	raid.start(profile,sfx,entry,chapter)
+	if controls.mobile and chapter<0:
 		raid.message("Left thumb moves   •   Walk up to the crate for supplies" if raid.easy else "Left thumb moves   •   Swipe to look   •   Drag the gold trigger to shoot")
 	raid.settled.connect(func(): menus.change("Results"))
 	hud.raid=raid
@@ -212,7 +212,7 @@ func back():
 		return
 	match menus.state:
 		"Title","Results": pass
-		"Splash","How to play": menus.change("Title")
+		"Splash","How to play","Story Mode": menus.change("Title")
 		"Field tips": menus.change("How to play")
 		"Pack","Paused","Map": menus.change("")
 		"Settings": menus.change("Paused" if raid else previous)

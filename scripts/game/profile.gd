@@ -10,7 +10,7 @@ var data = {
 	"lockers":[{}],"trim":"Clover",
 	"version":1, "easy":true, "quick":false, "auto_fire":false, "auto_sprint":false, "style":Wardrobe.DEFAULT.duplicate(), "camera":0, "pet":"Rabbit", "coins":110, "xp":0, "species":"Red", "pouch":2,
 	"unlocked":["Red","Grey"], "stash":{"Pistol":1,"Seeds":30,"Medkit":1},
-	"kit":{}, "stats":{"kills":0,"escapes":0,"night":0,"explored":0,"queens":0},
+	"kit":{}, "stats":{"harvest":0,"kills":0,"escapes":0,"night":0,"explored":0,"queens":0},
 	"rooms":[], "periods":{}, "claimed":[], "skills":{"Combat":0,"Mobility":0,"Survival":0,"Scavenging":0},
 	"options":{"Volume":65,"Sensitivity":50,"Assist":40,"Shadows":1,"Shake":1,"Resolution":100,"FPS":60}
 }
@@ -193,7 +193,15 @@ func claim(job):
 	data.claimed.append(job)
 	return save()
 
-func deploy():
+func deploy(chapter=-1):
+	if chapter>=0:
+		if active or chapter>data.stats.harvest or chapter>=7: return false
+		bag={"Rifle":1,"Seeds":150,"Pack":1,"Dressing":3,"Sling":1,"Pebbles":30}
+		if chapter>=5: bag.Vest=1
+		secure={}
+		active=true
+		report={"chapter":chapter,"vaults":0,"treasures":[],"kills":0,"xp":0,"found":{},"reason":"","time":0}
+		return true
 	if active or Catalog.mass(data.kit)>capacity(data.kit)+WEIGHT_EPSILON: return false
 	bag = data.kit
 	data.kit={}
@@ -224,6 +232,15 @@ func finish(reason,elapsed):
 	active=false
 	report.reason=reason
 	report.time=int(elapsed)
+	if report.has("chapter"):
+		bag={}
+		secure={}
+		if reason=="Extracted" and data.stats.harvest==report.chapter:
+			data.stats.harvest+=1
+			data.coins+=50
+			report.reward=true
+			if data.stats.harvest==7: Catalog.add(data.stash,"Royal",1)
+		return save()
 	if reason=="Extracted":
 		progress_award(elapsed)
 		if Treasures.count(self)==3:
@@ -249,6 +266,9 @@ func progress_award(elapsed):
 
 func validated(raw):
 	if typeof(raw)!=TYPE_DICTIONARY or raw.get("version")!=1: return false
+	if not raw.get("stats") is Dictionary: return false
+	if not raw.stats.has("harvest"): raw.stats.harvest=0
+	if not integer(raw.stats.harvest) or raw.stats.harvest>7: return false
 	if not Lockers.validate(raw): return false
 	for key in ["quick","auto_fire","auto_sprint"]:
 		if not raw.has(key): raw[key]=false

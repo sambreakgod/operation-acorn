@@ -65,10 +65,12 @@ const AI_LIMIT=25
 const PATROL_INTERVAL=240.0
 var reinforcement=PATROL_INTERVAL
 
-func start(save_data,audio,entry_level=0):
+var story
+
+func start(save_data,audio,entry_level=0,chapter=-1):
 	profile=save_data
 	easy=profile.data.easy
-	clock=RaidClock.new(profile.data.quick)
+	clock=RaidClock.new(chapter>=0 or profile.data.quick)
 	sound=audio
 	add_child(forest)
 	forest.setup(false)
@@ -119,6 +121,11 @@ func start(save_data,audio,entry_level=0):
 	for i in range(-1,2):
 		spawn("Ant",Vector3(-38+i*2,-4.69,-30))
 	message("Walk up to the crate to collect supplies" if easy else "Supply crate ahead   /   E to loot   •   M for map")
+
+	if chapter>=0:
+		story=preload("res://scripts/game/harvest.gd").new(chapter)
+		if chapter!=5: clock.queen_at=clock.night
+		story.begin(self)
 
 # Leave space for undiscovered guardians and the scheduled boss.
 func ambient_limit():
@@ -397,6 +404,7 @@ func interact():
 		if not take_all(near,profile.bag):
 			message("Bag full  •  Drop gear to make room")
 			return
+		if story: story.looted(self,label)
 		var previous=player.slots
 		player.sync()
 		for id in player.slots:
@@ -418,6 +426,8 @@ func interact():
 		if label=="Alarm lockbox": message("Lockbox alarm   •   Hostiles at the entrance")
 		near=null
 		prompt=""
+	elif exit_index!=-1 and story and not story.ready:
+		message("First: "+story.objective)
 	elif exit_index!=-1 and clock.call_bird(exit_index):
 		var p=forest.beacons[exit_index].position
 		vaults.defend_village(self,p)
@@ -483,6 +493,9 @@ func contextual():
 		if p.distance_to(forest.beacons[i].position)<=3.96 and clock.can_call():
 			near=null
 			exit_index=i
+			if story and not story.ready:
+				prompt="First: "+story.objective
+				return
 			prompt="Call "+vaults.calls[i]+("   /   Predator risk" if i>=Oakwood.EXITS.size() else "   /   30 s")
 			return
 	if near: prompt="Recover dropped kit" if loot_fits else "Bag full  /  Free space"
@@ -493,7 +506,7 @@ func milestones(before):
 		for place in Oakwood.PLACES:
 			var p=Oakwood.PLACES[place]+Vector2(3,2)
 			forest.cache(Oakwood.at(p),{"Amber":1,"Battery":1},"Twilight cache")
-	if before<clock.queen_at and clock.elapsed>=clock.queen_at:
+	if before<clock.queen_at and clock.elapsed>=clock.queen_at and (not story or story.chapter==5):
 		queen=spawn("Queen",Oakwood.at(Oakwood.PLACES["Queen's Hollow"])+Vector3.UP)
 		message("The Ant Queen has emerged   /   North")
 		sound.play("boss")
@@ -520,6 +533,7 @@ func reinforce(kind,count,limit):
 
 func end(reason):
 	if outcome!="": return
+	if story and not story.ready and reason=="Extracted": reason="Objective incomplete"
 	clock.done=true
 	outcome=reason
 	if outcome!="Extracted": forest.cache(player.position,profile.bag.duplicate(),"Lost kit",true)
@@ -553,6 +567,7 @@ func tick(dt,c):
 	rivals=rivals.filter(func(unit): return is_instance_valid(unit) and not unit.dead)
 	for unit in enemies.duplicate(): unit.tick(dt)
 	projectiles(dt)
+	if story: story.tick(self)
 	gear.tick(self,dt)
 	contextual()
 	if player.hp>0:

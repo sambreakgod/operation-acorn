@@ -13,6 +13,7 @@ var spare
 var spare_id=""
 var pattern="Plain"
 var body=Node3D.new()
+var veteran=false
 var head
 var ears=[]
 var feet=[]
@@ -37,6 +38,7 @@ var fur
 var current=""
 
 func build(species,weapon,style=Wardrobe.DEFAULT):
+	veteran=style.Outfit=="Veteran"
 	var colors=Wardrobe.SETS[style.Outfit]
 	var canvas=colors[0]
 	pattern=style.Pattern
@@ -115,6 +117,7 @@ func build(species,weapon,style=Wardrobe.DEFAULT):
 	m.oval(Vector3(.217,-.14,-.484),Vector3(.058,.032,.034),INK)
 	Kit.paint(m,pattern)
 	head=m.attach(body,Vector3(0,1.395,-.058))
+	if veteran: beret()
 	for i in [-1,1]:
 		var ear=Carve.new()
 		ear.oval(Vector3.ZERO,Vector3(.117,.23,.092),fur,10,6,.22*i)
@@ -225,7 +228,20 @@ func equip(id,gear={}):
 	current=id
 	if gun: gun.queue_free()
 	gun=preload("res://scripts/art/weapon.gd").build(id,parts).attach(arms)
+	if veteran:
+		var gold=StandardMaterial3D.new()
+		gold.albedo_color=Color("ffbc27")
+		gold.metallic=.32
+		gold.roughness=.28
+		gun.material_override=gold
 	flare=preload("res://scripts/art/weapon.gd").flare(gun,id)
+
+func beret():
+	var hat=Carve.new()
+	hat.oval(Vector3(0,.39,0),Vector3(.48,.075,.41),"36251c")
+	hat.oval(Vector3(.06,.46,0),Vector3(.51,.14,.43),"942333",14,6,.14)
+	hat.oval(Vector3(-.14,.46,-.399),Vector3(.075,.085,.03),"ffd358")
+	hat.attach(head)
 
 func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	clock+=dt

@@ -9,6 +9,7 @@ const SETS={
 	"Sunburst":["ed6527","ffd43a","1467ab","",0],
 	"Fern patrol":["336242","9aca35","f6ba36","escapes",1],
 	"Night watch":["322960","956cee","31d7e4","kills",8],
+	"Veteran":["364837","c69a49","8e2032","harvest",7],
 	"Royal guard":["8b2442","ffc639","5d245d","queens",1]}
 
 static func unlocked(style,stats):

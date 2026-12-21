@@ -175,6 +175,7 @@ func refresh():
 			"Construction": construction()
 			"Settings": settings()
 			"Paused": pause_menu()
+			"Story Mode": Harvest.briefing(self)
 			"Results": results()
 		if state!="Results": button("‹   Back",80,606,146,main.back)
 		if state!="Storage": label(feedback,244,617,630,16,GOLD,heavy)
@@ -205,6 +206,17 @@ func big_button(line,x,y,w,h,callback,primary=false):
 		face.border_color=Color("e78b14" if primary else "103354")
 	return btn
 
+const Harvest=preload("res://scripts/game/harvest.gd")
+var chapter=0
+
+func story_menu():
+	if state=="Results": main.return_home()
+	select_chapter(mini(6,profile.data.stats.harvest))
+
+func select_chapter(i):
+	chapter=i
+	change("Story Mode")
+
 func start_page():
 	badge(221,40,46)
 	var studio=label("BREAKGOD  STUDIOS",278,48,318,19,GREEN,heavy)
@@ -221,11 +233,12 @@ func start_page():
 	first=big_button("PLAY OAKWOOD    ›",93,411,480,87,play_from_title,true)
 	big_button("Treehouse",93,524,233,68,change.bind("Treehouse"))
 	big_button("How to play",340,524,233,68,change.bind("How to play"))
+	big_button("Story Mode",93,642,480,58,story_menu)
 	big_button("Settings",1054+frame.position.x,34,175,59,change.bind("Settings"))
 	if not OS.has_feature("web") and not main.controls.mobile:
 		big_button("Quit",1105+frame.position.x,610,124,59,main.quit_game)
 	button("Difficulty   •   "+difficulty(),1054+frame.position.x,112,175,toggle_easy,false,59).add_theme_font_size_override("font_size",16)
-	if feedback: label(feedback,63,648,551,18,PAPER,heavy,1)
+	if feedback: label(feedback,63,296,551,18,PAPER,heavy,1)
 
 func difficulty():
 	return "Easy" if profile.data.easy else "Standard"
@@ -689,10 +702,27 @@ func pause_menu():
 		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Aim high + Jump   Hook   •   Jump to release   •   C   Camera","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons    V   Cycle    X   Swap    F   Hatchet    G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Z   Fit bark    B   Acorn grenade    T   Trap    Sprint + crouch to slide","A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
-	button("Confirm loss of pack",82,516,298,main.abandon,true)
+	button("Leave chapter" if main.raid.story else "Confirm loss of pack",82,516,298,main.abandon,true)
 
 func results():
 	var report=profile.report
+	if report.has("chapter"):
+		var i=report.chapter
+		var won=report.reason=="Extracted"
+		label(Harvest.TITLES[i].to_upper(),86,158,1100,41,GOLD,title_font)
+		label(report.reason+"    /    "+RaidClock.stamp(report.time)+"    /    %d kills"%report.kills,86,239,1090,23,PAPER,heavy)
+		var line=Harvest.ENDINGS[i] if won else "Your packed gear is safe. Retry this chapter with a fresh loan kit."
+		place(preload("res://scripts/ui/harvest_panel.gd").new(i),86,303,240,164)
+		panel(342,303,836,164,PAPER)
+		var bubble=label(line,368,323,784,22,GREEN,heavy)
+		bubble.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		bubble.size.y=125
+		if report.has("reward"): label("First extraction   +50 acorns",86,482,1050,23,GOLD,heavy)
+		if won and i==6:
+			label("◆  OAKWOOD VETERAN    /    Veteran outfit, beret and gold weapon finish",86,526,1090,21,GOLD,heavy)
+		button("Continue story" if won and i<6 else "Chapters" if won else "Retry briefing",86,601,360,story_menu,true)
+		button("Treehouse",868,601,320,main.return_home)
+		return
 	label(report.reason.to_upper(),82,157,1000,46,GOLD,title_font)
 	label("Time   %s         Kills   %d         XP   +%d"%[RaidClock.stamp(report.time),report.kills,report.xp],86,244,895,23)
 	label("RETURNED TO STORAGE" if report.reason=="Extracted" else "POUCH RECOVERED   /   UNSECURED GEAR LOST",86,318,1000,18,FAINT,heavy)
@@ -746,10 +776,10 @@ func wardrobe():
 		var id=Styles.SETS.keys()[i]
 		var rule=Styles.SETS[id]
 		var locked=stats.get(rule[3],0)<rule[4]
-		button(id+("   •   Preview" if locked else ""),906,214+59*i,300,try_style.bind("Outfit",id),draft.Outfit==id,51)
+		button(id+("   •   Preview" if locked else ""),906,209+51*i,300,try_style.bind("Outfit",id),draft.Outfit==id,46)
 	var rule=Styles.SETS[draft.Outfit]
 	var ready=Styles.unlocked(draft,stats)
-	var goal={"kills":"Defeat enemies","escapes":"Extract safely","queens":"Defeat the Queen"}
+	var goal={"harvest":"Story chapters","kills":"Defeat enemies","escapes":"Extract safely","queens":"Defeat the Queen"}
 	var line="Available" if ready else "%s   %d / %d"%[goal[rule[3]],stats[rule[3]],rule[4]]
 	label(line,898,519,320,17,PAPER,heavy,1)
 	var turn=place(Control.new(),393,130,489,450)

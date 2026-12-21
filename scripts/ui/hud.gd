@@ -90,11 +90,24 @@ func _draw():
 			index=i
 	if clock.beacon!=-1: index=clock.beacon
 	var offset=raid.forest.beacons[index].position-player.position
-	if raid.levels.layer(player.position) and clock.beacon==-1:
+	if raid.story and not raid.story.ready and clock.beacon==-1:
+		var goal=raid.story.objective
+		offset=raid.story.point-player.position
+		if raid.levels.layer(player.position)!=raid.levels.layer(raid.story.point):
+			var floor_id=raid.levels.layer(player.position)
+			var dest=raid.levels.layer(raid.story.point) if floor_id==0 else 0
+			goal="Lift to "+raid.levels.LABEL[dest]
+			offset=Vector3(999,0,999)
+			for pad in raid.levels.pads:
+				if pad.target==dest and raid.levels.layer(pad.p)==floor_id and player.position.distance_to(pad.p)<offset.length():
+					offset=pad.p-player.position
+		if player.ads<.5 and offset.length()>1: guide_arrow(offset,GOLD)
+		text_at(Vector2(x,top+31),goal+"   %dm"%offset.length(),GOLD,18,true)
+	elif raid.levels.layer(player.position) and clock.beacon==-1:
 		var lift=raid.levels.nearest(player.position)
 		offset=lift.p-player.position
 		text_at(Vector2(x,top+31),"Floor lift  •  %d m"%ceil(offset.length()),MINT,20,true)
-	elif raid.easy and clock.beacon==-1:
+	elif (raid.easy or raid.story) and clock.beacon==-1:
 		var goal=raid.vaults.calls[index] if index>=Oakwood.EXITS.size() else "Bird beacon"
 		var tint=MINT
 		if is_instance_valid(raid.supply) and player.position.distance_to(raid.supply.position)<14 and raid.exit_index<0:
@@ -429,6 +442,10 @@ func draw_map():
 		draw_line(center+Vector2(a,-b),center+Vector2(a,b),Color("a9e6fb37"))
 		draw_line(center+Vector2(-b,a),center+Vector2(b,a),Color("a9e6fb37"))
 	atlas(center,scale_map)
+	if raid.story and not raid.story.ready and chart==raid.levels.layer(raid.story.point):
+		var pin=center+Oakwood.flat(raid.story.point)*scale_map
+		draw_arc(pin,14,0,TAU,24,GOLD,4)
+		text_at(pin+Vector2(0,-19),raid.story.objective,GOLD,16,true)
 	if chart:
 		Encounters.map(self,center,scale_map)
 		return
