@@ -205,6 +205,7 @@ func refresh():
 			"Workshop": preload("res://scripts/ui/workshop.gd").draw_page(self)
 			"Storage": room.draw_page(self)
 			"Lockers": Profile.Lockers.page(self)
+			"Gear": field_gear()
 			"Pack","Trading post": inventory()
 			"Salvage": Salvage.page(self)
 			"Operators": operators()
@@ -336,7 +337,7 @@ func guide():
 		["Move & look","Left stick to move. Swipe to turn. Double-tap right to dive while moving." if touch else "Move with WASD and turn with the mouse."],
 		["Collect supplies","Open the first crate with Use. Tap your weapon to switch." if touch else "Press E at the first crate. Press V to switch weapons."],
 		["Fight & climb","Drag Fire to shoot. Hold Jump and push into walls or trees." if touch else "Right click to aim, left click to fire. Hold W and Space to climb walls or trees."],
-		["Keep valuables","Tap Bag and move rare items into your secure pouch." if touch else "Press Tab and move rare items into your secure pouch."],
+		["Keep valuables","Tap Gear → Full pack and move rare items into your secure pouch." if touch else "Press Tab → Full pack and move rare items into your secure pouch."],
 		["Escape","Follow the mint diamond. Call the bird and stay in the ring for 30 seconds."]]
 	if profile.data.easy:
 		rows[1][1]="Walk up to a crate. Ordinary loot goes straight into your bag."
@@ -518,7 +519,8 @@ func inventory():
 		panel(965,204,230,335,Color("194b42"))
 		preload("res://scripts/art/cast.gd").portrait(self,Catalog.SHOPS.keys()[shop],970,209,220,325)
 	else:
-		label("Tap a stack to move it. Drag onto another list item to transfer.",81,149,695,17,FAINT)
+		button("Quick gear",81,139,184,change.bind("Gear"),true,48)
+		label("Tap or drag a stack to move it.",284,150,550,17,FAINT)
 		label("Load     %.1f  /  %d kg"%[Catalog.mass(left),profile.capacity(left)],878,147,310,18,GOLD,heavy,2)
 	label("SELL   /   STORAGE" if trading else "FIELD PACK",82,204,500,19,PAPER,heavy)
 	var buy_x=559 if trading else 651
@@ -775,13 +777,13 @@ func pause_menu():
 			"SWAP draws the shown weapon. NEXT cycles. Tap the minimap for a map." if main.hud.layout.simple else "SWAP draws the shown weapon. NEXT cycles. SIDE changes shoulder.",
 			"Hold JUMP to climb. In Quick raids, hold it while falling to glide.",
 			"MORE reveals extra actions including VIEW, DUCK and DIVE." if main.hud.layout.simple else "Sprint + DUCK slides. DIVE evades. Aim from low cover to peek.",
-			"Tap FIT to add bark armour. The acorn button throws a grenade.",
+			"Tap GEAR to fit armour or pin a grenade, snare or decoy.",
 			"Stay inside the circle. Stand by your partner for 2s to revive." if main.match_active and not main.raid.evacuation else "Defend the beacon. Stand inside the ring when the bird arrives."
 		]
 		for i in tips.size(): label(tips[i],470,218+43*i,715,18)
 		return
 	for i in 8:
-		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Aim high + Jump   Hook   •   Jump to release   •   C   Camera","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons    V   Cycle    X   Swap    F   Hatchet    G   Decoy","E   Loot or call bird      H   Heal      Tab   Pack      M   Map","Z   Fit bark    B   Acorn grenade    T   Trap    Sprint + crouch to slide","Stay inside the circle. Stand by your partner for 2s to revive." if main.match_active and not main.raid.evacuation else "A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
+		label(["WASD   Move      Shift   Sprint      Ctrl   Crouch      Alt   Dive","Space   Jump   /   Hold forward + jump into walls or trees to climb","Aim high + Jump   Hook   •   Jump to release   •   C   Camera","LMB   Fire      RMB   Aim      R   Reload      Q   Swap shoulder","1–3   Weapons    V   Cycle    X   Swap    F   Hatchet    G   Decoy","E   Loot or call bird      H   Heal      Tab   Gear      M   Map","Z   Fit bark    4   Equipped item    B   Grenade    T   Trap    Sprint + crouch to slide","Stay inside the circle. Stand by your partner for 2s to revive." if main.match_active and not main.raid.evacuation else "A bird arrives 30 seconds after you call. Stay inside the ring."][i],476,221+42*i,710,17)
 
 func confirm_loss():
 	button("Leave match" if main.match_active else "Leave chapter" if main.raid.story else "Confirm loss of pack",82,516,298,main.abandon,true)
@@ -951,3 +953,53 @@ func trophy_room():
 		if id not in Catalog.GUNS or id=="Sling": continue
 		row(spares,d.stash,id,Catalog.title(id)+" ×%d   ›   +%d scrap"%[d.stash[id],1+Catalog.ITEMS[id][2]],winter_action.bind("recycle",id))
 	label("Tap a spare weapon to dismantle one copy.",640,549,549,17,FAINT)
+
+# Both modes use the active scout's inventory. Selecting a utility only
+# changes its shortcut. The ordinary combat input still handles placement.
+func field_gear():
+	var p=main.raid.player
+	label("ARMOUR    %d     /     HEALTH    %d"%[p.armor,p.hp],84,145,692,22,PAPER,heavy)
+	button("Full pack   ›",920,136,270,change.bind("Pack"),true,56)
+	for i in 2:
+		var id=Catalog.ARMOUR[i]
+		var have=profile.bag.has(id)
+		var on=have and not p.stowed_armour.has(id)
+		gear_card(i,id,"Worn" if on else ("In pack" if have else "Not found"),"Take off" if on else "Equip",gear_action.bind(id),have)
+	var plates=profile.bag.get("Bark plate",0)
+	gear_card(2,"Bark plate","%d spare   •   +%d ARM"%[plates,p.bark],"Fit plate",gear_action.bind("Bark plate"),p.can_plate() and p.busy<=0)
+	var hint="Equip an item to pin its button in simple controls." if main.controls.mobile else "Equip an item and press 4 to use it. B, T and G still work."
+	label(hint,84,348,1090,19,FAINT,heavy)
+	for i in 3:
+		var key=p.QUICK_ITEMS.keys()[i]
+		var amount=p.quick_count(key)
+		var ready=p.quick_item==key
+		gear_card(i+3,p.QUICK_ITEMS[key],"%d left%s"%[amount,"   •   Equipped" if ready else ""],"Unpin" if ready else "Equip",gear_action.bind(key),ready or amount>0)
+	label("Guns, medicine and the secure pouch are in Full pack.",84,546,1060,18,FAINT)
+	button("Resume",920,606,270,main.back,true)
+
+func gear_card(slot,title,status,action,callback,enabled):
+	var x=82+374*(slot%3)
+	var y=206 if slot<3 else 389
+	panel(x,y,360,124,Color("17474a") if enabled else Color("102326"))
+	label(title,x+16,y+12,330,22,PAPER if enabled else FAINT,heavy)
+	label(status,x+16,y+65,192,15,GOLD if enabled else FAINT,heavy)
+	if enabled: button(action,x+207,y+49,139,callback,action!="Take off" and action!="Unpin",60)
+
+func gear_action(id):
+	var p=main.raid.player
+	feedback=""
+	if id in Catalog.ARMOUR:
+		p.toggle_armour(id)
+	elif id=="Bark plate":
+		if p.fit_plate():
+			change("")
+			return
+		feedback="Stand on clear ground to fit a plate."
+	elif id==p.quick_item:
+		p.quick_item=""
+	elif p.quick_count(id)>0:
+		p.quick_item=id
+		change("")
+		main.raid.message(p.QUICK_ITEMS[id]+" ready"+("" if main.controls.mobile else "   •   Press 4"))
+		return
+	refresh()

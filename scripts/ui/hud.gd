@@ -346,11 +346,14 @@ func _draw():
 		headline(top+60,"Bag  %d acorns    /    "%value+Profile.Winter.goal(raid.profile),CREAM,15,header)
 	if controls.mobile: touch_layout()
 	else:
-		text_at(Vector2(x,base-60),"B   Acorn ×%d      T   Snare ×%d"%[raid.gear.stock(raid.player),raid.gear.traps],GOLD,16,true)
+		var count=player.quick_count(player.quick_item)
+		var hint="B   Acorn ×%d      T   Snare ×%d"%[raid.gear.stock(player),raid.gear.traps]
+		if count>0: hint="4   %s ×%d"%[player.QUICK_ITEMS[player.quick_item],count]
+		text_at(Vector2(x,base-60),hint,GOLD,16,true)
 		var meds=0
 		for item in Catalog.MEDS: meds+=raid.profile.bag.get(item,0)
 		plate(Vector2(x-190,base-48),Vector2(380,45))
-		text_at(Vector2(x,base-20),"H   Meds ×%d       TAB   Pack       M   Map"%meds,CREAM,15,true)
+		text_at(Vector2(x,base-20),"H   Meds ×%d       TAB   Gear       M   Map"%meds,CREAM,15,true)
 
 func guide_arrow(offset,tint):
 	var d=Oakwood.flat(offset).rotated(raid.player.yaw).normalized()
@@ -400,7 +403,7 @@ func prepare_touch():
 				if raid.auto_pickup():
 					pad.buttons.erase("use")
 				for key in ["shoulder","camera","reload","strike","dodge","grenade","trap","gadget"]:
-					pad.buttons.erase(key)
+					if key!=player.quick_item: pad.buttons.erase(key)
 				if player.axe_near: pad.buttons.strike=layout.positions.strike
 				if not raid.stealth.close and not pad.crouching and not player.cover_ready and not player.climbing and not (player.sprinting and player.is_on_floor() and player.stamina>=14): pad.buttons.erase("crouch")
 				if player.hp>=player.traits[4] and player.effects.is_empty():
@@ -413,7 +416,7 @@ func touch_layout():
 	var pad=controls
 	var w=size.x-inset.x
 	var h=size.y-inset.y
-	var labels={"more":"LESS" if pad.expanded else "MORE","grenade":"NUT ×%d"%raid.gear.stock(raid.player),"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SIDE",
+	var labels={"bag":"GEAR","more":"LESS" if pad.expanded else "MORE","grenade":"NUT ×%d"%raid.gear.stock(raid.player),"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SIDE",
 		"aim":"EXIT" if pad.aiming else "AIM","strike":"AXE","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
 	if raid.standing and raid.case_near>=0: labels.use="OPEN"

@@ -215,7 +215,7 @@ func back():
 		"Splash","Extraction": menus.change("Title")
 		"How to play","Story Mode": menus.change("Extraction")
 		"Field tips","Combat tips": menus.change("How to play")
-		"Pack","Paused","Map": menus.change("")
+		"Gear","Pack","Paused","Map": menus.change("")
 		"Settings": menus.change("Paused" if raid else previous)
 		"Treehouse": menus.change("Title")
 		_: menus.change("Treehouse")
@@ -264,7 +264,7 @@ func _input(event):
 		if show_map and hud.chart_input(event):
 			get_viewport().set_input_as_handled()
 			return
-		if event.is_action_pressed("pause") or (menus.state=="Pack" and event.is_action_pressed("bag")) or (show_map and close_map):
+		if event.is_action_pressed("pause") or (menus.state in ["Gear","Pack"] and event.is_action_pressed("bag")) or (show_map and close_map):
 			back()
 			get_viewport().set_input_as_handled()
 		return
@@ -281,7 +281,7 @@ func raid_input(event):
 	controls.handle(event,hud.size.x)
 	for key in ["pause","bag","map"]:
 		if controls.taps.has(key):
-			menus.change({"pause":"Paused","bag":"Pack","map":"Map"}[key])
+			menus.change({"pause":"Paused","bag":"Gear","map":"Map"}[key])
 			get_viewport().set_input_as_handled()
 			break
 
