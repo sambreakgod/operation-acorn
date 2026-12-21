@@ -1,0 +1,306 @@
+// Host-owned rules for Oakwood's 3D matches. A player's result is independent
+// of the room lifetime, so a returned scout can never be killed or paid twice.
+(function(root){
+"use strict";
+const R=root.Rivals;
+const names=["Nutorious","Cheeky Chops","Captain Cashew","Bramble","Pecan Pete","Hazel","Bush Bandit","Duchess","Pipkin","Scurry","Biscuit","Walnut"];
+const loot=["Fibre","Medkit","Scrap","Wild honey","Vest","Battery","Amber","Rifle","Precision","Medkit","Cap","Seeds","Pistol","Scatter","Tactical","Royal","Helmet","Acorn grenade","Bark plate","Thorn","Cannon","Decoy"];
+const events=["Picnic","Golden acorn","Pest control","Nut shower","Dog walker","Hawk","Ant invasion","Mower","Timber"];
+const calls=["Kestrel","Osprey","Merlin","Burrow","Pigeon","Last flight"];
+const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const random=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+const ground=(s,p)=>s.height?.[Math.round(clamp(p.z,-88,88))+88]?.[Math.round(clamp(p.x,-88,88))+88]??0;
+const off=p=>p.out||p.boarded;
+const live=p=>p.hp>0&&!off(p);
+function feed(s,text){
+ s.feed.push({text,until:s.step+100});
+ s.feed=s.feed.slice(-3);
+}
+function create(ids,duration,mode,roster){
+ const raid=["raid","coop"].includes(mode);
+ const extra=raid?Math.max(3,10-ids.length):12;
+ const npc=Array.from({length:extra},(_,i)=>i+(raid?12:2));
+ const s=Holdout.create(ids.concat(npc),duration);
+ const solo=mode==="solo"||mode==="versus";
+ const angle=Math.random()*Math.PI*2;
+ Object.assign(s,{field:true,bots:true,mode,raid,phase:"standing",feed:[],draw:false,
+  flight:{x:Math.sin(angle),z:Math.cos(angle)},pings:[],rounds:[],events:[],flights:[],exit:-1,
+  map:Math.floor(Math.random()*3),zone:{x:0,z:0,r:132},stage:0});
+ const roles={};
+ for(const [i,id] of [...ids,...npc].entries()){
+   const bot=npc.includes(id);
+   roles[id]=bot?{team:solo?i:raid?4+Math.floor((i-ids.length)/2):Math.floor(id/2),
+     kit:[random(["Pistol","Scatter","Rifle","Bow","Tactical"]),i%2?"Helmet":"Bandage"]}:
+     {team:raid?roster[id].team:solo?i:0,kit:raid?roster[id].kit:[]};
+ }
+ R.create(s,roles);
+ s.teams=Array(16).fill(0);
+ const start=Math.random()*Math.PI*2;
+ for(const [i,p] of s.players.entries()){
+   const bot=npc.includes(p.id),j=npc.indexOf(p.id);
+   const a=start+p.team*2.4;
+   const personal=bot?j:0;
+   Object.assign(p,{bot,name:bot?names[j]:"Scout "+(p.id+1),style:personal%8,
+    x:Math.cos(a)*66+i%2*2,z:Math.sin(a)*66,damage:0,assists:0,revives:0,kills:0,
+    airborne:!raid,drop:40+Math.round((solo?j:Math.floor(j/2))*210/(solo?12:6)),
+    glide:0,headshots:0,walk:0,climbs:0,place:0,landed:raid});
+   if(!raid){p.gun="Pistol";p.armour=0;p.kit=bot?["Pistol"]:[];p.ammo=10;p.mag=10}
+ }
+ s.left=new Set(s.players.map(p=>p.team)).size;
+ s.total=s.left;
+ const shift=[[0,0],[9,-8],[-8,8]][s.map];
+ for(const b of s.boxes){b.x+=shift[0];b.z+=shift[1]}
+ for(const y of [-20,54])for(const x of [-56,0,56])for(const z of [-56,18,57])s.boxes.push({x,y,z});
+ for(let i=0;i<22;i++)s.boxes.push({x:Math.round(Math.random()*146-73),z:Math.round(Math.random()*146-73)});
+ for(const b of s.boxes)Object.assign(b,{taken:false,item:random(raid?[0,1,2,3,4,5,6,7,8,9,10,11,13,14,16,18,21]:[1,4,7,7,8,9,11,13,13,14,16,17,18,19,21])});
+ const pool=events.slice();
+ for(const when of [.17,.42,.67]){
+  const a=Math.random()*6.28,r=(1-when)*55;
+  s.events.push({name:pool.splice(Math.floor(Math.random()*pool.length),1)[0],at:Math.round(duration*when),x:r*Math.sin(a),z:r*Math.cos(a)});
+ }
+ let prev=s.zone;
+ for(const [i,r] of [94,68,43,23,10,0].entries()){
+  const a=Math.random()*6.28,d=(prev.r-r)*(.4+Math.random()*.48);
+  const n={x:clamp(prev.x+Math.sin(a)*d,-61,61),z:clamp(prev.z+Math.cos(a)*d,-61,61),r,
+   start:[90,195,315,425,492,550][i]*duration/600,end:[180,300,420,480,540,600][i]*duration/600};
+  s.rounds.push(n);prev=n;
+ }
+ if(raid){
+  s.flights=[[17,59,30,.65],[-62,0,30,.82],[54,-50,30,1],[0,57,5,1],[42,-22,15,.9],[0,18,45,1]].map(([x,z,wait,end],i)=>({x,z,y:i===3?-20:0,wait,close:duration*end,open:i===5?duration-90:0,name:calls[i],due:0}));
+  s.zone.r=150;
+ }
+ return s;
+}
+function terrain(s,data){
+ for(const key of ["height","pads"])Object.defineProperty(s,key,{value:data[key],configurable:true});
+ for(const p of [...s.boxes,...s.flights,...s.players])if(!p.y)p.y=ground(s,p);
+}
+function flight(s,p){
+ if(p.airborne){
+  const t=clamp(s.elapsed/16,0,1)*152-76;
+  p.x=t*s.flight.x;p.z=t*s.flight.z;p.y=34;
+  if(s.step>= (p.bot?p.drop:320)){p.airborne=false;p.glide=1}
+  return true;
+ }
+ if(p.bot&&p.glide){
+  const dir=p.id%2?1:-1;
+  p.x=clamp(p.x+dir*s.flight.z*.27,-84,84);
+  p.z=clamp(p.z-dir*s.flight.x*.27,-84,84);
+  p.y-=.21;
+  if(p.y<=ground(s,p)){p.y=ground(s,p);p.glide=0;p.landed=true}
+  return true;
+ }
+ return false;
+}
+function zone(s){
+ const n=s.rounds.findIndex(r=>s.elapsed<r.end);
+ s.stage=n<0?5:n;
+ const a=s.stage?s.rounds[s.stage-1]:{x:0,z:0,r:132},b=s.rounds[s.stage];
+ const t=clamp((s.elapsed-b.start)/(b.end-b.start),0,1);
+ for(const k of ["x","z","r"])s.zone[k]=a[k]+(b[k]-a[k])*t;
+ if(s.step%20===0)for(const p of s.players)if(live(p)&&(!s.timer||flat(s.zone,p)>s.zone.r)){
+  p.cause="Swarm";R.hurt(p,s.timer?[4,5,7,9,12,16][s.stage]:30);
+ }
+}
+function hit(s,p,q,amount,head=false){
+ if(!live(q)||q.evading||q.airborne)return;
+ const before=q.hp+q.armour;
+ R.hurt(q,amount);
+ q.source=p.id;q.cause=p.name;q.hurtAt=s.step;
+ p.damage+=before-q.hp-q.armour;
+ if(head)p.headshots++;
+ if(!q.hp){
+  p.frags++;
+  feed(s,p.name+" downed "+q.name);
+ }
+}
+function death(s,q){
+ if(q.recorded||q.boarded)return;
+ q.recorded=true;
+ const p=s.players.find(t=>t.id===q.source);
+ if(p&&q.cause===p.name){
+  p.kills++;p.chain=s.step-(p.lastKill??-200)>120?1:p.chain+1;p.lastKill=s.step;
+  for(const v of s.players)if(v!==p&&v.team===p.team&&v.focus===q.id&&s.step-v.fired<180)v.assists++;
+ }
+ feed(s,(q.cause||"Forest")+"  •  "+q.name+" out");
+}
+function leave(s,p){
+ p.boarded=true;p.hp=0;p.run=false;p.backAt=s.elapsed;
+ feed(s,p.name+" escaped");
+}
+function call(s,p,i){
+ const b=s.flights[i];
+ if(!b||b.due||s.elapsed<b.open||s.elapsed+b.wait>b.close||R.dist(b,p)>4)return;
+ const token=i===3?5:i===4?11:null;
+ if(token!==null){
+  const j=p.bag.indexOf(token);if(j<0)return;p.bag.splice(j,1);
+ }
+ b.due=s.elapsed+b.wait;
+ feed(s,b.name+" called • "+b.wait+"s");
+}
+function rescue(s){
+ for(const b of s.flights)if(b.due&&s.elapsed>=b.due){
+  for(const p of s.players)if(live(p)&&R.dist(p,b)<=4)leave(s,p);
+  if(s.elapsed>=b.due+4)b.due=0;
+ }
+ if(!s.timer)for(const p of s.players)if(!off(p))R.eliminate(s,p);
+}
+function signal(s,p,kind){
+ if(!Number.isInteger(kind)||kind<0||kind>9||s.step<(p.nextSignal||0))return;
+ p.nextSignal=s.step+20;
+ const d=[0,4,5].includes(kind)?12:0;
+ s.pings=s.pings.filter(v=>v.id!==p.id);
+ s.pings.push({id:p.id,team:p.team,kind,x:p.x-Math.sin(p.yaw)*d,z:p.z-Math.cos(p.yaw)*d,y:p.y||0,until:s.step+120});
+}
+function accept(s,id,m){
+ const p=s.players.find(t=>t.id===id&&!t.bot);
+ if(!p||off(p)||s.phase!=="standing"||!Array.isArray(m))return;
+ const [op,n,k,flag]=m;
+ if(op==="ping")return signal(s,p,n);
+ if(!p.hp){
+  if(op==="crawl"&&Number.isFinite(n)&&Number.isFinite(k)){
+   const q={x:p.x+clamp(n,-1,1)*.05,z:p.z+clamp(k,-1,1)*.05,y:p.y};
+   if(R.clear(s,p,q)&&Math.max(Math.abs(q.x),Math.abs(q.z))<88)Object.assign(p,q);
+  }
+  return;
+ }
+ if(op==="drop"&&p.airborne){p.airborne=false;p.glide=1;return}
+ if(p.airborne)return;
+ if(op==="call"&&s.raid)return call(s,p,n);
+ if(op==="pose"){
+  const [,x,y,z,yaw,run,change,dodge]=m;
+  if(![x,y,z,yaw,change].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>88.01||Math.abs(y)>120||Math.abs(yaw)>3.15||typeof run!=="boolean"||typeof dodge!=="boolean")return;
+  p.walk+=Math.min(1,flat(p,{x,z}));
+  if(y>p.y+.02&&y<p.y+.25&&!p.climbing){p.climbs++;p.climbing=true}
+  if(y<=p.y)p.climbing=false;
+  Object.assign(p,{x,y,z,yaw,run,evading:dodge});
+  if(change<0)R.hurt(p,Math.min(200,-change));
+  if(change>0)p.hp=Math.min(100,p.hp+Math.min(75,change));
+  return;
+ }
+ if(op==="hit"&&Number.isInteger(k)&&k>0&&k<=200&&typeof flag==="boolean"){
+  const q=s.players.find(t=>t.id===n&&t.team!==p.team&&!off(t));
+  if(!q||R.dist(p,q)>112||R.layer(p)!==R.layer(q))return;
+  if(!q.hp){if(s.raid&&R.dist(p,q)<3)R.eliminate(s,q);return}
+  hit(s,p,q,k,m[4]===true);
+  p.focus=q.id;p.fired=s.step;
+  if(flag)q.snared=s.step+80;
+ }
+}
+// Each pair has a different preference. Use the actual lift graph transmitted
+// by the host, including the offset entrances around trunks.
+function tactic(s,p,mate,foe,safe){
+ const aim=(goal,stop=1)=>({goal,stop});
+ if(!safe(p))return aim(s.zone);
+ const layer=R.layer(p),gates=(s.pads||[]).filter(g=>R.layer(g)===layer);
+ const near=items=>items.sort((a,b)=>flat(p,a)-flat(p,b))[0];
+ if(mate&&!mate.hp&&!off(mate)&&safe(mate)&&R.dist(p,mate)<25&&(!foe||p.style===7))return aim(mate,1.4);
+ if(foe){
+  if(p.style===1||p.style===2)return aim(foe,p.style===2?16:10);
+  if(p.style===4&&p.hp<70)return aim({x:p.x+(p.x-foe.x)*.8,z:p.z+(p.z-foe.z)*.8});
+  if(p.style===3&&flat(p,foe)>6)return aim({x:foe.x+5,z:foe.z-5});
+  if(p.style===6&&foe.hp>50)return aim(foe,12);
+  if(p.style===0)return aim(foe,3);
+ }
+ if(s.raid&&(p.bag.length>=3||s.timer<150)){
+  const exit=near(s.flights.filter(b=>b.y> -10&&b.open<=s.elapsed&&b.close>=s.elapsed+b.wait&&b.name!=="Pigeon"));
+  if(exit&&!layer){
+   if(flat(exit,p)<3)call(s,p,s.flights.indexOf(exit));
+   return aim(exit);
+  }
+ }
+ const quarry=near(s.players.filter(q=>live(q)&&!q.bot&&R.layer(q)!==layer&&safe(q)));
+ if(!foe&&gates.length&&(layer||quarry&&p.style%2===0)){
+  const gate=near(gates.filter(g=>layer||g.target===R.layer(quarry)));
+  if(gate){
+   if(flat(p,gate)<1.8&&s.step>(p.lift||0)){
+    Object.assign(p,gate.dest);p.lift=s.step+260;
+   }
+   return aim(gate);
+  }
+ }
+ if(!foe&&p.style===7&&mate&&live(mate))return aim(mate,3);
+ if(!foe&&p.style===5){
+  const chest=near(s.boxes.filter(b=>!b.taken&&safe(b)&&R.layer(b)===layer));
+  if(chest)return aim(chest);
+ }
+ if(!foe&&p.style===6){
+  const noise=near(s.players.filter(q=>q.team!==p.team&&live(q)&&s.step-q.fired<70&&safe(q)));
+  if(noise)return aim(noise,7);
+ }
+}
+function travel(s,p){
+ if(R.layer(p))return;
+ const h=ground(s,p);
+ if(p.style===2&&p.delay)p.perch=s.step+80;
+ const high=p.perch>s.step;
+ p.y=clamp((p.y??h)+(high?.19:-.22),h,h+4);
+}
+function before(s){
+ s.elapsed=s.step/20;s.timer=Math.max(0,s.duration-s.elapsed);
+ s.feed=s.feed.filter(f=>f.until>s.step);s.pings=s.pings.filter(f=>f.until>s.step);
+ if(!s.raid)zone(s);
+ for(const e of s.events){
+  const age=s.elapsed-e.at;
+  if(age<0||age>35)continue;
+  if(!e.active){
+   e.active=true;e.y=ground(s,e);feed(s,e.name+" • marked on map");
+   if(["Golden acorn","Picnic","Nut shower"].includes(e.name)){
+    const gifts=e.name==="Golden acorn"?[random([15,20])]:e.name==="Picnic"?[1,3,4]:[10,11,18];
+    for(const [i,item] of gifts.entries())s.boxes.push({x:e.x+i*2,z:e.z,y:e.y,item,taken:false});
+   }
+  }
+  if(["Golden acorn","Picnic"].includes(e.name))continue;
+  if(e.name==="Mower")e.x=age*4-70;
+  if(["Dog walker","Hawk","Ant invasion"].includes(e.name)){
+   const q=s.players.filter(p=>live(p)&&!R.layer(p)).sort((a,b)=>flat(e,a)-flat(e,b))[0];
+   if(q){const speed=e.name==="Hawk"?.32:.21,d=Math.max(.5,flat(e,q));
+    e.x+=(q.x-e.x)*speed/d;e.z+=(q.z-e.z)*speed/d}
+  }
+  e.y=ground(s,e);
+  if(s.step%20===0&&age>2)for(const p of s.players){
+   const r={"Pest control":12,"Timber":6,"Nut shower":7}[e.name]||3;
+   if(live(p)&&R.dist(p,e)<r){p.cause=e.name;R.hurt(p,e.name==="Mower"?25:9)}
+  }
+ }
+}
+function resolve(s){
+ if(s.raid)rescue(s);
+ const teams=new Set(s.players.filter(live).map(p=>p.team));
+ for(const p of s.players){
+  if(!off(p)&&!teams.has(p.team))R.eliminate(s,p);
+  if(p.out&&!p.recorded)death(s,p);
+  if(!teams.has(p.team)&&!p.place)p.place=Math.max(1,teams.size+1);
+ }
+ s.left=teams.size;
+ if(s.raid){
+  if(!s.players.some(p=>!p.bot&&!off(p)))s.phase=s.players.some(p=>!p.bot&&p.boarded)?"won":"lost";
+ }else{
+  s.draw=teams.size===0;
+  if(teams.size<=1||!s.players.some(p=>!p.bot&&teams.has(p.team))){
+   s.phase=teams.size===1&&s.players.some(p=>!p.bot&&teams.has(p.team))?"won":"lost";
+   if(teams.size===1)for(const p of s.players)if(teams.has(p.team))p.place=1;
+  }
+ }
+}
+function valid(s,unit){
+ const list=(a,n)=>Array.isArray(a)&&a.length<=n;
+ const point=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Math.max(Math.abs(v.x),Math.abs(v.z))<=150;
+ if(!s||s.field!==true||!s.bots||!["solo","hard","duo","versus","raid","coop"].includes(s.mode)||
+  !["won","lost","standing"].includes(s.phase)||![300,600,1800].includes(s.duration)||
+  !Number.isInteger(s.step)||s.step<0||!Number.isFinite(s.elapsed)||!Number.isFinite(s.timer)||
+  !point(s.zone)||!point(s.flight)||!Number.isInteger(s.stage)||s.stage<0||s.stage>5||
+  !list(s.rounds,6)||s.rounds.length!==6||!s.rounds.every(b=>point(b)&&Number.isFinite(b.r)&&Number.isFinite(b.start)&&Number.isFinite(b.end))||
+  !list(s.boxes,64)||!s.boxes.every(b=>point(b)&&Number.isInteger(b.item)&&loot[b.item])||
+  !list(s.events,3)||!s.events.every(e=>point(e)&&events.includes(e.name)&&Number.isFinite(e.at))||
+  !list(s.pings,14)||!s.pings.every(p=>point(p)&&Number.isInteger(p.kind)&&p.kind>=0&&p.kind<=9)||
+  !list(s.feed,3)||!s.feed.every(f=>typeof f.text==="string"&&f.text.length<100)||
+  !list(s.flights,6)||!s.flights.every(b=>point(b)&&calls.includes(b.name)&&Number.isFinite(b.due))||
+  !list(s.players,16)||!s.players.every(p=>unit(p)&&typeof p.name==="string"&&p.name.length<25&&
+   Number.isInteger(p.id)&&p.id>=0&&p.id<=23&&Number.isFinite(p.y??0))||
+  new Set(s.players.map(p=>p.id)).size!==s.players.length)return false;
+ return R.valid(s);
+}
+root.Field={create,ground,terrain,flight,zone,hit,death,feed,accept,live,off,rescue,call,loot,events,before,resolve,valid,tactic,travel};
+})(globalThis);

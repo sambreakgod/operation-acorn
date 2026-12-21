@@ -37,7 +37,9 @@ function tick(s,commands){
   if(["lost","won"].includes(s.phase))return;
   const dt=.05;
   s.step++;s.elapsed+=dt;s.timer=Math.max(0,s.timer-dt);
+  if(s.field)root.Field.before(s);
   for(const p of s.players){
+    if(s.field&&(root.Field.off(p)||root.Field.flight(s,p)))continue;
     const c=s.bots&&p.bot&&p.hp?root.OakBots.command(s,p):commands[p.id]||[0,0,false];
     if(!p.hp){
       if(s.rivals){root.Rivals.down(s,p);continue}
@@ -46,7 +48,7 @@ function tick(s,commands){
       if(p.revive>=2){p.hp=55;p.revive=0}
       continue;
     }
-    if(s.bots&&!p.bot&&p.y!==undefined){
+    if(s.field&&!p.bot||s.bots&&!p.bot&&p.y!==undefined){
       root.Rivals.collect(s,p);
       continue;
     }
@@ -55,6 +57,7 @@ function tick(s,commands){
     move(s,p,dx/len*dt*6.4,dz/len*dt*6.4);
     p.run=Math.hypot(dx,dz)>.05;
     if(p.run)p.yaw=Math.atan2(-dx,-dz);
+    if(s.field)root.Field.travel(s,p);
     if(s.rivals){root.Rivals.collect(s,p);root.Rivals.shoot(s,p,fire);continue}
     for(const b of s.boxes)if(!b.taken&&distance(p,b)<1.9){
       b.taken=true;
@@ -73,6 +76,7 @@ function tick(s,commands){
     mark.hp-=18;
     if(mark.hp<=0)s.kills++;
   }
+  if(s.field){root.Field.resolve(s);return}
   if(s.bots){root.OakBots.resolve(s);return}
   s.bugs=s.bugs.filter(b=>b.hp>0);
   if(s.duration){
@@ -133,6 +137,7 @@ function valid(s){
   const num=n=>Number.isFinite(n)&&Math.abs(n)<=100000;
   const unit=p=>p&&["x","z","hp","yaw","id"].every(k=>num(p[k]));
   if(!s||typeof s!=="object"||!Array.isArray(s.boxes))return false;
+  if(s.field)return root.Field.valid(s,unit);
   if(s.duration!==undefined){
     if(![600,1800].includes(s.duration)||!num(s.elapsed)||typeof s.queen!=="boolean"||typeof s.defeated!=="boolean"||
        ![-1,0,1,2].includes(s.exit)||(!s.bots&&["hold","won"].includes(s.phase)&&s.exit<0)||

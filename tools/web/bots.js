@@ -93,7 +93,12 @@ function decide(s,p,ai,route){
     if(ai.target!==foe.id)ai.react=s.step+7+p.id%6;
     ai.target=foe.id;
   }else ai.target=-1;
-  if(rushing){
+   if(s.field){
+    const plan=Field.tactic(s,p,partner,foe,safe);
+    if(plan){goal=plan.goal;stop=plan.stop}
+  }
+  if(goal){/* role decision */}
+  else if(rushing){
     goal=s.zone;stop=.5;
   }else if(partner&&!partner.hp&&!partner.out&&safe(partner)&&dist(p,partner)<25&&!foe){
     goal=partner;stop=1.6;
