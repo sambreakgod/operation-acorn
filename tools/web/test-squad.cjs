@@ -90,3 +90,26 @@ H.tick(game,{});
 assert(a.boarded&&!medic.boarded&&game.phase==="won");
 assert(H.valid(JSON.parse(H.frame(game))));
 console.log("12 scouts, 4 squads, cover, friendly fire, armour, bleed-out, backpack transfer and contested exit passed");
+require("./adventures.js");
+for(const players of [[0],[0,2],[0,1,2]]){
+  const hunt=Adventures.create(players);
+  for(let i=0;i<6000&&!["won","lost"].includes(hunt.phase);i++){
+    const target=hunt.boxes.find(b=>!b.taken)||{x:0,z:0};
+    const inputs={};
+    for(const p of hunt.players){
+      const x=target.x-p.x,z=target.z-p.z,n=Math.max(1,Math.hypot(x,z));
+      inputs[p.id]=[x/n,z/n,true];
+    }
+    Adventures.tick(hunt,inputs);
+    assert(Adventures.valid(JSON.parse(H.frame(hunt))));
+  }
+  assert.equal(hunt.phase,"won");
+  assert(!Adventures.valid({...hunt,rivals:true}));
+  assert(!Adventures.valid({...hunt,duration:600}));
+  assert(!H.valid(hunt));
+  console.log(players.length,"lantern hunters flew home");
+}
+const rest=Adventures.create([0]);
+for(let i=0;i<6000;i++)Adventures.tick(rest,{});
+assert.equal(rest.phase,"lost");
+assert.equal(rest.players[0].hp,100);

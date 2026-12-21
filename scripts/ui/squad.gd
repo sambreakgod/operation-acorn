@@ -7,7 +7,53 @@ const COLORS=[Color("5bffbc"),Color("69dfff"),Color("ffd367")]
 const NAMES=["EMBER","ASH","FLINT","HAZEL","OAK","NUT","BEECH","PINE","DUSK","LEAF","FERN","BARK"]
 const TEAMS=["Clover","Briar","Ember","Frost"]
 const RED=Color("ff7262")
+const Firefly=preload("res://scripts/art/firefly.gd")
+const SIGNALS=["","Hi!","Over here!","Great job!"]
+var junior=false
+var pal
+var sparks=[]
 var rivals=false
+
+func adventure():
+	if not bridge: return
+	waiting=true
+	bridge.adventure()
+
+func wave_rect(i):
+	return Rect2(30,161+i*61,145,54)
+
+func meadow():
+	pal=MeshInstance3D.new()
+	pal.mesh=preload("res://scripts/art/neighbours.gd").build(bridge.pet() if bridge else "Rabbit")
+	arena.add_child(pal)
+	pal.scale=Vector3.ONE*.84
+	var m=Carve.new()
+	m.oval(Vector3.ZERO,Vector3.ONE*.076,"fff196",6,4)
+	var glow=StandardMaterial3D.new()
+	glow.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color=Color("fff8a1")
+	var mesh=m.bake()
+	for i in 75:
+		var fly=MeshInstance3D.new()
+		fly.mesh=mesh
+		fly.material_override=glow
+		arena.add_child(fly)
+		fly.position=Vector3(sin(i*32.6)*15,1,cos(i*1.043)*15)
+		sparks.append(fly)
+	arena.get_child(0).light_color=Color("c3baff")
+
+func glow_tick(focus,dt):
+	var t=state.elapsed
+	var target=focus+Vector3(1.25,.13*abs(sin(t*6)),1.25)
+	if pal.position.distance_to(target)>6: pal.position=target
+	pal.position=pal.position.lerp(target,1-exp(-dt*6))
+	pal.rotation.y=bodies[me].rotation.y
+	for i in sparks.size():
+		sparks[i].position.y=1.1+.67*sin(i+t*1.4)
+		sparks[i].scale=Vector3.ONE*(.68+.44*sin(i+t*3))
+	for i in crates.size():
+		crates[i].position.y=.27+.21*sin(t*2+i)
+
 var packs=[]
 var previous_bag=[]
 
@@ -178,7 +224,7 @@ func poll(dt):
 			main.menus.feedback="Could not save loadout • raid cancelled"
 			main.menus.refresh()
 			return
-		enter(int(bridge.seat()),snapshot.get("duration",0))
+		enter(int(bridge.seat()),snapshot.get("duration",0),snapshot.get("junior",false))
 	if snapshot and snapshot.step!=last: receive(snapshot)
 	var pad=main.controls
 	if pad.web_input:
@@ -191,7 +237,8 @@ func poll(dt):
 	bridge.drive(cmd.move.x,cmd.move.y,cmd.fire_held or cmd.has("fire"))
 	animate(dt)
 
-func enter(slot,duration=0):
+func enter(slot,duration=0,family=false):
+	junior=family
 	banked=false
 	receipt=""
 	notice_until=0
@@ -216,7 +263,8 @@ func enter(slot,duration=0):
 		build_raid(duration)
 	else:
 		build()
-	setup_props(FINDS.size() if forest else 3)
+	if junior: meadow()
+	setup_props(9 if junior else FINDS.size() if forest else 3)
 	lens=Camera3D.new()
 	arena.add_child(lens)
 	lens.fov=57
@@ -261,15 +309,23 @@ func setup_props(count):
 	bird.hide()
 	for i in count:
 		var box=Carve.new()
-		Woodland.crate(box,Vector3.ZERO)
+		if junior: Firefly.lantern(box)
+		else: Woodland.crate(box,Vector3.ZERO)
 		var node=box.attach(arena)
 		var tag=Label3D.new()
-		tag.text="◆  "+FINDS[i] if forest else "◆  SUPPLIES"
+		if junior:
+			var lamp=OmniLight3D.new()
+			lamp.position.y=1.3
+			lamp.light_color=Color("ffb333")
+			lamp.light_energy=2.5
+			lamp.omni_range=4
+			node.add_child(lamp)
+		tag.text="★" if junior else "◆  "+FINDS[i] if forest else "◆  SUPPLIES"
 		tag.visibility_range_end=16
 		tag.font_size=52
 		tag.modulate=GOLD
 		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-		tag.position.y=1.65
+		tag.position.y=2.15 if junior else 1.65
 		node.add_child(tag)
 		crates.append(node)
 
@@ -283,7 +339,14 @@ func body(u,scout):
 		if scout:
 			v=preload("res://scenes/squirrel.tscn").instantiate()
 			arena.add_child(v)
-			v.build(["Red","Grey","Black"][key%3],u.get("gun","Rifle"))
+			if junior:
+				var outfit=bridge.costume() if bridge and key==me else "Sunburst"
+				v.build(["Red","Grey","Black"][key],"Sling",{"Outfit":outfit,"Coat":"Natural","Pattern":"Freckles"})
+			else: v.build(["Red","Grey","Black"][key%3],u.get("gun","Rifle"))
+		elif junior:
+			v=Firefly.new()
+			arena.add_child(v)
+			v.build(u.kind==3)
 		else:
 			v=preload("res://scenes/insect.tscn").instantiate()
 			arena.add_child(v)
@@ -302,7 +365,7 @@ func body(u,scout):
 	if scout: model.visible=not u.get("out",false)
 	if scout and shots.get(key,0)<u.shots:
 		model.kick=1
-		main.sfx.play(u.get("gun","Rifle"),.38 if key==me else .16)
+		main.sfx.play("Blaster" if junior else u.get("gun","Rifle"),.38 if key==me else .16)
 		traces.append([model.position+Vector3.UP,Vector3(u.tx,.63+(Oakwood.height(u.tx,u.tz) if forest else 0),u.tz),.1])
 	shots[key]=u.shots if scout else 0
 	return key
@@ -319,6 +382,7 @@ func receive(snapshot):
 	for bug in state.bugs: keep[body(bug,false)]=true
 	for key in bodies.keys():
 		if not keep.has(key):
+			if key<0: Firefly.puff(arena,bodies[key].position)
 			bodies[key].queue_free()
 			bodies.erase(key)
 			shots.erase(key)
@@ -328,7 +392,11 @@ func receive(snapshot):
 		cargo_update()
 	for i in crates.size():
 		crates[i].position=pos(state.boxes[i])
+		if junior and state.boxes[i].taken and crates[i].visible:
+			main.sfx.play("loot")
+			Firefly.puff(arena,crates[i].position)
 		crates[i].visible=not state.boxes[i].taken
+	if junior and state.phase=="won" and bridge: bridge.award()
 
 func animate(dt):
 	if not my_unit: return
@@ -342,6 +410,7 @@ func animate(dt):
 			model.pose(dt,6 if u.run else 0,"dead" if u.hp<=0 else ("aim" if u.delay>0 else "idle"))
 		else: model.pose(dt,3,"idle")
 	var focus=bodies[me].position
+	if junior: glow_tick(focus,dt)
 	lens.position=focus+Vector3(0,10,9)
 	lens.look_at(focus+Vector3(0,0,-1))
 	bird.visible=state.phase=="hold" and state.timer<12 or state.phase=="won"
@@ -358,6 +427,11 @@ func quit_rect():
 
 func handle(event):
 	var click=event is InputEventScreenTouch or event is InputEventMouseButton
+	if junior and click and event.pressed:
+		for i in 3:
+			if wave_rect(i).has_point(event.position):
+				bridge.wave(i+1)
+				return
 	if click and event.pressed and quit_rect().has_point(event.position) or event.is_action_pressed("pause"):
 		if forest and onboard() and not banked and not asking:
 			settle()
@@ -366,7 +440,7 @@ func handle(event):
 		if asking or state.get("phase") in ["won","lost"]:
 			bridge.leave()
 			cleanup()
-			waiting=false
+			waiting=bridge.read()=="lobby"
 		else:
 			asking=true
 			queue_redraw()
@@ -387,6 +461,9 @@ func cleanup():
 	main.lens.current=true
 	main.menus.change("Title")
 	rivals=false
+	junior=false
+	pal=null
+	sparks.clear()
 	packs.clear()
 	previous_bag=[]
 	bodies.clear()
@@ -420,8 +497,21 @@ func _draw():
 			if state.contested: goal="Contested • clear the ring"
 			if my_unit.out: goal="Eliminated"
 		if ended: goal="Extracted" if onboard() else "Left behind"
+	if junior:
+		goal={"recover":"Find the lanterns   %d / 9"%(9-left),"queen":"Pop King Bumble’s bubbles!","call":"Meet in the green circle","hold":"Here comes the eagle!","won":"The meadow is glowing!","lost":"Time for a rest!"}[phase]
+		if not ended:
+			for i in 3:
+				var r=wave_rect(i)
+				draw_rect(r,INK)
+				label_at(r.get_center()+Vector2(0,7),SIGNALS[i+1],PAPER,18)
 	for t in traces:
-		if not lens.is_position_behind(t[1]): draw_line(lens.unproject_position(t[0]),lens.unproject_position(t[1]),GOLD,3,true)
+		if lens.is_position_behind(t[1]): continue
+		if junior:
+			var dot=lens.unproject_position(t[0].lerp(t[1],1-t[2]*10))
+			draw_circle(dot,13,Color("46f7fda0"))
+			draw_arc(dot,13,0,TAU,20,PAPER,2)
+			draw_circle(dot-Vector2(5,6),3,Color.WHITE)
+		else: draw_line(lens.unproject_position(t[0]),lens.unproject_position(t[1]),GOLD,3,true)
 	var row=0
 	for p in state.players:
 		var id=int(p.id)
@@ -438,6 +528,7 @@ func _draw():
 		if p.get("out",false) or lens.is_position_behind(pos(p)): continue
 		var point=lens.unproject_position(bodies[id].position+Vector3.UP*2.4)
 		var tag=NAMES[id] if ally else "RIVAL"
+		if junior and p.wave>0: tag=SIGNALS[int(p.sign)]
 		if not p.hp: tag="REVIVE %d%%"%int(p.revive*50) if ally else "DOWN"
 		if point.y>100: label_at(point,tag,tint,16)
 	if rivals:
@@ -449,13 +540,14 @@ func _draw():
 		if lens.is_position_behind(point): continue
 		var a=lens.unproject_position(point)
 		if a.y<111: continue
+		if junior and bug.kind==3: label_at(a-Vector2(0,10),"King Bumble",GOLD)
 		var hp=bug.hp/([48,72,120,215*state.players.size()][int(bug.kind)])
 		draw_rect(Rect2(a-Vector2(22,0),Vector2(44,5)),INK)
 		draw_rect(Rect2(a-Vector2(22,0),Vector2(44*minf(hp,1),5)),Color("ff5545"))
 	draw_rect(Rect2(x-207,23,414,76),INK)
 	label_at(Vector2(x,53),goal,GOLD,23)
-	var region=clock.phase() if forest else "OAKWOOD"
-	label_at(Vector2(x,82),region+"    /    "+RaidClock.stamp(ceili(state.timer))+"    •    %d kills"%state.kills)
+	var region="LANTERN HUNT" if junior else clock.phase() if forest else "OAKWOOD"
+	label_at(Vector2(x,82),region+"    /    "+RaidClock.stamp(ceili(state.timer))+("    •    %d pops" if junior else "    •    %d defeated")%state.kills)
 	if forest:
 		var status="%d / 12 caches"%site_count
 		if rivals: status="%s   •   %d downs   •   Bag %d / %d"%[TEAMS[int(my_unit.team)],my_unit.frags,my_unit.bag.size(),20 if "Pack" in my_unit.kit else 10]
@@ -495,7 +587,7 @@ func _draw():
 		draw_circle(rest+pad.stick*62,32,COLORS[0])
 		draw_circle(trigger,80,INK)
 		draw_arc(trigger,77,0,TAU,48,GOLD,5)
-		label_at(trigger+Vector2(0,8),"FIRE",GOLD,24)
+		label_at(trigger+Vector2(0,8),"POP" if junior else "FIRE",GOLD,24)
 	var hint="Hold Fire to target nearby bugs" if pad.mobile else "WASD to move    •    Hold left click to fire"
 	if forest: hint="Gold • supplies     Green • extraction     White • you" if state.step>150 else hint
 	if forest and phase=="hold": hint="Stay inside the marked ring to save your loot"
@@ -505,9 +597,17 @@ func _draw():
 		hint="Eliminated • Host must stay until pickup" if my_unit.out else "Revive within %ds"%ceili(my_unit.bleed/20.0)
 	if ended: hint="Use Exit to return to the title"
 	if asking: hint="Confirm to leave   •   Unsaved loot will be lost"
-	label_at(Vector2(x,size.y-60),"RELOADING" if my_unit.reload else "%d / %d   •   %s"%[my_unit.ammo,my_unit.get("mag",18),Catalog.title(my_unit.get("gun","Rifle"))],GOLD,20)
+	if junior:
+		hint="Left thumb to run   •   Hold POP to blow bubbles" if pad.mobile else "WASD to run   •   Hold left click to blow bubbles"
+		if phase=="recover" and state.step>120: hint="Follow the gold dots on your map"
+		if asking: hint="Tap again to head home"
+		if ended: hint="Choose Exit to visit your treehouse"
+		label_at(Vector2(x,size.y-60),"Bubble sling   •   Unlimited bubbles",GOLD,20)
+	else: label_at(Vector2(x,size.y-60),"RELOADING" if my_unit.reload else "%d / %d   •   %s"%[my_unit.ammo,my_unit.get("mag",18),Catalog.title(my_unit.get("gun","Rifle"))],GOLD,20)
 	label_at(Vector2(x,size.y-28),hint)
 	if ended:
 		draw_rect(Rect2(x-256,size.y*.5-60,512,120),INK)
 		label_at(Vector2(x,size.y*.5),goal,GOLD,32)
-		label_at(Vector2(x,size.y*.5+33),receipt if forest else "%d squad kills"%state.kills)
+		var summary=receipt if forest else "%d bugs defeated"%state.kills
+		if junior: summary="★  One star for your treehouse!" if phase=="won" else "Your gear is safe. Try another hunt!"
+		label_at(Vector2(x,size.y*.5+33),summary)

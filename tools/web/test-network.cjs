@@ -15,7 +15,7 @@ async function run(){
       }
     </script>`) + "</body></html>";
   const server=http.createServer((req,res)=>{
-    if(req.url==="/")res.end(pageHTML);
+    if(req.url==="/"||req.url==="/?adventures")res.end(pageHTML);
     else if(req.url==="/peerjs-1.5.5.min.js"){
       res.setHeader("Content-Type","application/javascript");
       res.end(fs.readFileSync("build/web/peerjs-1.5.5.min.js"));
@@ -89,6 +89,46 @@ async function run(){
       }));
       console.log(count,"Rivals clients synced",pickup?"public pickup":"private kits",cloud?"cloud":"local");
     }
+    const family=pages.slice(0,3);
+    for(const [i,p] of family.entries()){
+      await p.goto("http://127.0.0.1:"+server.address().port+"/?adventures");
+      await p.evaluate(()=>{
+        if(!OakSquad.familyOnly())throw Error("Family link ignored");
+        OakSquad.adventure();
+      });
+      await p.keyboard.press("Escape");
+      await p.waitForSelector("#solo");
+      for(const item of ["#exit","#host","#risk","#public","#duration"]){
+        if(await p.isVisible(item))throw Error("Family link exposed "+item);
+      }
+      if(!i){
+        await p.click("#pet");
+        await p.click("#solo");
+        await p.waitForFunction(()=>JSON.parse(OakSquad.read()).step>2);
+        await p.evaluate(()=>{
+          if(OakSquad.pet()!=="Robin"||!JSON.parse(OakSquad.read()).junior)throw Error("Bad solo session");
+          OakSquad.leave();
+        });
+        await p.waitForSelector("#solo");
+        await p.screenshot({path:process.env.RUNNER_TEMP+"/oakwood-family.jpg",type:"jpeg"});
+      }
+      await p.click("#private");
+      if(!i)await p.click("#createFamily");
+      else{
+        await p.fill("#friendCode",await host.textContent("#code"));
+        await p.click("#joinFamily");
+      }
+      await p.waitForSelector("#code",{state:"visible"});
+    }
+    await host.click("#launch");
+    await family[1].waitForFunction(()=>OakSquad.read().startsWith("{"));
+    await family[1].evaluate(()=>OakSquad.wave(3));
+    for(const p of family)await p.waitForFunction(()=>{
+      const raw=OakSquad.read();if(!raw.startsWith("{"))return false;
+      const s=JSON.parse(raw);
+      return s.junior&&s.players.length===3&&s.players[1].sign===3;
+    });
+    console.log("Adventures solo, family menu, 3 private players and preset signals passed",cloud?"cloud":"local");
   }catch(error){
     for(const page of pages)console.log(await page.evaluate(()=>document.querySelector("#squad-status")?.textContent));
     throw error;

@@ -26,6 +26,28 @@ func run():
 	sq.receive(sample)
 	sq.animate(.05)
 	sq.cleanup()
+	var original=game.profile.data.duplicate(true)
+	sq.enter(0,0,true)
+	var hunt=sample.duplicate(true)
+	hunt.merge({"junior":true,"elapsed":11,"step":220,"phase":"recover","timer":289,"boxes":[]},true)
+	for xy in [[-4,6],[9,9],[13,-3],[-10,-11],[3,-13],[-14,1],[5,2],[-6,-4],[0,13]]:
+		hunt.boxes.append({"x":xy[0],"z":xy[1],"taken":false})
+	for player in hunt.players:
+		player.merge({"sign":3,"wave":18 if player.id==1 else 0,"bounce":0})
+	hunt.bugs[0].kind=3
+	hunt.bugs[0].x=-5
+	hunt.bugs[0].z=2
+	sq.receive(hunt)
+	sq.animate(.05)
+	await capture("adventures")
+	hunt.bugs=[]
+	hunt.phase="won"
+	hunt.timer=0
+	for item in hunt.boxes: item.taken=true
+	sq.receive(hunt)
+	sq.animate(.05)
+	sq.cleanup()
+	assert(original==game.profile.data)
 	sq.enter(0,1800)
 	var walls=sq.collision_map()
 	assert(walls.size()>20)

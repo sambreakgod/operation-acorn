@@ -48,6 +48,9 @@ func _ready():
 	get_viewport().size_changed.connect(safe_area)
 	safe_area()
 	apply_options()
+	if squad.bridge and squad.bridge.familyOnly():
+		menus.change("Title")
+		squad.adventure()
 
 func safe_area():
 	controls.reset()
@@ -179,7 +182,7 @@ func mode(page):
 		if page=="Treehouse": set_companion()
 		portrait.rotation.y=2.48
 		if page in ["Treehouse","Wardrobe"]: portrait.equip(primary(),profile.data.kit)
-		else: portrait.equip("Rifle")
+		else: portrait.equip("Sling" if page=="Title" else "Rifle")
 	controls.reset()
 	if controls.web_input: controls.web_input.enable(page in ["","Walk"])
 	if page=="Layout": hud.layout.begin()

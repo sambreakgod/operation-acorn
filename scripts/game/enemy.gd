@@ -170,8 +170,9 @@ func hurt(amount,source,status=""):
 		if keeper>=0: raid.treasures.dropped(raid.forest.caches.back(),keeper)
 		if boss: raid.message("Queen neutralised  •  Golden Nutcracker dropped")
 		var tw=create_tween()
-		tw.tween_property(visual,"rotation:z",1.61,.26)
-		tw.tween_property(visual,"scale",Vector3.ZERO,.76)
+		preload("res://scripts/art/firefly.gd").puff(raid.forest,position)
+		tw.tween_property(visual,"rotation:z",.44,.12)
+		tw.tween_property(visual,"scale",Vector3.ZERO,.15)
 		tw.tween_callback(queue_free)
 
 func investigate(point):
