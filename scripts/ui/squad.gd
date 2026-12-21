@@ -142,7 +142,7 @@ func rival_cargo():
 		notice_until=state.step+48
 		main.sfx.play("ping")
 	previous_bag=my_unit.bag
-	if state.phase in ["won","lost"]: settle()
+	if state.phase in ["won","lost"] and not state.get("field",false): settle()
 
 const BUGS=["Ant","Spider","Stag","Queen"]
 var main
@@ -168,8 +168,16 @@ var cargo={}
 var site_count=0
 var notice=""
 var notice_until=0
-const FINDS=["Fibre","Medkit","Scrap","Wild honey","Vest","Battery","Amber","Rifle","Precision","Medkit","Cap","Seeds"]
-const AMOUNTS=[3,1,4,2,1,2,1,1,1,2,4,24]
+const SIGNAL_NAMES=["Enemy","Loot here","Need ammo","Need healing","Follow","Defend","Retreat","Revive me","Friendly","Give me your nuts!"]
+var panel_open=false
+var summary=false
+var last_left=0
+var payout=""
+var watching_end=false
+var stamp=0
+var winner=false
+const FINDS=["Fibre","Medkit","Scrap","Wild honey","Vest","Battery","Amber","Rifle","Precision","Medkit","Cap","Seeds","Pistol","Scatter","Tactical","Royal","Helmet","Acorn grenade","Bark plate","Thorn","Cannon","Decoy"]
+const AMOUNTS=[3,1,4,2,1,2,1,1,1,2,4,24,1,1,1,1,1,1,1,1,1,1]
 
 func build_raid(duration):
 	clock=RaidClock.new(duration==600)
@@ -198,6 +206,7 @@ func collision_map():
 	return walls
 
 func onboard():
+	if state.get("field",false): return my_unit.get("boarded",false) if state.raid else my_unit.place==1 and not state.draw
 	if bots: return state.phase=="won" and not my_unit.out
 	return state.phase=="won" and my_unit.boarded and my_unit.hp>0 and Vector2(my_unit.x,my_unit.z).distance_to(Oakwood.EXITS[int(state.exit)])<=4.01
 
@@ -232,7 +241,7 @@ func cargo_update():
 				notice_until=state.step+60
 	if previous<site_count: main.sfx.play("ping")
 	if state.defeated: cargo["Royal jelly"]=1
-	if state.phase in ["won","lost"]: settle()
+	if state.phase in ["won","lost"] and not state.get("field",false): settle()
 
 
 func _ready():
@@ -267,9 +276,19 @@ func poll(dt):
 		return
 	var snapshot=JSON.parse_string(raw)
 	if snapshot.get("bots",false):
-		if not main.match_active: start_match(snapshot,int(bridge.seat()))
+		if not main.match_active:
+			if snapshot.get("raid",false) and not stake(JSON.parse_string(bridge.selected())):
+				bridge.leave()
+				waiting=false
+				main.menus.feedback="Gear changed. Reopen Online squad."
+				main.menus.refresh()
+				return
+			start_match(snapshot,int(bridge.seat()))
 		if snapshot.step!=last: match_frame(snapshot)
-		if finished():
+		if not my_unit.hp and not finished():
+			main.raid.interpolate(dt)
+			queue_redraw()
+		if finished() or not my_unit.hp:
 			var input=main.controls
 			if input.web_input:
 				var events=input.web_input.drain()
@@ -327,7 +346,7 @@ func enter(slot,duration=0,family=false):
 	else:
 		build()
 	if junior: meadow()
-	setup_props(9 if junior else FINDS.size() if forest else 3)
+	setup_props(9 if junior else 12 if forest else 3)
 	lens=Camera3D.new()
 	arena.add_child(lens)
 	lens.fov=57
@@ -497,6 +516,8 @@ func handle(event):
 			if wave_rect(i).has_point(event.position):
 				bridge.wave(i+1)
 				return
+	if main.match_active and arena.field:
+		if field_input(event): return
 	if click and event.pressed and quit_rect().has_point(event.position) or event.is_action_pressed("pause"):
 		if forest and onboard() and not banked and not asking:
 			settle()
@@ -704,10 +725,21 @@ func _draw():
 		label_at(Vector2(x,size.y*.5+33),summary)
 
 func finished():
+	if state.get("field",false) and my_unit and not watching_end:
+		if my_unit.get("boarded",false) or my_unit.out: return true
 	return state.get("phase","") in ["won","lost"]
 
 func start_match(snapshot,slot):
+	state=snapshot
 	me=slot
+	panel_open=false
+	summary=false
+	last_left=snapshot.left
+	watching_end=false
+	winner=false
+	payout=""
+	cargo.clear()
+	previous_bag=[]
 	bots=true
 	rivals=true
 	banked=false
@@ -727,8 +759,9 @@ func start_match(snapshot,slot):
 	lens=arena.player.camera
 	main.hud.raid=arena
 	main.menus.profile=arena.profile
-	if me==0 and bridge: bridge.terrain(JSON.stringify(collision_map()))
-	setup_props(FINDS.size())
+	if me==0 and bridge: bridge.terrain(JSON.stringify(arena.terrain() if arena.field else collision_map()))
+	if arena.field: field_crates()
+	else: setup_props(state.boxes.size())
 	show()
 	match_frame(snapshot)
 	if not finished(): main.menus.change("")
@@ -739,12 +772,17 @@ func match_frame(snapshot):
 	for p in state.players:
 		if int(p.id)==me: my_unit=p
 	arena.sync_frame(snapshot)
+	if arena.field: field_crates()
 	for i in crates.size():
 		crates[i].position=pos(state.boxes[i])
 		crates[i].visible=not state.boxes[i].taken
 	rival_cargo()
+	if arena.field:
+		if last_left>3 and state.left<=3 and not state.raid: main.sfx.play("boss")
+		last_left=state.left
+		if finished() and not banked: award_field()
 	if finished():
-		main.menus.change("")
+		if main.menus.state!="": main.menus.change("")
 		main.hud.hide()
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		queue_redraw()
@@ -771,6 +809,9 @@ func finish_match():
 
 func draw_match():
 	var x=size.x*.5
+	if arena.field and finished():
+		draw_results()
+		return
 	if finished():
 		var title="Victory!" if state.phase=="won" else "Draw" if state.draw else "Team eliminated"
 		draw_rect(Rect2(x-256,size.y*.5-60,512,120),INK)
@@ -781,18 +822,198 @@ func draw_match():
 		return
 	if main.menus.state!="": return
 	lens=arena.watch_camera if my_unit.out else arena.player.camera
-	draw_boundary(watching())
+	if not arena.evacuation: draw_boundary(watching())
+	if arena.field: draw_field()
 	for t in traces:
 		if not lens.is_position_behind(t[0]) and not lens.is_position_behind(t[1]):
 			draw_line(lens.unproject_position(t[0]),lens.unproject_position(t[1]),GOLD,2,true)
 	for p in state.players:
-		if p.id==me or p.out: continue
+		if p.id==me or p.out or p.get("boarded",false): continue
 		var point=arena.units[int(p.id)].position+Vector3.UP*2.25
 		if lens.is_position_behind(point): continue
-		if p.bot and (point.distance_to(lens.global_position)>23 or arena.blocked(lens.global_position,point)): continue
-		var tag="AI" if p.bot else "PARTNER   %d"%p.hp
+		if p.team!=my_unit.team and (point.distance_to(lens.global_position)>23 or arena.blocked(lens.global_position,point)): continue
+		var tag=p.get("name","AI") if p.team!=my_unit.team else "PARTNER   %d"%p.hp
 		if not p.hp: tag="DOWN" if p.bot else "REVIVE %d%%"%int(p.revive*50)
-		label_at(lens.unproject_position(point),tag,RED if p.bot else COLORS[0],16)
-	if my_unit.hp<=0:
+		label_at(lens.unproject_position(point),tag,RED if p.team!=my_unit.team else COLORS[0],16)
+	if my_unit.hp<=0 and not arena.field:
 		label_at(Vector2(x,70),"Watching your partner" if my_unit.out else "Down   •   Partner can revive you for %ds"%ceili(my_unit.bleed/20.0),GOLD,23)
 	elif state.step<notice_until: label_at(Vector2(x,103),notice)
+
+const RANKS=["Peanut","Chestnut","Bronze Acorn","Silver Acorn","Golden Acorn","Diamond Acorn","King of the Canopy","Absolutely Nuts"]
+func field_crates():
+	while crates.size()<state.boxes.size():
+		var b=state.boxes[crates.size()]
+		var id=FINDS[int(b.item)]
+		var m=Carve.new()
+		Woodland.crate(m,Vector3.ZERO)
+		var node=m.attach(arena)
+		var tint=Catalog.color(id)
+		var title=Catalog.tier(id)+"  •  "+Catalog.title(id)
+		if id in Catalog.GUNS:
+			title+="  %d dmg"%Catalog.GUNS[id].damage
+		arena.world.label(node,title,tint,1.58)
+		crates.append(node)
+
+func headline():
+	if state.raid: return "EXTRACTION    •    %d finds    •    %d downs"%[my_unit.bag.size(),my_unit.frags]
+	var next=state.rounds[int(state.stage)]
+	var line="Closing" if state.elapsed>=next.start else "Moves"
+	var t=(next.end if line=="Closing" else next.start)-state.elapsed
+	return "%d teams   •   %d KOs   •   %s %ds"%[state.left,my_unit.kills,line,maxi(0,ceili(t))]
+
+func map_overlay(ui,center,scale_map,chart):
+	if not state.raid:
+		var b=state.rounds[int(state.stage)]
+		ui.draw_arc(center+Vector2(b.x,b.z)*scale_map,maxf(1,b.r*scale_map),0,TAU,96,GOLD,3)
+	for exit in state.flights:
+		if arena.levels.layer(pos(exit))!=chart: continue
+		var closed=exit.open>state.elapsed or state.elapsed+exit.wait>exit.close
+		var caption="closed" if closed else "%ds"%ceili(exit.close-state.elapsed-exit.wait)
+		if exit.due: caption="INBOUND"
+		ui.text_at(center+Vector2(exit.x,exit.z)*scale_map,"◆ "+exit.name+"  "+caption,GOLD if exit.due else (RED if closed else COLORS[0]),15,true)
+	for e in state.events:
+		if chart==0 and e.at-state.elapsed<20 and state.elapsed-e.at<35:
+			ui.text_at(center+Vector2(e.x,e.z)*scale_map,"★ "+e.name,GOLD,18,true)
+	for q in state.players:
+		if q.team==my_unit.team and not q.out and arena.levels.layer(pos(q))==chart:
+			ui.draw_circle(center+Vector2(q.x,q.z)*scale_map,6,COLORS[0])
+
+func award_field():
+	var profile=main.profile
+	var before=profile.data.duplicate(true)
+	winner=onboard()
+	var xp=10+int(my_unit.kills)*12+int(my_unit.revives)*8+(40 if winner else 0)
+	var coins=15+int(my_unit.kills)*5 if winner else 0
+	if winner:
+		for id in cargo:
+			var recovered=mini(cargo[id],arena.profile.bag.get(id,0)+arena.profile.secure.get(id,0))
+			if recovered>0: Catalog.add(profile.data.stash,id,recovered)
+	if not state.raid:
+		if winner: profile.data.wins+=1
+		profile.data.league=maxi(0,profile.data.league+int(my_unit.kills)*3+(24 if winner else (6 if my_unit.place<=3 else -4)))
+	profile.data.xp+=xp
+	profile.data.coins+=coins
+	if not profile.save():
+		profile.data=before
+		payout="Save failed   •   Retry"
+		return
+	banked=true
+	stamp=Time.get_ticks_msec()
+	payout="+%d XP    •    +%d acorns"%[xp,coins]
+	if not state.raid: payout+="    •    "+RANKS[mini(7,profile.data.league/100)]
+	if winner:
+		main.sfx.play("confirm")
+		var m=Carve.new()
+		m.oval(Vector3.UP*2.52,Vector3(.36,.51,.36),"ffbd13")
+		m.oval(Vector3.UP*2.84,Vector3(.45,.21,.45),"fff598")
+		m.beam(Vector3.UP*2.9,Vector3(.12,3.2,0),.093,.071,"7e4521")
+		m.beam(Vector3.DOWN*.46,Vector3.ZERO,1.25,1.07,"74331d")
+		m.attach(arena,arena.player.position)
+		arena.watch_camera.current=true
+		arena.watch_camera.position=arena.player.position+Vector3(0,2.2,-5)
+		arena.watch_camera.look_at(arena.player.position+Vector3.UP*1.4)
+
+func menu_button(i):
+	return Rect2(size.x*.5-330+i*166,size.y*.5+135,158,49)
+
+func ping_box(i):
+	if i<0: return Rect2(size.x*.5-69,46,138,43)
+	return Rect2(size.x*.5-218+i%2*220,size.y*.5-142+i/2*57,215,52)
+
+func field_input(event):
+	var click=(event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed
+	var key=event is InputEventKey and event.pressed and not event.echo
+	if finished():
+		if not click and not (key and event.keycode==KEY_ESCAPE): return true
+		var host_lock=me==0 and state.phase=="standing" and state.players.any(func(p): return not p.bot and p.id!=me and not p.out and not p.get("boarded",false))
+		if click and menu_button(1).has_point(event.position): summary=not summary
+		elif click and menu_button(2).has_point(event.position) and state.phase=="standing":
+			watching_end=true
+			main.menus.change("")
+		elif click and menu_button(0).has_point(event.position) and not host_lock:
+			if not banked: award_field()
+			else:
+				var raid_again=state.raid
+				leave_match()
+				if raid_again: lobby()
+				else: patrol()
+		elif not host_lock and (key or menu_button(3).has_point(event.position)):
+			leave_match()
+		return true
+	if watching_end and ((click and ping_box(-1).has_point(event.position)) or (key and event.keycode==KEY_P)):
+		watching_end=false
+		return true
+	if (key and event.keycode==KEY_P) or (click and ping_box(-1).has_point(event.position)):
+		panel_open=not panel_open
+		main.controls.reset()
+		if not main.controls.mobile: Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if panel_open else Input.MOUSE_MODE_CAPTURED
+		return true
+	if panel_open and click:
+		for i in SIGNAL_NAMES.size():
+			if ping_box(i).has_point(event.position): bridge.command("ping",i)
+		panel_open=false
+		if not main.controls.mobile: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+		return true
+	return panel_open
+
+func draw_field():
+	var x=size.x*.5
+	var me3=arena.player.position
+	var panel=ping_box(-1)
+	draw_rect(panel,INK)
+	label_at(panel.get_center()+Vector2(0,6),"Results" if watching_end else "Signal   P",GOLD,16)
+	if panel_open:
+		for i in SIGNAL_NAMES.size():
+			draw_rect(ping_box(i),INK)
+			label_at(ping_box(i).get_center()+Vector2(0,6),SIGNAL_NAMES[i],PAPER,17)
+	for i in state.feed.size():
+		label_at(Vector2(size.x-211,112+i*23),state.feed[i].text,GOLD,16)
+	var idx=0
+	for p in state.players:
+		if p.team==my_unit.team and p.id!=me:
+			label_at(Vector2(132,263+idx*23),p.name+"   "+("Safe" if p.get("boarded",false) else "%d HP"%p.hp),COLORS[0],17)
+			idx+=1
+	for pin in state.pings:
+		if pin.team!=my_unit.team and (not state.raid or pos(pin).distance_to(me3)>22): continue
+		var mark=pos(pin)+Vector3.UP*3.5
+		var at=Vector2(x,size.y*.5)
+		if not lens.is_position_behind(mark): at=lens.unproject_position(mark)
+		at=at.clamp(Vector2(100,160),size-Vector2(100,120))
+		label_at(at,SIGNAL_NAMES[int(pin.kind)]+"  %dm"%me3.distance_to(mark),COLORS[0],19)
+	if my_unit.airborne: label_at(Vector2(x,129),"EAGLE DROP   •   JUMP to glide   •   %ds"%ceili(16-state.elapsed),GOLD,21)
+	elif my_unit.hp<=0:
+		label_at(Vector2(x,135),"Spectating   •   P for results" if watching_end else "Crawl to your partner   •   %ds"%ceili(my_unit.bleed/20.0),GOLD,21)
+	elif state.raid:
+		var closest=null
+		for b in state.flights:
+			if not b.due and (state.elapsed<b.open or state.elapsed+b.wait>b.close): continue
+			if not closest or me3.distance_to(pos(b))<me3.distance_to(pos(closest)): closest=b
+			if b.due: closest=b
+		if closest:
+			var extra="   •   %ds"%maxi(0,ceili(closest.due-state.elapsed)) if closest.due else ""
+			label_at(Vector2(x,116),closest.name+"   %dm"%me3.distance_to(pos(closest))+extra,COLORS[0],17)
+	elif state.left<=3: label_at(Vector2(x,125),"FINAL %d"%state.left,GOLD,24)
+
+func draw_results():
+	var center=size*.5
+	if winner:
+		var t=(Time.get_ticks_msec()-stamp)*.006
+		arena.player.model.rotation.y=PI+.38*sin(t)
+		arena.player.model.position.y=.22*abs(sin(t))
+		arena.player.model.rotation.z=.19*sin(t)
+	var title="EXTRACTED" if state.raid and winner else "ABSOLUTELY NUTS!" if winner else "DRAW" if state.draw else "LEFT BEHIND" if state.raid else "TEAM ELIMINATED"
+	draw_rect(Rect2(center-Vector2(350,171),Vector2(700,86)),INK)
+	label_at(center-Vector2(0,132),title,GOLD,32)
+	label_at(center-Vector2(0,102),payout,PAPER,18)
+	if summary or not winner:
+		draw_rect(Rect2(center-Vector2(350,80),Vector2(700,171)),INK)
+		label_at(center+Vector2(0,-47),"#%d   •   %d eliminations   •   %d assists   •   %d damage"%[my_unit.place,my_unit.kills,my_unit.assists,my_unit.damage],GOLD,20)
+		label_at(center+Vector2(0,-6),"%d headshots    •    %d revives    •    %d m travelled"%[my_unit.headshots,my_unit.revives,my_unit.walk],PAPER,18)
+		label_at(center+Vector2(0,42),"%d finds    •    %s survived"%[my_unit.bag.size(),RaidClock.stamp(my_unit.get("backAt",state.elapsed))],PAPER,18)
+	var lock=me==0 and state.phase=="standing" and state.players.any(func(p): return not p.bot and p.id!=me and not p.out and not p.get("boarded",false))
+	if lock: label_at(center+Vector2(0,116),"Hosting • stay until the other players finish",GOLD,18)
+	for i in 4:
+		if i==2 and state.phase!="standing" or lock and i in [0,3]: continue
+		draw_rect(menu_button(i),INK)
+		label_at(menu_button(i).get_center()+Vector2(0,7),["Play again" if banked else "Retry save","Stats","Spectate","Home"][i],GOLD,18)
+	queue_redraw()

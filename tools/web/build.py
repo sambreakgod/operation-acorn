@@ -43,7 +43,7 @@ def build():
             notice = next(f for f in peer.iterdir() if f.name.lower().startswith("license"))
             shutil.copy2(notice, folder / "PeerJS-LICENSE.txt")
         loader += '<script src="peerjs-1.5.5.min.js"></script>\n'
-        for src in ("rivals.js", "bots.js", "holdout.js", "adventures.js", "squad.js"):
+        for src in ("rivals.js", "bots.js", "field.js", "holdout.js", "adventures.js", "squad.js"):
             loader += "<script>\n" + (HERE / src).read_text(encoding="utf-8") + "</script>\n"
         loader = loader.replace("WASM_BYTES", str(wasm.stat().st_size))
         with wasm.open("rb") as src, gzip.open(folder / "engine.bin", "wb", 6) as dst:

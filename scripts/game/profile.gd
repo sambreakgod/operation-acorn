@@ -7,7 +7,7 @@ const PETS=["Rabbit","Hedgehog","Robin","Frog"]
 const Wardrobe=preload("res://data/wardrobe.gd")
 var path = "user://oakwood.json"
 var data = {
-	"mastery":{}, "lockers":[{}],"trim":"Clover",
+	"league":0,"wins":0,"mastery":{}, "lockers":[{}],"trim":"Clover",
 	"version":1, "easy":true, "quick":false, "auto_fire":false, "auto_sprint":false, "style":Wardrobe.DEFAULT.duplicate(), "camera":0, "pet":"Rabbit", "coins":110, "xp":0, "species":"Red", "pouch":2,
 	"unlocked":["Red","Grey"], "stash":{"Pistol":1,"Seeds":30,"Medkit":1},
 	"kit":{}, "stats":{"harvest":0,"kills":0,"escapes":0,"night":0,"explored":0,"queens":0},
@@ -306,6 +306,8 @@ func progress_award(elapsed):
 
 func validated(raw):
 	if typeof(raw)!=TYPE_DICTIONARY or raw.get("version")!=1: return false
+	for key in ["league","wins"]:
+		if not raw.has(key): raw[key]=0
 	if not raw.has("mastery"): raw.mastery={}
 	if not raw.mastery is Dictionary: return false
 	for id in raw.mastery:

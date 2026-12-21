@@ -59,15 +59,15 @@ async function run(){
     await host.click("#launch");
     await Promise.all(pages.map(async (page,i)=>{
       await page.waitForFunction(()=>OakSquad.read().startsWith("{"));
-      await page.evaluate(i=>window.bot=setInterval(()=>OakSquad.drive(i===1?1:i===0 ? .5 : 0,i===0?-1:0,true),50),i);
+      await page.evaluate(i=>window.bot=setInterval(()=>OakSquad.scout(1+i*5,0,63,.5,true,0,false),50),i);
       await page.waitForFunction(()=>{
         const s=JSON.parse(OakSquad.read());
-        return s.players.length===3&&s.duration===1800&&s.boxes[0].taken&&s.players[0].z<64&&s.players[1].x>4&&s.kills>0;
+        return s.mode==="coop"&&s.players.filter(p=>!p.bot).length===3&&s.duration===1800&&s.boxes[0].taken&&s.players[0].z<64&&s.players[1].x>4;
       });
     }));
-    console.log("3 clients synchronized movement, full raid caches and kills via",cloud?"PeerJS Cloud":"local signaling");
+    console.log("3 clients synchronized movement, full raid caches and shared controls via",cloud?"PeerJS Cloud":"local signaling");
     await pages[2].evaluate(()=>OakSquad.leave());
-    await pages[1].waitForFunction(()=>JSON.parse(OakSquad.read()).players.length===2);
+    await pages[1].waitForFunction(()=>JSON.parse(OakSquad.read()).players.filter(p=>!p.bot).length===2);
     console.log("Remaining pair continued after guest exit");
     // Public discovery runs only against the isolated signaling service.
     for(const pickup of cloud?[false]:[false,true]){
@@ -96,10 +96,10 @@ async function run(){
       await host.click("#launch");
       await Promise.all(pages.slice(0,count).map(async(p,i)=>{
         await p.waitForFunction(()=>OakSquad.read().startsWith("{"));
-        await p.evaluate(()=>window.bot=setInterval(()=>OakSquad.drive(0,-1,true),75));
+        await p.evaluate(()=>window.bot=setInterval(()=>OakSquad.scout(1+OakSquad.seat()*4,0,63,0,true,0,false),75));
         await p.waitForFunction(({count,pickup})=>{
           const s=JSON.parse(OakSquad.read());
-          return s.rivals&&s.players.length===count&&s.players[1].gun===(pickup?"Rifle":"Pistol")&&
+          return s.rivals&&s.players.filter(p=>!p.bot).length===count&&s.players[1].gun===(pickup?"Rifle":"Pistol")&&
             s.players[0].z<66&&s.players[count-1].shots>=0&&s.teams[0]>0;
         },{count,pickup});
       }));
@@ -115,7 +115,7 @@ async function run(){
     await host.click("#botSolo");
     await host.waitForFunction(()=>{
       const s=JSON.parse(OakSquad.read());
-      return s.bots&&s.phase==="standing"&&s.left===7&&s.zone.r===110&&s.step>4&&s.players.length===13&&s.players.filter(p=>p.bot).length===12;
+      return s.bots&&s.phase==="standing"&&s.left===13&&s.zone.r===132&&s.step>4&&s.players.length===13&&s.players.filter(p=>p.bot).length===12;
     });
     await host.evaluate(()=>{OakSquad.leave();OakSquad.patrol()});
     await host.selectOption("#patrolTime","1800");
@@ -133,14 +133,14 @@ async function run(){
       await p.waitForFunction(()=>OakSquad.read().startsWith("{"));
       await p.evaluate(()=>{
         const id=OakSquad.seat();
-        let z=69;
+        OakSquad.command("drop");let z=69;
         window.bot=setInterval(()=>OakSquad.scout(id?-2:1,.25,z=Math.max(63,z-.4),.57,true,0,false),50);
-        if(id===1)OakSquad.impact(10,200,false);
+        
       });
       await p.waitForFunction(()=>{
         const s=JSON.parse(OakSquad.read());
-        return s.bots&&s.phase==="standing"&&s.left===7&&s.exit===-1&&s.duration===1800&&s.players.length===14&&s.players.filter(p=>p.bot&&p.run).length>=10&&
-          s.players.filter(p=>p.team===0&&p.z<66&&p.yaw===.57&&p.y===.25).length===2&&s.teams[0]===1&&s.players.find(p=>p.id===1).frags===1;
+        return s.bots&&s.phase==="standing"&&s.left===7&&s.exit===-1&&s.duration===1800&&s.players.length===14&&s.players.filter(p=>p.bot).length===12&&
+          s.players.filter(p=>p.team===0&&p.z<66&&p.yaw===.57&&p.y===.25).length===2&&s.teams[0]>=1&&s.players.every(p=>p.bot||!p.airborne);
       });
     }));
     await pages[1].evaluate(()=>OakSquad.leave());

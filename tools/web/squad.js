@@ -11,7 +11,7 @@ try{
 function saveCabinet(){
   try{localStorage.setItem("oak-lanterns",JSON.stringify(cabinet))}catch{}
 }
-const prefix="oakwood-h3-";
+const prefix="oakwood-h4-";
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n%32]).join("");
 const panel=document.createElement("dialog");
 panel.id="oak-squad";
@@ -46,11 +46,13 @@ panel.innerHTML=`<style>
 </style>
 <h2>OAKWOOD SQUAD</h2>
 <div id="setup"><div id="patrol" hidden>
-<p><b>12 AI squirrels • 6 rival pairs</b></p>
-<p>Use your usual Oakwood controls. Stay inside the shrinking blue circle. Defeat every rival pair to win. Stand close to a downed friend for two seconds to revive them.</p>
-<select id="patrolTime" aria-label="Raid length"><option value="600">10 minutes</option><option value="1800">30 minutes</option></select>
-<button id="botSolo" class="gold">Play solo</button>
-<small>Free rifle • Winners keep carried loot • Packed gear stays safe</small>
+<p><b>12 AI squirrels • one survivor or one winning team</b></p>
+<p>Jump off the eagle, steer your leaf and outrun the Swarm. Solo is a free-for-all. Hardcore pits you against six pairs.</p>
+<select id="patrolTime" aria-label="Match length"><option value="600">10 minutes</option><option value="300">Blitz • 5 min</option><option value="1800">30 minutes</option></select>
+<button id="botSolo" class="gold">Solo</button><button id="hard">Hardcore</button>
+<br><select id="wood" aria-label="Woodland"><option value="0">Oakwood</option><option value="1">Amber Ridge</option><option value="2">Frost Hollow</option></select>
+<button id="versus">Public duel + 12 AI</button><small>Public pairs two opponents for 10 minutes. Direct connections can reveal your network address. Host stays until the finish.</small>
+<small>Equal starts • Win supplies for the Treehouse • Packed gear stays safe</small>
 <hr><p>Play with one friend</p>
 <button id="botHost">Host duo</button>
 <input id="duoCode" aria-label="Duo code" maxlength="8" placeholder="Duo code" autocomplete="off" spellcheck="false">
@@ -74,7 +76,9 @@ panel.innerHTML=`<style>
 <p id="collection"></p>
 <button id="pet"></button><button id="outfit"></button><button id="paint"></button>
 <small>Find 9 lanterns. Pop the grumpy beetle’s bubbles. Fly home with the eagle! Your regular gear stays safe.</small>
-<button id="solo" class="gold">Play solo</button><button id="private">Play with friends</button>
+<button id="solo" class="gold">Solo</button><button id="hard">Hardcore</button>
+<br><select id="wood" aria-label="Woodland"><option value="0">Oakwood</option><option value="1">Amber Ridge</option><option value="2">Frost Hollow</option></select>
+<button id="versus">Public duel + 12 AI</button><small>Public pairs two opponents for 10 minutes. Direct connections can reveal your network address. Host stays until the finish.</small><button id="private">Play with friends</button>
 <div id="friends" hidden><small>Ask a grown-up first. Share codes only with people you know. PeerJS connects browsers directly and players may see each other’s network addresses. The host must stay in the game.</small>
 <button id="createFamily">Host</button><input id="friendCode" maxlength="8" aria-label="Friend code" placeholder="Friend code" autocomplete="off" spellcheck="false"><button id="joinFamily">Join</button></div>
 </div><p>Co-op 2–3   /   Rivals 2–12</p>
@@ -90,7 +94,7 @@ panel.innerHTML=`<style>
 <div id="room" hidden><strong id="code"></strong><button id="copy">Copy code</button><p id="count"></p><div id="teams" hidden>
 <select id="team" aria-label="Your squad" style="font:inherit;padding:8px;border-radius:10px"></select>
 <p id="kit"></p>
-<small>Up to 3 per squad. Hold Fire near rivals or bugs. Take two gold caches to call the eagle at a green ring. Any squad can steal the ride. Only living players inside at pickup keep their bags.</small></div><button class="gold" id="launch">Start mission</button></div>
+<small>Raid in teams of up to three. Use a green beacon and get back for pickup. Different squads can escape on the same bird. Hosts must keep playing or spectate until the round ends.</small></div><button class="gold" id="launch">Start mission</button></div>
 <p id="squad-status" role="status"></p>
 <small id="instructions">Move with WASD or the left thumb. Hold Fire to shoot. Stay close to revive. Keep the host tab open.</small>
 <button id="exit">Back</button>`;
@@ -132,10 +136,13 @@ el("solo").onclick=()=>{
 };
 el("botHost").onclick=()=>connect(true);
 el("botJoin").onclick=()=>connect(false);
-el("botSolo").onclick=()=>{
+el("versus").onclick=()=>{if(bots&&!session)connect(true,true)};
+el("hard").onclick=()=>startLocal("hard");
+el("botSolo").onclick=()=>startLocal("solo");
+function startLocal(kind){
   if(!bots||session)return;
   const s=session={host:true,bots:true,rivals:true,kit:[],id:0,inputs:{},at:{},links:new Map(),beat:0,
-    state:OakBots.create([0],Number(el("patrolTime").value))};
+    state:Field.create([0],Number(el("patrolTime").value),kind,{},Number(el("wood").value))};
   s.clock=setInterval(()=>pulse(s),50);
   panel.close();document.getElementById("canvas")?.focus();
 };
@@ -172,6 +179,7 @@ function showRoom(s){
   if(s.bots){
     el("count").textContent="Last team standing • 12 AI • "+s.duration/60+" min • "+size+" / 2 connected";
     el("launch").disabled=size!==2;
+    if(s.public){el("launch").textContent="Begin duel";say(size===1?"Searching for an opponent…":s.host?"Opponent ready. Start the duel.":"Waiting for host.");return}
     say(size===1?"Share your duo code with one friend.":s.host?"Your partner is ready.":"Waiting for your partner to start.");
     return;
   }
@@ -215,7 +223,7 @@ function link(s,c){
     delete s.inputs[seat];delete s.roster[seat];
     if(s.state?.rivals&&!["won","lost"].includes(s.state.phase)){
       const gone=s.state.players.find(p=>p.id===seat);
-      if(gone)Rivals.eliminate(s.state,gone);
+      if(gone&&!gone.boarded)Rivals.eliminate(s.state,gone);
     }
     if(s.state&&!["won","lost"].includes(s.state.phase))s.state.players=s.state.players.filter(p=>p.id!==seat);
     seat=-1;
@@ -228,7 +236,7 @@ function link(s,c){
     if(s.state||s.links.size>=(s.bots?1:s.rivals?11:2)){c.send("full");setTimeout(()=>c.close(),400);return}
     seat=1;while(s.links.has(seat))seat++;
     s.links.set(seat,c);
-    const team=s.rivals&&!s.bots?s.sizes.indexOf(Math.min(...s.sizes)):0;
+    const team=s.bots&&s.public?1:s.rivals&&!s.bots?s.sizes.indexOf(Math.min(...s.sizes)):0;
     const kit=!s.bots&&!s.junior&&s.rivals&&!s.public&&Rivals.validKit(c.metadata?.kit)?c.metadata.kit:[];
     s.roster[seat]={team,kit};broadcast(s);
   });
@@ -241,14 +249,14 @@ function link(s,c){
     if(!s.host&&raw==="full"){fail(s,"Room full or already playing.");return}
     if(raw==="ping")return;
     let msg;try{msg=JSON.parse(raw)}catch{return}
-    if(!s.host&&!s.state&&!!msg?.bots===s.bots&&(!s.bots||(msg.id===1&&msg.rivals===true&&msg.duration>0&&msg.team===0&&msg.size===2))&&!!msg?.junior===s.junior&&(!s.junior||(msg.rivals===false&&msg.duration===0&&msg.id<=2&&Number.isInteger(msg.size)))&&(!s.public||msg?.rivals===true)&&msg?.room===true&&Number.isInteger(msg.id)&&msg.id>0&&msg.id<=11&&
-        [0,600,1800].includes(msg.duration)&&typeof msg.rivals==="boolean"&&Array.isArray(msg.sizes)&&msg.sizes.length===4){
+    if(!s.host&&!s.state&&!!msg?.bots===s.bots&&(!s.bots||(msg.id===1&&msg.rivals===true&&msg.duration>0&&msg.team===(s.public?1:0)&&msg.size===2))&&!!msg?.junior===s.junior&&(!s.junior||(msg.rivals===false&&msg.duration===0&&msg.id<=2&&Number.isInteger(msg.size)))&&(!s.public||msg?.rivals===true)&&msg?.room===true&&Number.isInteger(msg.id)&&msg.id>0&&msg.id<=11&&
+        [0,300,600,1800].includes(msg.duration)&&typeof msg.rivals==="boolean"&&Array.isArray(msg.sizes)&&msg.sizes.length===4){
       for(const key of ["id","team","sizes","size","duration","rivals"])s[key]=msg[key];
       showRoom(s);return;
     }
     if(s.host){
-      if(s.bots&&Array.isArray(msg)&&["pose","hit"].includes(msg[0])){
-        OakBots.accept(s.state,seat,msg);return;
+      if(s.state?.field&&Array.isArray(msg)){
+        Field.accept(s.state,seat,msg);return;
       }
       if(s.junior&&s.state&&[1,2,3].includes(msg?.wave)){
         const p=s.state.players.find(p=>p.id===seat);
@@ -259,7 +267,7 @@ function link(s,c){
       if(Array.isArray(msg)&&msg.length===3&&msg.every((v,i)=>i===2?typeof v==="boolean":Number.isFinite(v)&&Math.abs(v)<=1.01)){
         s.inputs[seat]=msg;s.at[seat]=now;
       }
-    }else if(s.id>0&&!["won","lost"].includes(s.state?.phase)&&(s.junior?Adventures.valid(msg):!msg?.junior&&H.valid(msg))&&!!msg.bots===s.bots&&!!msg.rivals===s.rivals&&(msg.duration||0)===s.duration&&msg.players.some(p=>p.id===s.id&&(!s.rivals||p.team===s.team))&&(!s.state||(msg.duration===s.state.duration&&msg.step>=s.state.step))){
+    }else if(s.id>0&&!["won","lost"].includes(s.state?.phase)&&(s.junior?Adventures.valid(msg):!msg?.junior&&H.valid(msg))&&!!msg.bots===(s.bots||!!s.duration)&&!!msg.rivals===(s.rivals||!!s.duration)&&(msg.duration||0)===s.duration&&msg.players.some(p=>p.id===s.id&&(!s.rivals||p.team===s.team))&&(!s.state||(msg.duration===s.state.duration&&msg.step>=s.state.step))){
       if(!s.state&&s.rivals){
         const mine=msg.players.find(p=>p.id===s.id);
         if(JSON.stringify(mine.kit)!==JSON.stringify(s.kit)){fail(s,"Kit mismatch. Your gear is safe.");return}
@@ -273,8 +281,8 @@ function link(s,c){
 }
 function report(msg){
   const s=session;
-  if(!s?.bots||!s.state)return;
-  if(s.host)OakBots.accept(s.state,s.id,msg);
+  if(!s?.state?.field)return;
+  if(s.host)Field.accept(s.state,s.id,msg);
   else if(s.links.has(0))send(s.links.get(0),JSON.stringify(msg));
 }
 function pulse(s){
@@ -292,15 +300,15 @@ function pulse(s){
     (s.junior?Adventures:H).tick(s.state,s.inputs);
     const frame=H.frame(s.state);
     for(const c of s.links.values())send(c,frame);
-  }else if(s.bots&&s.pose){
+  }else if(s.state.field&&s.pose){
     report(s.pose);
     s.pose[6]=0;
   }else if(s.links.has(0))send(s.links.get(0),JSON.stringify(s.inputs[s.id]||[0,0,false]));
 }
 function connect(host,pickup=false){
   if(junior&&(pickup||el("friends").hidden))return;
-  if(bots&&pickup)return;
-  const room=bots&&!host?el("duoCode").value.trim().toUpperCase():junior&&!host?el("friendCode").value.trim().toUpperCase():pickup?"MATCHAAA":host?code():el("invite").value.trim().toUpperCase();
+  if(bots&&pickup&&!familyLink)el("patrolTime").value="600";
+  const room=bots&&pickup?"DUELAAAA":bots&&!host?el("duoCode").value.trim().toUpperCase():junior&&!host?el("friendCode").value.trim().toUpperCase():pickup?"MATCHAAA":host?code():el("invite").value.trim().toUpperCase();
   if(!/^[A-HJ-NP-Z2-9]{8}$/.test(room)){say("Enter the eight characters from your host.");return}
   if(!window.Peer||!window.RTCPeerConnection){say("WebRTC unavailable. Try a current browser.");return}
   reset();el("host").disabled=el("join").disabled=true;say("Connecting…");
@@ -309,7 +317,7 @@ function connect(host,pickup=false){
   if(junior)el("exit").hidden=false;
   const mode=bots?-Number(el("patrolTime").value):junior?0:pickup?-600:Number(el("duration").value);
   const kit=!bots&&!junior&&!pickup&&el("risk").checked?packed:[];
-  const target=bots?"oak-standing-2-"+room:junior?"oak-lantern-1-"+room:pickup?prefix+"public":prefix+room;
+  const target=bots?"oak-standing-3-"+room:junior?"oak-lantern-1-"+room:pickup?prefix+"public":prefix+room;
   const peer=host?new Peer(target):new Peer();
   const s=session={host,bots,junior,public:pickup,kit,roster:{0:{team:0,kit}},rivals:mode<0,duration:Math.abs(mode),code:room,id:host?0:-1,peer,links:new Map(),inputs:{},at:{},state:null,beat:0};
   s.timeout=setTimeout(()=>fail(s,"Could not connect. Check the code or try another network."),22000);
@@ -338,9 +346,9 @@ el("copy").onclick=async()=>{try{await navigator.clipboard.writeText(el("code").
 el("launch").onclick=()=>{
   const s=session;if(!s?.host||!s.links.size||s.state)return;
   if(el("launch").disabled)return;
-  if(s.bots)s.state=OakBots.create([0,1],s.duration);
+  if(s.duration)s.state=Field.create([0,...s.links.keys()],s.duration,s.bots?(s.public?"versus":"duo"):s.rivals?"raid":"coop",s.roster,s.bots?Number(el("wood").value):0);
   else s.state=(s.junior?Adventures:H).create([0,...s.links.keys()],s.duration);
-  if(s.rivals&&!s.bots)Rivals.create(s.state,s.roster);
+  
   if(s.public)s.peer.disconnect();
   panel.close();document.getElementById("canvas")?.focus();
 };
@@ -369,7 +377,11 @@ window.OakSquad={
  leave:close,
  read(){return session?.state?H.frame(session.state):panel.open?"lobby":""},
  terrain(json){
-   if(session?.host&&session.state?.duration)Object.defineProperty(session.state,"walls",{value:JSON.parse(json),enumerable:false});
+   if(session?.host&&session.state?.duration){
+     const data=JSON.parse(json);
+     if(data.height&&session.state.field)Field.terrain(session.state,data);
+     Object.defineProperty(session.state,"walls",{value:data.walls||data,enumerable:false});
+   }
  },
  seat(){return session?.id??-1},
  pauseSolo(value){
@@ -377,12 +389,13 @@ window.OakSquad={
    if(s?.bots&&s.host)s.paused=value&&!s.links.size;
  },
  scout(x,y,z,yaw,run,change,dodge){
-   const s=session;if(!s?.bots||!s.state)return;
+   const s=session;if(!s?.state?.field)return;
    const round=n=>Math.round(n*1000)/1000;
    s.pose=["pose",round(x),round(y),round(z),round(yaw),run,round(change+(s.pose?.[6]||0)),dodge];
    if(s.host){report(s.pose);s.pose[6]=0}
  },
- impact(target,power,snare){report(["hit",target,power,snare])},
+ impact(target,power,snare,head=false){report(["hit",target,power,snare,head])},
+ command(action,a=0,b=0){report([action,a,b])},
  drive(x,z,fire){if(session?.state){session.inputs[session.id]=[x,z,fire];session.at[session.id]=performance.now()}}
 };
 window.addEventListener("pagehide",()=>{if(session?.peer)close()});

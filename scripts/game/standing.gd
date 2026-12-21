@@ -7,6 +7,23 @@ var units={}
 var partner
 var previous_hp=0.0
 var watch_camera
+var field=false
+var evacuation=false
+var drop_bird
+var riding=false
+var landing=false
+var exit_near=-1
+var last_armour=0
+var previous_hits=0
+var world=preload("res://scripts/world/match_wood.gd").new()
+var spectator=-1
+var witness=0
+var flight_nodes=[]
+var friendlies={}
+var partner_id=-1
+var touched={}
+var secured={}
+var awarded=false
 
 class MatchProfile extends Profile:
 	func save():
@@ -17,21 +34,57 @@ func setup(owner_squad,source,snapshot):
 	squad=owner_squad
 	var kit=MatchProfile.new()
 	kit.data=source.data.duplicate(true)
-	kit.data.quick=snapshot.duration==600
+	field=snapshot.get("field",false)
+	evacuation=snapshot.get("raid",false)
+	kit.data.quick=snapshot.duration<=600
 	kit.deploy(0)
 	kit.report.erase("chapter")
+	if field:
+		var me=snapshot.players.filter(func(u): return u.id==squad.me)[0]
+		kit.data.skills={"Combat":0,"Mobility":0,"Survival":0,"Scavenging":0}
+		kit.data.mastery={}
+		kit.data.rooms=[]
+		kit.data.easy=false
+		kit.data.species="Red"
+		kit.bag={"Sling":1,"Pebbles":30,"Dressing":2}
+		for id in me.kit: Catalog.add(kit.bag,id)
+		kit.bag[me.gun]=1
+		kit.bag[Catalog.GUNS[me.gun].ammo]=60 if evacuation else 24
 	start(kit,squad.main.sfx)
 	player.position=Oakwood.at(Vector2(-2*squad.me,69))+Vector3.UP*.35
+	if field:
+		clock.duration=snapshot.duration
+		clock.dusk=clock.duration*.8
+		clock.night=clock.duration*.9
+		var me=snapshot.players.filter(func(u): return u.id==squad.me)[0]
+		player.position=squad.pos(me)+Vector3.UP*.4
+		player.select(me.gun)
+		riding=me.airborne
+		if riding:
+			drop_bird=preload("res://scenes/bird.tscn").instantiate()
+			add_child(drop_bird)
+			drop_bird.position=player.position+Vector3.UP*3
+		for cache in forest.caches: cache.object.queue_free()
+		forest.caches.clear()
+		for b in snapshot.flights:
+			var craft=preload("res://scenes/bird.tscn").instantiate()
+			add_child(craft)
+			craft.hide()
+			flight_nodes.append(craft)
+			var pad=Woodland.beacon().attach(forest,squad.pos(b))
+			world.label(pad,b.name,Color("afff86"),2.9)
+		world.build(self,snapshot)
 	previous_hp=player.hp
 	player.view(0)
 	watch_camera=Camera3D.new()
 	add_child(watch_camera)
-	message("Stay inside the blue circle   •   Defeat the other teams")
+	message("Find supplies and call any open exit" if evacuation else "Jump off the eagle   •   Steer your leaf   •   Avoid the Swarm")
 
 func damage(target,amount,from,friendly,headshot=false,weapon_id=""):
 	if not friendly or target.dead or not target.has_meta("seat"): return
 	var power=clampi(roundi(amount),1,200)
-	if squad.bridge: squad.bridge.impact(target.get_meta("seat"),power,target.snared>0)
+	if field: squad.bridge.impact(target.get_meta("seat"),power,target.snared>0,headshot)
+	elif squad.bridge: squad.bridge.impact(target.get_meta("seat"),power,target.snared>0)
 	target.snared=0
 	target.visual.sting=1
 	last_victim=target
@@ -45,7 +98,11 @@ func damage(target,amount,from,friendly,headshot=false,weapon_id=""):
 	sound.play("ping" if headshot else "hit",.6)
 
 func send_pose():
+	if riding: return
 	var p=player.position
+	if field and last_armour!=player.armor:
+		squad.bridge.command("armour",roundi(player.armor))
+		last_armour=player.armor
 	player.position.x=clampf(p.x,-88,88)
 	player.position.z=clampf(p.z,-88,88)
 	if squad.bridge:
@@ -55,6 +112,7 @@ func send_pose():
 func sync_frame(snapshot):
 	clock.elapsed=snapshot.elapsed
 	var mine=squad.my_unit
+	if field: field_frame(snapshot,mine)
 	var ratio=player.traits[4]/100.0
 	var hp=mine.hp*ratio
 	if hp<previous_hp:
@@ -69,26 +127,31 @@ func sync_frame(snapshot):
 		player.camera.current=true
 	player.hp=hp
 	previous_hp=hp
-	if mine.out: watch_camera.current=true
+	if mine.out or mine.get("boarded",false): watch_camera.current=true
 	for u in snapshot.players:
 		var id=int(u.id)
 		if id==squad.me: continue
+		var hostile=u.team!=mine.team
 		if not units.has(id):
-			if u.bot:
+			if hostile:
 				var rival=spawn("Rival",squad.pos(u))
 				rival.set_meta("seat",id)
 				rival.max_hp=100
 				rival.visual.equip(u.gun)
 				units[id]=rival
 			else:
+				partner_id=id
 				partner=preload("res://scenes/squirrel.tscn").instantiate()
 				add_child(partner)
 				partner.build("Grey","Rifle")
 				partner.position=squad.pos(u)
 				units[id]=partner
 		var body=units[id]
-		body.visible=not u.out
-		if u.bot:
+		body.visible=not u.out and not u.get("boarded",false)
+		if hostile:
+			if body.weapon!=u.gun:
+				body.weapon=u.gun
+				body.visual.equip(u.gun)
 			body.hp=u.hp
 			body.collision_layer=2 if u.hp>0 else 0
 			if u.hp<=0: enemies.erase(body)
@@ -100,13 +163,17 @@ func sync_frame(snapshot):
 					squad.traces.append([body.center(),hit,.1])
 				body.visual.kick=1
 			squad.shots[id]=u.shots
-	if is_instance_valid(partner) and not snapshot.players.any(func(u): return not u.bot and u.id!=squad.me):
-		partner.hide()
+	for id in units:
+		if not snapshot.players.any(func(u): return u.id==id):
+			units[id].hide()
+			if units[id] is Enemy:
+				units[id].collision_layer=0
+				enemies.erase(units[id])
 
 func interpolate(dt):
 	for u in squad.state.players:
 		var id=int(u.id)
-		if id==squad.me or u.out: continue
+		if id==squad.me or u.out or u.get("boarded",false): continue
 		var body=units[id]
 		var target=squad.pos(u)
 		if not u.bot: target.y=u.get("y",target.y)
@@ -114,15 +181,129 @@ func interpolate(dt):
 		var old=body.position
 		body.position=old.lerp(target,weight)
 		body.rotation.y=lerp_angle(body.rotation.y,u.yaw,weight)
-		if u.bot:
+		if body is Enemy:
 			body.velocity=(body.position-old)/maxf(dt,.001)
 			body.detail()
 			if not body.visual.visible: continue
-		var visual=body.visual if u.bot else body
+		var visual=body.visual if body is Enemy else body
 		visual.pose(dt,6 if u.run else 0,"dead" if not u.hp else "aim" if u.delay>0 else "idle")
-	if squad.my_unit.out and is_instance_valid(partner):
-		var focus=partner.position+Vector3.UP
-		watch_camera.position=focus+Vector3(0,2,4).rotated(Vector3.UP,partner.rotation.y)
+	if squad.my_unit.out or squad.my_unit.get("boarded",false):
+		var live=squad.state.players.filter(func(u): return u.hp>0 and u.id!=squad.me)
+		if live.is_empty(): return
+		var friends=live.filter(func(u): return u.team==squad.my_unit.team)
+		var subject=units[int((friends[0] if friends else live[witness%live.size()]).id)]
+		var focus=subject.position+Vector3.UP
+		watch_camera.position=focus+Vector3(0,2,4).rotated(Vector3.UP,subject.rotation.y)
 		watch_camera.look_at(focus)
 	for t in squad.traces: t[2]-=dt
 	squad.traces=squad.traces.filter(func(t): return t[2]>0)
+
+func terrain():
+	var heights=[]
+	for z in range(-88,89):
+		var row=[]
+		for x in range(-88,89): row.append(snappedf(Oakwood.height(x,z),.01))
+		heights.append(row)
+	var pads=[]
+	for gate in levels.pads:
+		var b=gate.dest
+		pads.append({"x":gate.p.x,"y":gate.p.y,"z":gate.p.z,"dest":{"x":b.x,"y":b.y,"z":b.z},"target":gate.target})
+	return {"walls":squad.collision_map(),"height":heights,"pads":pads}
+
+func field_frame(s,mine):
+	if riding:
+		player.position=squad.pos(mine)
+		drop_bird.position=player.position+Vector3.UP*3.15
+		drop_bird.rotation.y=atan2(-s.flight.x,-s.flight.z)
+		player.yaw=drop_bird.rotation.y
+		player.view(0)
+		if not mine.airborne:
+			riding=false
+			landing=true
+			drop_bird.queue_free()
+			player.velocity=Vector3(s.flight.x,-2,s.flight.z)*4
+			sound.play("rush")
+	if mine.get("hurtAt",-1)>previous_hits:
+		previous_hits=mine.hurtAt
+		for u in s.players:
+			if u.id==mine.source:
+				player.direction=Vector2(u.x-mine.x,u.z-mine.z).angle()+PI*.5+player.yaw
+		if mine.armour<last_armour:
+			var spent=last_armour-mine.armour
+			player.armor_spent+=maxf(0,spent-player.bark)
+			player.bark=maxf(0,player.bark-spent)
+			player.refresh_armor()
+			last_armour=player.armor
+			if last_armour<=0: sound.play("snap")
+	if not mine.hp and not mine.out and not mine.get("boarded",false):
+		player.position=squad.pos(mine)
+		player.view(0)
+	if not mine.out:
+		var stocks={}
+		for token in mine.bag:
+			var item=token if token is String else squad.FINDS[int(token)]
+			var amount=1 if token is String else squad.AMOUNTS[int(token)]
+			Catalog.add(stocks,item,amount)
+		for id in stocks:
+			var amount=stocks[id]-touched.get(id,0)
+			if amount<=0: continue
+			Catalog.add(profile.bag,id,amount)
+			if id in Catalog.GUNS: Catalog.add(profile.bag,Catalog.GUNS[id].ammo,24)
+			player.sync()
+			if id in Catalog.GUNS:
+				player.select(id)
+				message(Catalog.tier(id)+"   •   "+Catalog.title(id))
+		for id in touched:
+			var spent=touched[id]-stocks.get(id,0)
+			if spent>0 and profile.bag.has(id): Catalog.add(profile.bag,id,-mini(spent,profile.bag[id]))
+		touched=stocks
+	for i in s.flights.size():
+		var b=s.flights[i]
+		var craft=flight_nodes[i]
+		if b.due>0 and not craft.visible: sound.play("call")
+		craft.visible=b.due>0
+		if craft.visible:
+			var pad=squad.pos(b)
+			craft.approach(pad,pad,maxf(0,b.due-s.elapsed),.05)
+			world.flare(self,pad,i)
+		else: world.clear_flare(i)
+	world.frame(self,s,mine)
+
+func tick(dt,c):
+	if field and riding:
+		drop_bird.flap(dt)
+		prompt="Jump   •   Choose landing"
+		if c.has("use") or c.has("jump") or c.jump_held: squad.bridge.command("drop")
+		return
+	if landing:
+		if player.is_on_floor() or player.climbing: landing=false
+		else:
+			c.jump_held=true
+			player.stamina=player.traits[3]
+	if field and squad.my_unit.get("snared",0)>squad.state.step: c.move=Vector2.ZERO
+	super.tick(dt,c)
+	if field: world.bounce(self)
+
+func contextual():
+	super.contextual()
+	if not field: return
+	exit_near=-1
+	if not evacuation or gate: return
+	for i in squad.state.flights.size():
+		var b=squad.state.flights[i]
+		if player.position.distance_to(squad.pos(b))>4: continue
+		if b.due>0:
+			prompt="Boarding in %ds"%maxi(0,ceili(b.due-clock.elapsed))
+		elif b.open>clock.elapsed or b.close<clock.elapsed+b.wait: prompt="Exit closed"
+		elif i==3 and 5 not in squad.my_unit.bag: prompt="Need a battery for the tunnel"
+		elif i==4 and 11 not in squad.my_unit.bag: prompt="Find seeds for the pigeon"
+		else:
+			exit_near=i
+			prompt="Call "+b.name+"   •   %ds"%b.wait
+		return
+
+func interact():
+	if field and exit_near>=0:
+		squad.bridge.command("call",exit_near)
+		return
+	super.interact()

@@ -1,0 +1,64 @@
+extends SceneTree
+class MockRoom:
+	var snapshot
+	var sent=[]
+	var hits=[]
+	var slot=0
+	func read(): return JSON.stringify(snapshot)
+	func seat(): return slot
+	func terrain(value): assert(JSON.parse_string(value).size()>2)
+	func scout(x,y,z,yaw,run,change,dodge): sent.append([x,y,z,yaw,run,change,dodge])
+	func impact(id,power,snare,_head=false): hits.append([id,power,snare])
+	func pauseSolo(_value): pass
+	func command(_name,_n=0,_b=0): pass
+	func selected(): return "[]"
+	func leave(): pass
+
+func _initialize():
+	if not "--test-profile" in OS.get_cmdline_user_args():
+		quit(2)
+		return
+	run.call_deferred()
+
+func run():
+	var game=load("res://scenes/main.tscn").instantiate()
+	root.add_child(game)
+	game.menus.change("Title")
+	var room=MockRoom.new()
+	var sq=game.squad
+	sq.bridge=room
+	var pad=game.controls
+	var kit=game.profile.data.kit.duplicate()
+	for kind in ["solo","raid","duo","versus"]:
+		var s=JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("OAK_TEST_DIR")+"/"+kind+".json"))
+		room.snapshot=s
+		sq.waiting=true
+		for n in 4: await physics_frame
+		var r=game.raid
+		assert(r.field and r.evacuation==s.raid)
+		s.players[0].airborne=false
+		s.players[0].bag=[7,4]
+		s.players[0].y=2
+		s.players[0].hp=90
+		s.players[0].x=1
+		s.players[0].z=63
+		s.step+=1
+		for n in 6: await physics_frame
+		assert(r.profile.bag.has("Rifle") and r.profile.bag.has("Vest"))
+		game.menus.change("Map")
+		await process_frame
+		game.menus.change("")
+		s.players[0].place=1
+		s.players[0].boarded=s.raid
+		s.phase="won"
+		s.step+=1
+		for n in 3: await physics_frame
+		assert(sq.banked)
+		var xp=game.profile.data.xp
+		s.step+=1
+		await physics_frame
+		assert(game.profile.data.xp==xp)
+		sq.leave_match()
+		await process_frame
+		print("PASS ",kind)
+	quit()

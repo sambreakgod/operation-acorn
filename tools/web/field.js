@@ -17,7 +17,7 @@ function feed(s,text){
  s.feed.push({text,until:s.step+100});
  s.feed=s.feed.slice(-3);
 }
-function create(ids,duration,mode,roster){
+function create(ids,duration,mode,roster,map=0){
  const raid=["raid","coop"].includes(mode);
  const extra=raid?Math.max(3,10-ids.length):12;
  const npc=Array.from({length:extra},(_,i)=>i+(raid?12:2));
@@ -25,8 +25,8 @@ function create(ids,duration,mode,roster){
  const solo=mode==="solo"||mode==="versus";
  const angle=Math.random()*Math.PI*2;
  Object.assign(s,{field:true,bots:true,mode,raid,phase:"standing",feed:[],draw:false,
-  flight:{x:Math.sin(angle),z:Math.cos(angle)},pings:[],rounds:[],events:[],flights:[],exit:-1,
-  map:Math.floor(Math.random()*3),zone:{x:0,z:0,r:132},stage:0});
+  broken:[],flight:{x:Math.sin(angle),z:Math.cos(angle)},pings:[],rounds:[],events:[],flights:[],exit:-1,
+  map,zone:{x:0,z:0,r:132},stage:0});
  const roles={};
  for(const [i,id] of [...ids,...npc].entries()){
    const bot=npc.includes(id);
@@ -167,6 +167,18 @@ function accept(s,id,m){
  }
  if(op==="drop"&&p.airborne){p.airborne=false;p.glide=1;return}
  if(p.airborne)return;
+ if(op==="armour"&&Number.isInteger(n)&&n>=0&&n<=140){p.armour=n;return}
+ if(op==="break"&&Number.isInteger(n)&&n>=0&&n<5&&!s.broken.includes(n)){
+  const [x,z]=[[8,40],[-21,48],[39,-22],[-42,19],[1,-52]][n];
+  const at={x,z,y:ground(s,{x,z})};
+  if(R.dist(p,at)>110)return;
+  s.broken.push(n);
+  for(const q of s.players)if(live(q)&&R.dist(q,at)<(n%2?4:7)){
+   q.cause=n%2?"Falling acorn":"Bees";R.hurt(q,n%2?65:30);q.snared=s.step+35;
+  }
+  feed(s,n%2?"Acorn fell!":"Hive burst!");
+  return;
+ }
  if(op==="call"&&s.raid)return call(s,p,n);
  if(op==="pose"){
   const [,x,y,z,yaw,run,change,dodge]=m;
@@ -287,7 +299,7 @@ function resolve(s){
 function valid(s,unit){
  const list=(a,n)=>Array.isArray(a)&&a.length<=n;
  const point=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Math.max(Math.abs(v.x),Math.abs(v.z))<=150;
- if(!s||s.field!==true||!s.bots||!["solo","hard","duo","versus","raid","coop"].includes(s.mode)||
+ if(!s||!list(s.broken,5)||!s.broken.every(n=>Number.isInteger(n)&&n>=0&&n<5)||s.field!==true||!s.bots||!["solo","hard","duo","versus","raid","coop"].includes(s.mode)||
   !["won","lost","standing"].includes(s.phase)||![300,600,1800].includes(s.duration)||
   !Number.isInteger(s.step)||s.step<0||!Number.isFinite(s.elapsed)||!Number.isFinite(s.timer)||
   !point(s.zone)||!point(s.flight)||!Number.isInteger(s.stage)||s.stage<0||s.stage>5||

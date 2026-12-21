@@ -87,7 +87,7 @@ func _draw():
 		text_at(Vector2(info+15,top+25),raid.location.to_upper(),GOLD,16)
 		text_at(Vector2(info+15,top+51),"UNDERGROUND   /   SHELTER" if raid.levels.layer(player.position)==2 else raid.levels.LABEL[raid.levels.layer(player.position)].to_upper()+"   /   "+raid.sky.phase.to_upper(),CREAM,13)
 	plate(Vector2(right-193,top),Vector2(193,51))
-	text_at(Vector2(right-178,top+32),clock.phase(),GOLD,14)
+	text_at(Vector2(right-178,top+32),("Rescue" if raid.evacuation else "Swarm") if raid.standing else clock.phase(),GOLD,14)
 	text_at(Vector2(right-90,top+34),RaidClock.stamp(ceil(clock.duration-clock.elapsed)),CREAM,25)
 	var nearest=INF
 	var index=0
@@ -102,7 +102,9 @@ func _draw():
 		var zone=raid.squad.state.zone
 		offset=Oakwood.at(Vector2(zone.x,zone.z))-player.position
 		if Oakwood.flat(offset).length()>zone.r and player.ads<.5: guide_arrow(offset,MINT)
-		text_at(Vector2(x,top+31),"LAST TEAM STANDING   •   %d teams"%raid.squad.state.left,GOLD,19,true)
+		if raid.field:
+			text_at(Vector2(x,top+31),raid.squad.headline(),GOLD,18,true)
+		else: text_at(Vector2(x,top+31),"LAST TEAM STANDING   •   %d teams"%raid.squad.state.left,GOLD,19,true)
 	elif raid.story and not raid.story.ready and clock.beacon==-1:
 		var goal=raid.story.objective
 		offset=raid.story.point-player.position
@@ -465,6 +467,7 @@ func draw_map():
 		draw_line(center+Vector2(a,-b),center+Vector2(a,b),Color("a9e6fb37"))
 		draw_line(center+Vector2(-b,a),center+Vector2(b,a),Color("a9e6fb37"))
 	atlas(center,scale_map)
+	if raid.standing and raid.field: raid.squad.map_overlay(self,center,scale_map,chart)
 	if raid.story and not raid.story.ready and chart==raid.levels.layer(raid.story.point):
 		var pin=center+Oakwood.flat(raid.story.point)*scale_map
 		draw_arc(pin,14,0,TAU,24,GOLD,4)
@@ -484,7 +487,7 @@ func draw_map():
 		var p=center+Oakwood.PLACES[name_]*scale_map
 		draw_circle(p,8,GOLD)
 		text_at(p+Vector2(0,24 if name_=="Mushroom Grove" else -15),name_,CREAM,17,true)
-	if raid.standing:
+	if raid.standing and not raid.evacuation:
 		var zone=raid.squad.state.zone
 		draw_arc(center+Vector2(zone.x,zone.z)*scale_map,zone.r*scale_map,0,TAU,96,MINT,3)
 	for i in raid.forest.beacons.size():
@@ -495,7 +498,7 @@ func draw_map():
 		draw_circle(point,7,CREAM)
 		draw_line(point,point+Vector2.UP.rotated(-raid.player.yaw)*24,CREAM,4)
 	text_at(Vector2(59,85),"OAKWOOD",GOLD,31)
-	text_at(Vector2(59,123),"◆  Extraction",MINT)
+	text_at(Vector2(59,123),"◆  Next circle" if raid.standing and not raid.evacuation else "◆  Extraction",MINT)
 	text_at(Vector2(59,155),"●  Your position",CREAM)
 	text_at(Vector2(59,187),"●  Landmark",GOLD)
 	for name_ in Oakwood.DENS:
@@ -557,7 +560,7 @@ func minimap(player,clock):
 		for unit in raid.squad.state.players:
 			if unit.out or unit.id==raid.squad.me: continue
 			var diff=projection*(Vector2(unit.x,unit.z)-origin)
-			if not unit.bot or diff.length()<45: draw_circle(center+diff.limit_length(74),5,RED if unit.bot else GOLD)
+			if unit.team==raid.squad.my_unit.team or diff.length()<45: draw_circle(center+diff.limit_length(74),5,GOLD if unit.team==raid.squad.my_unit.team else RED)
 	var world=raid.levels
 	var level=world.layer(player.position)
 	if level:

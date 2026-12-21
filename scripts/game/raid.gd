@@ -286,7 +286,9 @@ func projectiles(dt):
 		if impact:
 			var target=impact.collider
 			var tint=""
-			if barricades.pieces.has(target):
+			if standing and target.has_meta("hazard"):
+				self.squad.bridge.command("break",target.get_meta("hazard"))
+			elif barricades.pieces.has(target):
 				barricades.hit(self,target,bullet.power)
 			elif target==player:
 				if not player.timing.evade(player): player.hurt(bullet.power,bullet.start)
