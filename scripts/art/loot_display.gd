@@ -5,16 +5,18 @@ extends RefCounted
 var models={}
 const PRIZES=preload("res://scripts/world/treasures.gd").NAMES
 
+const Pickups=preload("res://scripts/art/gear_pickups.gd")
+const GEAR=["Helmet","Pack","Vest","Sight","Medkit","Acorn grenade","Bark plate","Battery","Wild honey"]
+const HINGE=Vector3(0,.56,-.43)
 var shafts={}
+var open_box:Mesh
+var open_lid:Mesh
+
 func satchel():
 	var m=Carve.new()
-	m.oval(Vector3(0,.42,0),Vector3(.51,.48,.35),"17596b",10,6)
-	m.block(Vector3(0,.38,.28),Vector3(.71,.44,.23),"218d82")
-	m.beam(Vector3(-.46,.77,0),Vector3(.46,.77,0),.184,.184,"f69e39")
-	for s in [-1,1]:
-		m.block(Vector3(s*.24,.42,.399),Vector3(.09,.51,.045),"523128")
-		m.block(Vector3(s*.24,.45,.433),Vector3(.145,.123,.041),"ffdb51")
-		m.beam(Vector3(.28*s,.77,0),Vector3(.34*s,.77,0),.199,.199,"613a32")
+	Pickups.pack(m,false,true)
+	for i in m.v.size():
+		m.v[i]=m.v[i]*1.49+Vector3.UP*.36
 	return m.bake()
 
 func beacon(entry):
@@ -54,7 +56,7 @@ func refresh(entry):
 		if key in PRIZES or key in Catalog.CHARMS:
 			id=key
 			break
-		if key not in Catalog.GUNS and key not in ["Helmet","Pack","Vest","Sight","Medkit","Acorn grenade","Bark plate"]: continue
+		if key not in Catalog.GUNS and key not in GEAR: continue
 		if id=="" or Catalog.ITEMS[key][2]>Catalog.ITEMS[id][2]: id=key
 	if entry.get("featured","")==id: return
 	entry.featured=id
@@ -102,8 +104,11 @@ func refresh(entry):
 	preview.scale=Vector3.ONE*size
 	preview.position.y=.8+.64*size
 	if id in Catalog.GUNS:
-		preview.rotation.y=PI*.5
-		preview.position.x=preview.mesh.get_aabb().get_center().z*-size
+		# Turn the slingshot so both fork tips and the pouch remain visible.
+		preview.rotation.y=.61 if id=="Sling" else PI*.5
+		var center=preview.mesh.get_aabb().get_center().rotated(Vector3.UP,preview.rotation.y)
+		preview.position.x=-center.x*size
+		preview.position.z=-center.z*size
 		if id=="Bow": preview.position.y+=.34
 	entry.object.add_child(preview)
 	entry.preview=preview
@@ -118,9 +123,7 @@ func build(id):
 	if id in Catalog.GUNS:
 		return preload("res://scripts/art/weapon.gd").mesh_for(id,{})
 	var m=Carve.new()
-	var ink="25344a"
 	var gold="ffca39"
-	var green="128682"
 	match id:
 		"Breeze feather","Hunter fang","Queen heart":
 			var tint=Catalog.COLORS[Catalog.ITEMS[id][2]]
@@ -143,55 +146,47 @@ func build(id):
 					m.oval(Vector3(.13*side,.09,0),Vector3(.18,.19,.16),"ec3856",9,4)
 				m.beam(Vector3.UP*.08,Vector3.DOWN*.34,.294,.015,"b81246",8)
 				m.oval(Vector3(0,0,.2),Vector3(.09,.12,.07),tint,6,4)
-		"Pack","Medkit":
-			var medic=id=="Medkit"
-			m.block(Vector3.ZERO,Vector3(.63,.48,.34),"dd4854" if medic else green)
-			m.beam(Vector3(-.33,.24,0),Vector3(.33,.24,0),.105,.105,ink)
-			for side in [-1,1]:
-				var pos=Vector3(0,0,.18*side)
-				if medic:
-					for angle in [0,PI/2]: m.block(pos,Vector3(.3,.09,.04),"fff4dc",Vector3(0,0,angle))
-				else:
-					for x in [-.17,.17]:
-						m.block(pos+Vector3.RIGHT*x,Vector3(.08,.5,.05),ink)
-						m.block(pos*1.19+Vector3.RIGHT*x,Vector3(.12,.1,.03),gold)
-		"Helmet":
-			m.oval(Vector3.ZERO,Vector3(.39,.27,.36),green,14)
-			m.beam(Vector3.DOWN*.13,Vector3.DOWN*.04,.405,.405,ink,16)
-			m.block(Vector3(0,.02,.35),Vector3(.25,.14,.08),gold)
-		"Vest":
-			m.block(Vector3.ZERO,Vector3(.6,.55,.33),ink)
-			for x in [-.21,.21]: m.oval(Vector3(x,.27,0),Vector3(.12,.13,.16),green)
-			for i in 3: m.block(Vector3(0,.14-i*.16,.18),Vector3(.53,.12,.06),green)
+		"Pack","Medkit": Pickups.pack(m,id=="Medkit")
+		"Helmet": Pickups.helmet(m)
+		"Vest": Pickups.vest(m)
+		"Wild honey": Pickups.honey(m)
+		"Battery": Pickups.battery(m)
 		"Sight":
-			m.beam(Vector3.LEFT*.28,Vector3.RIGHT*.28,.14,.14,ink)
-			for x in [-.26,.26]: m.beam(Vector3.RIGHT*x,Vector3.RIGHT*x*1.13,.16,.16,"57ffe2")
-			m.block(Vector3.DOWN*.16,Vector3(.34,.12,.19),gold)
+			preload("res://scripts/art/woodcraft.gd").scope(m,Vector3(0,.05,.334),.669,.174)
+			m.block(Vector3(0,-.131,.05),Vector3(.189,.091,.352),gold)
+			for i in m.v.size():
+				m.v[i]=m.v[i].rotated(Vector3.UP,PI*.5)
+				m.normals[i]=m.normals[i].rotated(Vector3.UP,PI*.5)
 	return m.bake()
 
-# Preserve the chest's collision and all loot state while replacing the closed lid.
+# The closed and open crate share the same parts. Each lid pivots independently.
 func open_chest(entry):
 	if entry.drop or entry.has("lid"): return
-	var chest=Carve.new()
-	chest.block(Vector3.UP*.32,Vector3(1.15,.64,.83),"167877")
-	chest.block(Vector3.UP*.644,Vector3(.98,.022,.7),"352336")
-	for side in [-1,1]:
-		chest.block(Vector3(side*.39,.34,0),Vector3(.11,.68,.91),"ff9126")
-		chest.oval(Vector3(side*.21,.65,.06),Vector3(.19,.12,.17),"ffcf46")
-	entry.object.mesh=chest.bake()
-	var lid=Carve.new()
-	lid.block(Vector3.BACK*.44,Vector3(1.19,.117,.872),"19bea7")
-	lid.block(Vector3(0,.07,.44),Vector3(.26,.024,.26),"ffbe39",Vector3(0,.785,0))
-	entry.lid=lid.attach(entry.object,Vector3(0,.71,-.436))
+	if not open_box:
+		var chest=Carve.new()
+		Woodland.crate_base(chest,Vector3.ZERO)
+		for side in [-1,1]:
+			chest.oval(Vector3(side*.21,.286,.06),Vector3(.19,.16,.17),"ffcf46")
+		open_box=chest.bake()
+		var lid=Carve.new()
+		Woodland.crate_lid(lid,-HINGE)
+		open_lid=lid.bake()
+	entry.object.mesh=open_box
+	entry.lid=MeshInstance3D.new()
+	entry.lid.mesh=open_lid
+	entry.object.add_child(entry.lid)
+	entry.lid.position=HINGE
 	entry.lid.create_tween().tween_property(entry.lid,"rotation:x",-1.84,.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func inspect_mesh(id):
-	if id in Catalog.CHARMS or id in PRIZES or id in Catalog.GUNS or id in ["Helmet","Pack","Vest","Sight","Medkit","Acorn grenade","Bark plate"]: return build(id)
+	if id in Catalog.CHARMS or id in PRIZES or id in Catalog.GUNS or id in GEAR:
+		if not models.has(id): models[id]=build(id)
+		return models[id]
 	var m=Carve.new()
 	if id=="Acorns":
 		preload("res://scripts/art/forest_gear.gd").nut(m,Vector3.ZERO,.4)
-	elif id in ["Amber","Royal resin","Royal jelly","Battery","Antidote"]:
-		var col={"Amber":"ff9623","Battery":"29aeef","Antidote":"60e599"}.get(id,"ce76ff")
+	elif id in ["Amber","Royal resin","Royal jelly","Antidote"]:
+		var col={"Amber":"ff9623","Antidote":"60e599"}.get(id,"ce76ff")
 		m.beam(Vector3.DOWN*.38,Vector3.UP*.32,.27,.27,col,10)
 		for s in [-1,1]:
 			m.beam(Vector3.UP*.32*s,Vector3.UP*.41*s,.29,.29,"65302a",10)

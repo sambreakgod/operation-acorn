@@ -27,8 +27,12 @@ static func grenade():
 	for i in 8:
 		var d=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/8)
 		m.beam(d*.17,d*.15+Vector3.DOWN*.117,.012,.009,"9b3824",4)
-	m.beam(Vector3.DOWN*.04,Vector3.UP*.024,.18,.18,"385537",10)
+	m.beam(Vector3.DOWN*.04,Vector3.UP*.024,.18,.18,"176862",10)
 	m.beam(Vector3.UP*.008,Vector3.UP*.024,.185,.185,"ffca42",10)
+	for side in [-1,1]:
+		var rivet=Vector3(0,-.011,.183*side)
+		m.oval(rivet,Vector3(.045,.046,.019),"ffbf25",7,4)
+		m.oval(rivet+Vector3.BACK*.014*side,Vector3(.026,.027,.012),"ef4323",6,3)
 	leaf(m,Vector3(.024,.242,0),Vector3(-.254,.328,.025),Vector3(.02,.043,.102),"8ad638")
 	for i in 12:
 		var p=Vector3(.105,.299,0)
@@ -53,6 +57,13 @@ static func bark(m,p,width,height,angle=0.0):
 static func plate():
 	var m=Carve.new()
 	bark(m,Vector3.ZERO,.72,.43)
+	for side in [-1,1]:
+		m.block(Vector3(.222*side,0,.021),Vector3(.063,.429,.111),"92401d")
+		for y in [-.117,.117]:
+			var p=Vector3(.222*side,y,.015)
+			m.beam(p+Vector3.FORWARD*.069,p+Vector3.BACK*.074,.032,.033,"ffb12c")
+	var base=Vector3(-.112,-.064,.064)
+	leaf(m,base,base+Vector3(.234,.141,.01),Vector3(-.043,.07,.014),"94c532")
 	return m
 
 static func wear(actor):
