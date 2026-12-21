@@ -92,6 +92,7 @@ func _draw():
 	var nearest=INF
 	var index=0
 	for i in raid.forest.beacons.size():
+		if raid.rescue and not raid.rescue.available(raid,i): continue
 		var delta=raid.forest.beacons[i].position-player.position
 		if delta.length()<nearest:
 			nearest=delta.length()
@@ -273,6 +274,9 @@ func _draw():
 		text_at(Vector2(right-265,base-21),"%02d"%min(player.loaded[player.weapon],player.rounds(player.weapon)),CREAM,31)
 		text_at(Vector2(right-208,base-22),"/  %d   %s"%[max(0,player.rounds(player.weapon)-player.loaded[player.weapon]),Catalog.title(w.ammo)],CREAM,16)
 		text_at(Vector2(right-68,base-22),"%d%%"%player.wear[player.weapon],GOLD,14)
+	if not raid.standing and not raid.story:
+		var value=preload("res://scripts/ui/salvage.gd").value(raid.profile.bag)
+		text_at(Vector2(x,top+60),"Bag  %d acorns    /    "%value+Profile.Winter.goal(raid.profile),CREAM,15,true)
 	if controls.mobile: touch_layout()
 	else:
 		text_at(Vector2(x,base-60),"B   Acorn ×%d      T   Snare ×%d"%[raid.gear.stock(raid.player),raid.gear.traps],GOLD,16,true)
@@ -472,6 +476,7 @@ func draw_map():
 		var pin=center+Oakwood.flat(raid.story.point)*scale_map
 		draw_arc(pin,14,0,TAU,24,GOLD,4)
 		text_at(pin+Vector2(0,-19),raid.story.objective,GOLD,16,true)
+	if raid.rescue and chart==2: text_at(center+Vector2(0,57)*scale_map,"Burrow  •  1 battery",GOLD,17,true)
 	if chart:
 		Encounters.map(self,center,scale_map)
 		return
@@ -492,7 +497,15 @@ func draw_map():
 		draw_arc(center+Vector2(zone.x,zone.z)*scale_map,zone.r*scale_map,0,TAU,96,MINT,3)
 	for i in raid.forest.beacons.size():
 		if raid.standing: break
-		text_at(center+Oakwood.flat(raid.forest.beacons[i].position)*scale_map,"◆ "+raid.vaults.calls[i],MINT,18,true)
+		if raid.rescue and i==3: continue
+		var line="◆ "+raid.vaults.calls[i]
+		var tint=MINT
+		if raid.rescue:
+			if not raid.rescue.available(raid,i):
+				line+="  closed"
+				tint=RED
+			else: line+="  "+RaidClock.stamp(raid.rescue.ends(raid,i)-raid.rescue.delay(i)-raid.clock.elapsed)
+		text_at(center+Oakwood.flat(raid.forest.beacons[i].position)*scale_map,line,tint,16,true)
 	var point=center+Oakwood.flat(raid.player.position)*scale_map
 	if raid.levels.layer(raid.player.position)==0:
 		draw_circle(point,7,CREAM)

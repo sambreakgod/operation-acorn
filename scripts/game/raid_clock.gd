@@ -24,13 +24,13 @@ func sky_time():
 	if elapsed<=night: return remap(elapsed,dusk,night,1440.0,1620.0)
 	return remap(elapsed,night,duration,1620.0,1800.0)
 
-func can_call():
-	return not done and beacon==-1 and elapsed<=duration-30
+func can_call(wait=30):
+	return not done and beacon==-1 and elapsed<=duration-wait
 
-func call_bird(index):
-	if not can_call(): return false
+func call_bird(index,wait=30):
+	if not can_call(wait): return false
 	beacon=index
-	arrival=elapsed+30.0
+	arrival=elapsed+wait
 	return true
 
 func advance(dt,inside,alive):

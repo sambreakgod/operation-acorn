@@ -1,13 +1,14 @@
 class_name Profile
 extends RefCounted
 
+const Winter=preload("res://scripts/game/winter.gd")
 const Treasures=preload("res://scripts/world/treasures.gd")
 const Lockers=preload("res://scripts/game/lockers.gd")
 const PETS=["Rabbit","Hedgehog","Robin","Frog"]
 const Wardrobe=preload("res://data/wardrobe.gd")
 var path = "user://oakwood.json"
 var data = {
-	"league":0,"wins":0,"mastery":{}, "lockers":[{}],"trim":"Clover",
+	"winter":Winter.fresh(),"league":0,"wins":0,"mastery":{}, "lockers":[{}],"trim":"Clover",
 	"version":1, "easy":true, "quick":false, "auto_fire":false, "auto_sprint":false, "style":Wardrobe.DEFAULT.duplicate(), "camera":0, "pet":"Rabbit", "coins":110, "xp":0, "species":"Red", "pouch":2,
 	"unlocked":["Red","Grey"], "stash":{"Pistol":1,"Seeds":30,"Medkit":1},
 	"kit":{}, "stats":{"harvest":0,"kills":0,"escapes":0,"night":0,"explored":0,"queens":0},
@@ -125,7 +126,7 @@ func workshop(id,action):
 	var kit=data.kit.duplicate()
 	match action:
 		"craft":
-			var bill=plan.cost if plan else Catalog.PARTS[id].cost
+			var bill=Winter.bill(data,id)
 			for item in bill:
 				if stash.get(item,0)<bill[item]: return "Need more "+item+" in storage"
 				Catalog.add(stash,item,-bill[item])
@@ -290,6 +291,7 @@ func finish(reason,elapsed):
 		for id in bag:
 			if Catalog.ITEMS[id][1]>0: Catalog.add(secure,id,bag[id])
 	report.found=secure.duplicate()
+	if reason=="Extracted": Winter.returned(self)
 	for id in secure:
 		if id=="Acorns": data.coins+=secure[id]
 		else: Catalog.add(data.stash,id,secure[id])
@@ -306,6 +308,8 @@ func progress_award(elapsed):
 
 func validated(raw):
 	if typeof(raw)!=TYPE_DICTIONARY or raw.get("version")!=1: return false
+	if not raw.has("winter"): raw.winter=Winter.fresh()
+	if not Winter.validate(self,raw.winter): return false
 	for key in ["league","wins"]:
 		if not raw.has(key): raw[key]=0
 	if not raw.has("mastery"): raw.mastery={}

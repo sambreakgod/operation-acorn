@@ -194,6 +194,12 @@ func choose_target():
 		if not is_instance_valid(agent) or agent==self or agent.hp<=0: continue
 		var dist=position.distance_to(agent.position)
 		if agent==raid.player:
+			if rival and raid.rescue:
+				if tactics.role=="Guide" and hp>=cfg[0]: continue
+				if tactics.role=="Trickster" and dist>6: continue
+				if tactics.role=="Collector" and dist>9: continue
+				if tactics.role=="Skittish": retreat=2.6
+				if tactics.role=="Opportunist" and agent.hp>55 and dist>6: continue
 			if raid.stealth.unseen(agent,self,dist): continue
 			dist/=raid.sky.visibility_at(agent.position)
 			dist*=1+(.52 if agent.low else 0.0)+(.2 if agent.species=="Black" else 0.0)+agent.profile.data.skills.Survival*.04

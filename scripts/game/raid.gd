@@ -58,13 +58,14 @@ var fast=false
 var easy=false
 var supply=null
 var loot_fits=false
-# Total active AI, including the three rival scouts. Keep room for the Queen.
+# Total active AI, including rival scouts. Keep room for the Queen.
 const PATROL_LIMIT=19
 const NIGHT_LIMIT=23
 const AI_LIMIT=25
 const PATROL_INTERVAL=240.0
 var reinforcement=PATROL_INTERVAL
 
+var rescue
 var standing=false
 var story
 
@@ -122,10 +123,15 @@ func start(save_data,audio,entry_level=0,chapter=-1):
 		["Dragonfly",40,19],["Fox",32,25],["Centipede",82,-8]]:
 		var bug=spawn(group[0],Oakwood.at(Vector2(group[1],group[2]))+Vector3.UP*.44)
 		if bug.kind in ["Stag","Ladybird"]: bug.armour.fit(bug,36)
+	var swarm=chapter<0 and not easy and preload("res://scripts/game/winter.gd").CLIMATES[profile.data.winter.raids%8]=="Hornet swarm"
 	for i in range(-1,2):
+		if swarm and i!=0: continue
 		spawn("Ant",Vector3(-38+i*2,-4.69,-30))
 	message("Walk up to the crate to collect supplies" if easy else "Supply crate ahead   /   E to loot   •   M for map")
 
+	if chapter<0 and not easy:
+		rescue=preload("res://scripts/game/rescue.gd").new()
+		rescue.start(self,entry_level)
 	if chapter>=0:
 		story=preload("res://scripts/game/harvest.gd").new(chapter)
 		if chapter!=5: clock.queen_at=clock.night
@@ -426,6 +432,9 @@ func interact():
 		prompt=""
 		return
 	if near:
+		if rescue and near.get("search",false):
+			rescue.search(self,near)
+			return
 		var label=near.place
 		var treasure=near.get("treasure",-1)
 		var equip=easy and label=="Forward supply" and player.slots.size()==1 and not player.hatchet
@@ -462,7 +471,7 @@ func interact():
 		prompt=""
 	elif exit_index!=-1 and story and not story.ready:
 		message("First: "+story.objective)
-	elif exit_index!=-1 and clock.call_bird(exit_index):
+	elif exit_index!=-1 and (not rescue or (clock.can_call(rescue.delay(exit_index)) and rescue.permit(self,exit_index))) and clock.call_bird(exit_index,30 if not rescue else rescue.delay(exit_index)):
 		var p=forest.beacons[exit_index].position
 		vaults.defend_village(self,p)
 		noise(p,18 if easy else 38)
@@ -472,6 +481,7 @@ func interact():
 		bird=preload("res://scenes/bird.tscn").instantiate()
 		add_child(bird)
 		bird.rotation.y=PI
+		if rescue: rescue.called(self,exit_index)
 		sound.play("call")
 		message("Stay inside the ring until pickup" if easy else "Beacon live  •  Return to the ring for pickup")
 		prompt=""
@@ -529,9 +539,12 @@ func contextual():
 		return
 	if standing: return
 	for i in forest.beacons.size():
-		if p.distance_to(forest.beacons[i].position)<=3.96 and clock.can_call():
+		if p.distance_to(forest.beacons[i].position)<=3.96 and clock.can_call(rescue.delay(i) if rescue else 30):
 			near=null
 			exit_index=i
+			if rescue:
+				prompt=rescue.prompt(self,i)
+				return
 			if story and not story.ready:
 				prompt="First: "+story.objective
 				return
@@ -625,11 +638,17 @@ func tick(dt,c):
 		forest.pond_fx.tick(player,dt)
 		wildlife.tick(self,dt)
 		return
+	if rescue: rescue.check(self,dt)
 	var before=clock.elapsed
 	var inside=false
 	if clock.beacon!=-1:
 		var p=forest.beacons[clock.beacon].position
 		inside=player.position.distance_to(p)<=4
+		if rescue and not inside and not rescue.arrival_window and clock.elapsed+dt>=clock.arrival:
+			rescue.arrival_window=true
+			clock.arrival=minf(clock.duration,clock.arrival+4)
+			message("Board now   •   Four seconds")
+		if rescue and rescue.arrival_window and inside: clock.arrival=clock.elapsed
 		var left=max(clock.arrival-clock.elapsed,0)
 		events.woods.defend(self,p,left)
 		bird.approach(p,player.position,left,dt)

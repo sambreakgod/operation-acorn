@@ -45,7 +45,7 @@ func add(w,base,axis):
 		var d=Vector3.UP.rotated(axis,TAU*j/16)*.34
 		vine.beam(grip+d,grip+d.rotated(axis,TAU/16),.071,.071,"ffbc21",6)
 	var rope=vine.attach(w,pivot,50)
-	rope.material_override=Carve.paint
+	rope.set_meta("grip",true)
 	loops.append({"base":base,"rope":rope,"axis":axis})
 
 func update(p,dt,c,dir):

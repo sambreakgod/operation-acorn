@@ -213,7 +213,17 @@ func integration():
 	await frames(32)
 	var r=game.raid
 	var p=r.player
-	check(p.is_on_floor() and r.enemies.size()==17 and r.rivals.size()==3,"grounded with 14 insects and three rivals")
+	check(p.is_on_floor() and r.enemies.size()==22 and r.rivals.size()==8,"grounded with 14 insects and eight Standard rivals")
+	# The controls test needs a known sight line and a shotgun, regardless of drop rolls.
+	for rival in r.rivals:
+		rival.position=Oakwood.at(Vector2(-64+r.rivals.find(rival)*17,-67))+Vector3.UP
+		rival.goal=rival.position
+	for entry in r.forest.caches:
+		if entry.place=="Forward supply": entry.items={"Scatter":1,"Cones":12}
+	p.position=Oakwood.at(Oakwood.SPAWNS[0])+Vector3.UP*.35
+	p.yaw=0
+	p.velocity=Vector3.ZERO
+	await frames(30)
 	var start=p.position
 	for distance in [2.85,7.1,4.4]:
 		game.controls.taps.camera=true

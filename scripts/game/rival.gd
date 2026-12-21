@@ -1,5 +1,6 @@
 extends RefCounted
 # Decisions use observed enemies, last sound contacts and local supplies.
+var role=""
 var magazine=0
 var reload_left=0.0
 var next_flank=0.0
@@ -74,6 +75,23 @@ func tick(unit,dt):
 			var w=Catalog.GUNS[unit.weapon]
 			magazine=mini(w.mag,unit.gear.get(w.ammo,0))
 	if leaving and not unit.seen and unit.memory<=0 and is_instance_valid(destination) and unit.position.distance_to(destination.position)<3.8:
+		var raid=unit.raid
+		if raid.rescue:
+			var i=raid.forest.beacons.find(destination)
+			if i<0: return
+			if raid.clock.beacon==i:
+				if raid.rescue.arrival_window or raid.clock.elapsed+dt>=raid.clock.arrival:
+					unit.dead=true
+					unit.queue_free()
+				return
+			if i<3 and raid.rescue.available(raid,i) and raid.clock.call_bird(i):
+				raid.bird=preload("res://scenes/bird.tscn").instantiate()
+				raid.add_child(raid.bird)
+				raid.bird.rotation.y=PI
+				raid.rescue.called(raid,i)
+				raid.sound.at("call",destination.position)
+				raid.message("Rival pickup   •   Join them at "+raid.vaults.calls[i])
+			return
 		unit.exit_time+=dt
 		if unit.exit_time>=30:
 			unit.dead=true
@@ -86,13 +104,24 @@ func scavenge(u):
 	leaving=u.gear.get("Acorns",0)>=24 or not u.gear.has(ammo) or raid.clock.elapsed>raid.clock.duration-140
 	for id in Catalog.PLANS:
 		if u.gear.has(id): leaving=true
+	if role=="Skittish" and u.hp<60: leaving=true
+	if role=="Ambusher" and not leaving and raid.clock.elapsed>30:
+		u.goal=raid.forest.beacons[2].position+Vector3(6,0,-4)
+		return
+	if role=="Hunter" and not leaving and u.position.distance_to(raid.player.position)<32:
+		u.goal=raid.player.position
+		return
 	var best=INF
 	var choice=null
 	for entry in (raid.forest.beacons if leaving else raid.forest.caches):
 		var obj=entry if leaving else entry.object
+		if leaving and raid.rescue:
+			var i=raid.forest.beacons.find(obj)
+			if i>=3 or (not raid.rescue.available(raid,i) and i!=raid.clock.beacon): continue
 		var d=u.position.distance_to(obj.position)
 		var score=d
 		if not leaving:
+			if role=="Vault hunter" and entry.place=="Alarm lockbox": score-=22
 			if entry.has("treasure") or entry.get("vault",false): continue
 			if ignored.get(obj.get_instance_id(),0)>raid.clock.elapsed or absf(obj.position.y-u.position.y)>4: continue
 			if d<1.8 and raid.can_loot(u.center(),obj):
