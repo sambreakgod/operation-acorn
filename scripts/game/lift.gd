@@ -4,6 +4,8 @@ var pad
 var view
 var feathers=[]
 var heading
+var harness
+var locked=false
 
 func begin(raid):
 	var player=raid.player
@@ -15,6 +17,16 @@ func begin(raid):
 	player.model.position=Vector3.ZERO
 	player.sail.hide()
 	player.model.gun.hide()
+	player.model.axe_ready=false
+	# A reinforced carry sling runs from each shoulder to a brass grab bar.
+	var sling=Carve.new()
+	for side in [-1,1]:
+		var handle=Vector3(side*.49,1.68,-.18)
+		for z in [-.35,.43]:
+			sling.beam(Vector3(side*.3,.78,z),handle,.046,.037,"177979")
+		sling.beam(handle+Vector3.LEFT*.21,handle+Vector3.RIGHT*.21,.05,.05,"ffcb36")
+		for edge in [-1,1]: sling.oval(handle+Vector3.RIGHT*edge*.21,Vector3.ONE*.073,"5c3546")
+	harness=sling.attach(player)
 	# Find the longest clear view of the pickup before committing to a shot.
 	var pivot=pad+Vector3.UP*2.12
 	var best=-1.0
@@ -44,15 +56,24 @@ func begin(raid):
 func frame(raid,dt):
 	var p=raid.player
 	var t=clampf(1-raid.ending/DURATION,0,1)
-	var lift=smoothstep(.09,1.37,t)
+	var grip=smoothstep(.015,.15,t)
+	raid.bird.clasp(grip)
+	if grip>.92 and not locked:
+		locked=true
+		raid.sound.play("snap")
+		p.leaves.kick()
+	var lift=smoothstep(.16,1.28,t)
 	p.position=pad+Vector3.UP*(lift*12)+heading*(lift*5.5)
 	raid.bird.flap(dt*(1.58-.84*t))
-	raid.bird.position=p.position+Vector3.UP*(3.1+.076*sin(t*21))
-	raid.bird.rotation.z=.16*sin(t*TAU)
+	raid.bird.position=p.position+Vector3.UP*lerpf(3.12,3.02,grip)
+	raid.bird.rotation.x=0
+	raid.bird.rotation.z=.085*sin(t*TAU)
+	p.model.rotation.x=-.16*sin(lift*PI)
+	p.model.tail.rotation.x=.72*lift
 	p.model.pose(dt,0,"lift")
 	p.model.gun.hide()
 	var focus=p.position+Vector3.UP*2.1
-	var orbit=view.rotated(Vector3.UP,.61*t)+Vector3.UP*(.7-lift*6.7)
+	var orbit=view.rotated(Vector3.UP,.78*t)*(1+.47*lift)+Vector3.UP*(.7-lift*6.7)
 	var hit=raid.ray(focus,focus+orbit)
 	if hit: orbit=orbit.normalized()*maxf(.5,focus.distance_to(hit.position)-.32)
 	p.camera.global_position=focus+orbit

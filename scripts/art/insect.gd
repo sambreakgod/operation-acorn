@@ -1,4 +1,5 @@
 extends Node3D
+var hunter
 var shell
 var wings=[]
 var legs=[]
@@ -9,7 +10,7 @@ var kick=0.0
 func build(kind,tint):
 	var m=Carve.new()
 	var queen=kind=="Queen"
-	var flying=kind in ["Mosquito","Dragonfly"]
+	var flying=kind in ["Mosquito","Dragonfly","Wasp","Hornet"]
 	var spider=kind=="Spider"
 	var beetle=kind in ["Stag","Ladybird"]
 	var dark="201735"
@@ -24,14 +25,14 @@ func build(kind,tint):
 		for i in 8:
 			var p=Vector3(.3,.29,0).rotated(Vector3.UP,i*PI/4)
 			m.oval(Vector3(0,.33,.29)+p,Vector3.ONE*.098,dark)
-	if queen or flying:
+	if queen or kind in ["Mosquito","Dragonfly"]:
 		for i in 4:
 			m.oval(Vector3(0,.33,.19+i*.14),Vector3(.337,.31,.044)*(.47 if flying else 1.0),gold)
 	if queen:
 		for i in 7:
 			var p=Vector3(.19,.485,0).rotated(Vector3.UP,i*TAU/7)+Vector3.FORWARD*.36
 			m.beam(p,p+Vector3.UP*(.17+i%2*.08),.083,.003,gold)
-	if flying:
+	if kind in ["Mosquito","Dragonfly"]:
 		m.beam(Vector3(0,.34,-.5),Vector3(0,.18,-.95),.045,.005,dark)
 	for side in [-1,1]:
 		var eye=Vector3(side*.13,.41,-.524)
@@ -57,10 +58,14 @@ func build(kind,tint):
 			leg.beam(Vector3.ZERO,knee,.069,.046,dark)
 			leg.beam(knee,Vector3(.49*side,-.266,(j-1)*.206),.058,.01,dark_red)
 			legs.append(leg.attach(self,Vector3(.118*side,.27,(j-1)*.184)))
+	if kind in ["Hornet","Wasp","Mantis","Centipede"]:
+		hunter=preload("res://scripts/art/hunters.gd").new()
+		hunter.build(self,m,kind,tint)
 	shell=m.attach(self)
 
 func pose(dt,speed,mode):
 	clock+=dt
+	if hunter: hunter.pose(clock,mode)
 	sting=max(0,sting-dt*5)
 	for i in wings.size(): wings[i].rotation.z=sin(clock*38)*.75*(1 if i==0 else -1)
 	for i in legs.size(): legs[i].rotation.y=sin(clock*17+i*PI)*min(.38,speed*.14)

@@ -111,6 +111,16 @@ func _draw():
 	if is_instance_valid(raid.queen) and not raid.queen.dead:
 		text_at(Vector2(x,top+142),"THE ANT QUEEN",RED,18,true)
 		bar(Vector2(x-160,top+151),320,raid.queen.hp/raid.queen.cfg[0],RED)
+	elif is_instance_valid(raid.warden) and not raid.warden.dead and raid.warden.target==player and raid.warden.seen:
+		var furious=raid.warden.hp<raid.warden.cfg[0]*.45
+		text_at(Vector2(x,top+108),"WARDEN   /   FRENZY" if furious else "VAULT WARDEN",RED if furious else GOLD,18,true)
+		bar(Vector2(x-122,top+118),244,raid.warden.hp/raid.warden.cfg[0],RED)
+	elif raid.events.hunting() and player.position.distance_to(raid.events.champion.position)<24:
+		text_at(Vector2(x,top+108),raid.events.crown_name.to_upper(),GOLD,18,true)
+		bar(Vector2(x-122,top+118),244,raid.events.champion.hp/raid.events.crown_hp,RED)
+	if raid.events.nest!=null and not raid.events.swarmed and clock.beacon<0:
+		var warning_time=raid.events.ambush_at-clock.elapsed
+		if warning_time>0: text_at(Vector2(x,top+67),"SWARM   /   %d s"%ceili(warning_time),RED,19,true)
 	if raid.toast_time>0:
 		var y=base-25 if controls.mobile else base-114
 		var width=font.get_string_size(raid.toast,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+32
@@ -314,6 +324,10 @@ func draw_map():
 		draw_circle(center+entry[0]*scale_map,entry[1]*scale_map,Color("78ce7c6b"))
 	draw_dashed_line(center+Vector2(10,64)*scale_map,center+Vector2(10,40)*scale_map,Color("ff96c6"),4,6)
 	text_at(Vector2(59,218),"–  Canopy Run",Color("ff96c6"),17)
+	draw_line(center+Vector2(72,29)*scale_map,center+Vector2(72,-17)*scale_map,MINT,4)
+	for z in [-14,0,14]:
+		draw_circle(center+Vector2(72,z)*scale_map,6,GOLD)
+	text_at(center+Vector2(72,-17)*scale_map+Vector2(0,-12),"Lantern Row",CREAM,17,true)
 	for name_ in Oakwood.PLACES:
 		var p=center+Oakwood.PLACES[name_]*scale_map
 		draw_circle(p,8,GOLD)
@@ -340,7 +354,7 @@ func draw_map():
 	event_icon(Vector2(66,281),false)
 	text_at(Vector2(84,287),"Supply drop",GOLD,17)
 	event_icon(Vector2(66,316),true)
-	text_at(Vector2(84,322),"Crowned stag",RED,17)
+	text_at(Vector2(84,322),raid.events.crown_name if raid.events.hunting() else "Crowned hunt",RED,17)
 	text_at(Vector2(59,369),"Tap or press M to close",CREAM,15)
 
 func event_icon(pos,hunt):
@@ -372,7 +386,10 @@ func minimap(player,clock):
 		var delta=tree[0]-origin
 		if delta.length_squared()<790:
 			draw_circle(center+projection*delta,minf(7,tree[1]*2.4),Color("72a44a"))
-	for site in Oakwood.PLACES.values():
+	if raid.events.nest!=null and not raid.events.swarmed and clock.beacon<0:
+		var danger=projection*(Oakwood.flat(raid.events.nest)-origin)
+		text_at(center+danger.limit_length(68)+Vector2(0,7),"!",RED,22,true)
+	for site in Oakwood.PLACES.values()+[Vector2(72,0)]:
 		var delta=projection*(site-origin)
 		if delta.length()<74: draw_circle(center+delta,5,GOLD)
 	for den in Oakwood.DENS.values():

@@ -6,7 +6,7 @@ BreakGod Studios is building a woodland extraction shooter. This milestone is a 
 
 Both raid lengths use the same stash, difficulty options and 30-second extraction. Full is the initial selection. Quick runs for 600 simulation seconds. Dusk starts at 7:00, the Queen arrives at 7:30, darkness falls at 8:30, the warning sounds at 9:00 and the last call is at 9:30. The sky timeline scales independently of physics, projectile travel, weather and status effects.
 
-Both lengths schedule a supply bird after 14 seconds and a second at 54% elapsed. The bird releases a parachute after five seconds. The parcel lands seven seconds later. Rivals can loot it too. At 23% elapsed, a crowned stag carrying amber, batteries, acorns and a Quick loader appears. Events wait for open terrain and avoid new spawns during extraction or after dusk.
+Both lengths schedule a supply bird after 14 seconds and a second at 54% elapsed. The bird releases a parachute after five seconds. The parcel lands seven seconds later. Rivals can loot it too. At 23% elapsed, a crowned stag, mantis or hornet carrying amber, batteries, acorns and a Quick loader appears. Events wait for open terrain and avoid new spawns during extraction or after dusk.
 
 ![Live event markers on the full map](images/quick-map.png)
 
@@ -100,3 +100,13 @@ Plans cannot be secured in the pouch. Keep at least one copy in storage for futu
 Easy is the default, including for older saves. Standard preserves the original raid rules. Both use the same inventory and progression and support either clock. Easy automatically collects ordinary caches within reach, respects pack capacity and leaves alarm lockboxes and bird calls manual. The opening cache equips its shotgun for slingshot users. Markers show direction and distance, without calculating paths around obstacles.
 
 Easy halves direct incoming damage and reduces continuous stamina drain and recoil by 45%. After five seconds without a hit, health returns at six points per second while free of bleeding and venom. Empty guns reload with available ammunition. The wider aim assist cone also supports mouse players and respects Assist set to zero. A bird call draws enemies within 18 metres and spawns no extra attacker.
+
+## Oakwood Alive
+
+Lantern Row occupies the eastern ridge inside the existing perimeter. Three elevated decks link along the north–south axis, with a ramp at the south end and climbable supports. A through tunnel descends to the Glow Vault below ground. The centipede patrols the tunnel and accelerates below 45% health. Its segmented tail receives projectile hits. The opening population remains 14 insects and three rival scouts.
+
+Wasps charge and peel away after stinging. Hornets circle and telegraph a ranged attack. Mantises wind up for a short lunge. Between 46 and 72 seconds the game looks for a clear site for a swarm. After five seconds the insects investigate the last position recorded at the warning. Leaving the area or calling a bird can prevent the encounter. Spawns respect the night population budget.
+
+The second supply delivery contains one random legendary weapon. Golden Nutcracker rounds jump to one other visible enemy within seven metres for 52% of original power. The energy cannon interrupts charges and snares enemies within 5.4 metres for 1.65 seconds, reduced to 0.48 seconds on the Queen. Loot glows purple or gold for epic and legendary weapon previews.
+
+Rain intensifies into gusts, lightning and delayed thunder, then gives way to low drifting mist. Shake controls the lightning flash. Overhead shelter blocks local precipitation. The 30-second extraction check and settlement remain authoritative for the offline simulation. The bird closes its talons around the reinforced sling during the following cinematic.

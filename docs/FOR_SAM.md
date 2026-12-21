@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/raid-polish** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/oakwood-alive** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -13,7 +13,7 @@ Turn your phone sideways. Tap **Quick raid** above **Play Oakwood**, then tap **
 
 1. Move forward to collect the shotgun on Easy. Watch for a bird and a striped parachute. The gold square on your minimap points to the supplies.
 2. Sprint into a low ledge to climb over it. For higher branches hold Jump against the tree. Leap off, then hold Jump on the way down to open the leaf glider. Release Jump to land faster.
-3. Look for the red star on the map about two minutes in. Defeat the crowned stag and pick up its salvage if you want the extra loot.
+3. Look for the red star on the map about two minutes in. Defeat the crowned stag, mantis or hornet and pick up its salvage if you want the extra loot.
 4. Call the bird by **9:30 elapsed**, when 30 seconds remain. Stay inside the ring until pickup.
 
 Under **Settings**, turn on **Auto sprint** or **Auto fire** if you want either assist. Auto fire needs Aim and a clear target. Explosive weapons still need a manual shot.
@@ -136,3 +136,18 @@ Try the slingshot first, then pick up the shotgun from the starting crate. The p
 3. Aim at an insect. Look for the brief flash and the expanding hit marker. Gold marks a critical hit.
 4. Run up to a fallen rival or the bird delivery. Standard collects loose ammunition automatically while you are on the ground. Use the loot prompt to take the rest. Easy still picks up ordinary supplies automatically.
 5. Sprint, crouch to slide, then jump before the slide ends. On the phone, open **MORE** for **DUCK**. Try this in open space with stamina left.
+
+### Find Lantern Row and the Glow Vault
+
+1. Choose **Quick raid** and collect your shotgun. Tap the minimap or press **M**. Look for **Lantern Row** on the right edge. The mint line marks the high route.
+2. Approach from the south, east of the pond. Walk up the wooden ramp and cross both rope bridges. Look for supplies on each deck.
+3. For the underground route, walk around the eastern side of the ramp. Follow the hollow between the bushes downhill and look for the timber arch. Halfway along the passage, turn east between the lamps. The purple crate holds a tactical rifle.
+4. Watch for the giant centipede. Its tail takes damage too. Below half health it starts moving faster. Get out through either end of the tunnel.
+5. Follow a green diamond to an extraction beacon. Call the bird, stay within the ring and survive for 30 seconds. The bird grabs your carry sling and lifts you out. Check storage after the results screen.
+
+### What to watch for during a raid
+
+- A buzz and five-second countdown warn of an incoming swarm. The red **!** on the minimap shows the direction. Move away from the spot where you heard the warning or find cover.
+- Follow the red star for a crowned hunt. Watch for a mantis raising its arms before a lunge. A hornet pauses before firing a dart.
+- In Quick raid the second supply bird can land around **5 minutes 36 seconds after deployment**. Look for a gold square. The Golden Nutcracker can hit a second enemy nearby. The energy cannon stops enemies in the blast. Rivals can take the loot first.
+- Heavy rain can turn into a thunderstorm. Take shelter underground. Turn **Shake** off in Settings to suppress lightning flashes. Mist drifts in after rain.

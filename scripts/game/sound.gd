@@ -5,6 +5,7 @@ extends Node
 const TONES={
 	"rush":[.42,222,-156,.91],"scramble":[.14,168,-81,.81],"land":[.24,103,-70,.55],
 	"swing":[.22,310,-220,.85],"chop":[.19,156,-114,.38],
+	"thunder":[2.34,74,-46,.59],
 	"boom":[.84,119,-96,.54],
 	"confirm":[.21,829,362,.08],"snap":[.18,214,-147,.55],
 	"Bow":[.27,347,-204,.22],"Launcher":[.51,174,-153,.5],"Blaster":[.29,946,-860,.045],
@@ -77,6 +78,9 @@ func synth(key,cfg):
 		phase+=TAU*hz/s.mix_rate
 		noise=lerp(noise,randf_range(-1,1),.44 if key=="rain" else (.086 if cfg[0]>3 else .76))
 		var value=lerp(sin(phase)*a,noise*(.8 if cfg[0]>3 else a),cfg[3])
+		if key=="thunder":
+			var roll=.63+.26*cos(42*f)+.11*sin(115*f)
+			value=(sin(phase)*.53+noise*.48)*roll*a
 		if firearm:
 			# Layer a short crack, resonant body and delayed mechanical clack.
 			var t=float(i)/s.mix_rate

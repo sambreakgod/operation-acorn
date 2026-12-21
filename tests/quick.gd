@@ -64,7 +64,7 @@ func start():
 	check(events.drop_points().is_empty() and game.profile.bag.Rifle==1 and game.profile.bag.Pack==1,"collected once")
 	r.clock.elapsed=139
 	events.tick(r,.01)
-	check(events.hunting() and events.champion.gear.has("Amber"),"stag hunt")
+	check(events.hunting() and events.champion.gear.has("Amber"),"crowned hunt")
 	r.damage(events.champion,1000,p.position,true)
 	check(not events.hunting() and r.forest.caches.back().items.has("Quick loader"),"hunt loot")
 	r.clock.elapsed=325

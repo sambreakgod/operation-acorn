@@ -5,6 +5,12 @@ const FLIGHT=12.0
 var next_drop=14.0
 var drop_count=0
 var hunt_started=false
+var ambush_at=randf_range(46,72)
+var nest=null
+var contact=Vector3.ZERO
+var swarmed=false
+var crown_name=""
+var crown_hp=0.0
 var courier
 var parcel
 var canopy
@@ -58,7 +64,7 @@ func launch(raid,point):
 		if i%4==0: sail.beam(rim+a*1.26,Vector3.UP*.63+a*.39,.018,.018,"593742",4)
 	canopy=sail.attach(parcel)
 	raid.sound.play("call",.65)
-	raid.message("Supply bird   •   Gold square on your map")
+	raid.message("Legendary delivery   •   Follow the gold square" if drop_count==2 else "Supply bird   •   Gold square on your map")
 
 func fly(raid,dt):
 	var t=raid.clock.elapsed-launched
@@ -77,19 +83,27 @@ func fly(raid,dt):
 	courier=null
 	parcel=null
 	var loot={"Acorns":24,"Medkit":1,"Rifle":1,"Seeds":24,"Pack":1}
-	if drop_count==2: loot={"Acorns":38,"Amber":1,"Blaster":1,"Cells":12}
+	if drop_count==2:
+		loot={"Acorns":38,"Amber":1,"Blaster":1,"Cells":12}
+		var relic=["Royal","Cannon"].pick_random()
+		loot[relic]=1
+		if relic=="Royal": loot.Seeds=18
 	# A non-solid drop cannot pin a scout standing in the landing zone.
 	raid.forest.cache(goal,loot,"Bird delivery",true)
 	var landed=raid.forest.caches.back().object
 	deliveries.append(landed)
 	raid.burst(goal+Vector3.UP)
 	raid.noise(goal,19)
-	raid.message("Supplies landed   •   Watch for rivals")
+	raid.message("Legendary weapon landed   •   Look for the glow" if drop_count==2 else "Supplies landed   •   Watch for rivals")
 
 func hunt(raid,point):
 	hunt_started=true
-	champion=raid.spawn("Stag",point+Vector3.UP*.35)
-	champion.hp*=1.45
+	var species=["Stag","Mantis","Hornet"].pick_random()
+	champion=raid.spawn(species,point+Vector3.UP*.35)
+	champion.elite=true
+	crown_name="Crowned "+species.to_lower()
+	crown_hp=champion.cfg[0]+100
+	champion.hp=crown_hp
 	champion.aggression=1.25
 	champion.gear={"Acorns":55,"Amber":1,"Battery":2,"Quick loader":1}
 	var crest=Carve.new()
@@ -99,15 +113,46 @@ func hunt(raid,point):
 		crest.beam(root,root+d*.14+Vector3.UP*(.56 if i%2 else .36),.23,.015,"ffb322",6)
 		crest.oval(root+Vector3.UP*.16,Vector3.ONE*.12,"fa3352",6,4)
 	crest.attach(champion)
-	raid.message("Crowned stag   •   Hunt the red star for amber")
+	raid.message(crown_name+"   •   Hunt the red star for amber")
 	raid.sound.play("boss",.55)
+
+func ambush(raid,t):
+	if swarmed or t<ambush_at: return
+	if t>ambush_at+12:
+		swarmed=true
+		return
+	if nest==null:
+		if raid.sky.sheltered or not raid.player.is_on_floor() or raid.player.position.y< -2.5: return
+		nest=landing_site(raid)
+		if nest==null:
+			ambush_at=t+6
+			return
+		contact=raid.player.position
+		ambush_at=t+5
+		raid.sound.play("buzz")
+		raid.message("Incoming swarm   •   Take cover")
+		return
+	swarmed=true
+	if raid.player.position.distance_to(nest)>42: return
+	for i in (2 if raid.easy else 3):
+		if raid.enemies.size()>=raid.NIGHT_LIMIT-1: break
+		var point=nest+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/3)*1.6
+		var hit=raid.ray(point+Vector3.UP*4,point+Vector3.DOWN*2)
+		if not hit or absf(hit.position.y-nest.y)>1.6: continue
+		var bug=raid.spawn("Hornet" if i==2 else "Wasp",hit.position+Vector3.UP*1.45)
+		bug.investigate(contact)
+	raid.sound.play("buzz",.65)
+
 
 func tick(raid,dt):
 	var t=raid.clock.elapsed
 	for i in range(deliveries.size()-1,-1,-1):
 		if not is_instance_valid(deliveries[i]) or deliveries[i].is_queued_for_deletion(): deliveries.remove_at(i)
 	if courier: fly(raid,dt)
-	if raid.clock.beacon!=-1 or t>=raid.clock.dusk: return
+	if raid.clock.beacon!=-1 or t>=raid.clock.dusk:
+		if nest!=null: swarmed=true
+		return
+	ambush(raid,t)
 	if not courier and t>=next_drop:
 		var site=landing_site(raid)
 		if site!=null:
