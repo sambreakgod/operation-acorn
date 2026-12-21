@@ -32,6 +32,9 @@ var partner_id=-1
 var touched={}
 var secured={}
 var awarded=false
+var rival_motion={}
+var team_pickups=[]
+var opened_boxes={}
 
 class MatchProfile extends Profile:
 	func save():
@@ -219,19 +222,80 @@ func sync_frame(snapshot):
 			body.collision_layer=2 if body.visible and (u.hp>0 or (evacuation and u.bleed>0)) else 0
 			if u.hp<=0: enemies.erase(body)
 			elif not enemies.has(body): enemies.append(body)
-			if u.shots>squad.shots.get(id,0):
-				var hit=Vector3(u.tx,u.get("ty",Oakwood.height(u.tx,u.tz)),u.tz)+Vector3.UP
-				if body.position.distance_to(player.position)<33:
-					sound.play(u.gun,.33)
-					squad.traces.append([body.center(),hit,.1])
-				body.visual.kick=1
-			squad.shots[id]=u.shots
+			rival_cues(u,body,snapshot.step)
 	for id in units:
 		if not present.has(id):
+			rival_motion.erase(id)
 			units[id].hide()
 			if units[id] is Enemy:
 				units[id].collision_layer=0
 				enemies.erase(units[id])
+
+func audible_rival(u):
+	return u.team!=squad.my_unit.team and u.hp>0 and not u.out and not u.get("boarded",false) and not u.get("airborne",false) and not u.get("hidden",false)
+
+func rival_cues(u,body,step):
+	# Compare consecutive host samples, never the interpolated/render position.
+	# The first packet (including a late join) just establishes the counters.
+	var id=int(u.id)
+	var here=squad.pos(u)
+	var reloads=u.get("reloadingAt",-1)
+	var loading=u.get("reload",0)>0
+	var bot=u.get("bot",true)
+	var active=not riding and audible_rival(u) and not (bot and u.get("glide",0)>0)
+	var last=rival_motion.get(id)
+	if last==null:
+		rival_motion[id]={"point":here,"shots":u.shots,"reloads":reloads,"loading":loading,"step":step,"stride":0.0}
+		return
+	if step<=last.step: return
+	var gap=step-last.step
+	if active and gap<=8:
+		var chest=here+Vector3.UP
+		if u.shots>last.shots:
+			var hit=Vector3(u.tx,u.get("ty",0.0),u.tz)+Vector3.UP
+			hit=ray(chest,hit).get("position",hit)
+			audio_cues.emit_at("shot",chest,u.get("shotGun",u.gun),.89)
+			audio_cues.pass_by(chest,hit)
+			if here.distance_squared_to(player.position)<33*33:
+				squad.traces.append([chest,hit,.1])
+			body.visual.kick=1
+		if (loading and not last.loading) or reloads>last.reloads:
+			audio_cues.emit_at("reload",chest,"reload",.6)
+		var delta=here-last.point
+		var travelled=Vector2(delta.x,delta.z).length()
+		# Ignore network corrections, lifts, vertical motion and blocked bots.
+		if u.run and travelled>.01 and travelled<=gap*.75 and absf(delta.y)<gap*.4:
+			last.stride+=travelled
+			if last.stride>=1.75:
+				last.stride=fmod(last.stride,1.75)
+				# The host knows when bots land. Player poses also cover
+				# climbing/gliding, so confirm a surface under nearby feet.
+				if bot or (here.distance_squared_to(player.position)<24*24 and ray(here+Vector3.UP*.24,here-Vector3.UP*.24)):
+					audio_cues.emit_at("step",here+Vector3.UP*.12,"step" if levels.layer(here)!=0 else "leaves",.64)
+		else: last.stride=0.0
+	else: last.stride=0.0
+	last.point=here
+	last.shots=u.shots
+	last.reloads=reloads
+	last.loading=loading
+	last.step=step
+
+func crate_cues(s):
+	# Team totals advance only on successful pickups, avoiding a second
+	# traversal of the whole crate array on ordinary movement packets.
+	if s.teams==team_pickups: return
+	var initial=team_pickups.is_empty()
+	team_pickups=s.teams.duplicate()
+	for i in s.boxes.size():
+		var b=s.boxes[i]
+		if not b.taken or opened_boxes.has(i): continue
+		opened_boxes[i]=true
+		if initial or riding or not b.has("by"): continue
+		for u in s.players:
+			if u.id!=b.by: continue
+			if audible_rival(u):
+				audio_cues.emit_at("crate",squad.pos(b)+Vector3.UP*.45,"crate",.8)
+			break
 
 func sync_insects(s):
 	var seen={}
@@ -308,6 +372,7 @@ func terrain():
 
 func field_frame(s,mine):
 	if evacuation: sync_insects(s)
+	crate_cues(s)
 	if riding:
 		player.position=squad.pos(mine)
 		drop_bird.position=player.position+Vector3.UP*3.15
@@ -373,7 +438,9 @@ func field_frame(s,mine):
 		craft.visible=b.due>0
 		if craft.visible:
 			var pad=squad.pos(b)
-			craft.approach(pad,pad,maxf(0,b.due-s.elapsed),.05)
+			var remaining=maxf(0,b.due-s.elapsed)
+			craft.approach(pad,pad,remaining,.05)
+			if b.name!="Burrow": audio_cues.approach(craft,remaining)
 			world.flare(self,pad,i)
 		else: world.clear_flare(i)
 	world.frame(self,s,mine)

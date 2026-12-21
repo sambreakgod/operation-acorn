@@ -125,7 +125,8 @@ func scavenge(u):
 			if entry.has("treasure") or entry.get("vault",false): continue
 			if ignored.get(obj.get_instance_id(),0)>raid.clock.elapsed or absf(obj.position.y-u.position.y)>4: continue
 			if d<1.8 and raid.can_loot(u.center(),obj):
-				raid.take_all(entry,u.gear)
+				if raid.take_all(entry,u.gear) and not entry.drop:
+					raid.audio_cues.emit_at("crate",obj.position+Vector3.UP*.94,"crate",.85)
 				destination=null
 				return
 			if d<18 and raid.can_loot(u.center(),obj):
@@ -180,7 +181,7 @@ func shoot(u):
 	if magazine==0:
 		if reload_left<=0:
 			reload_left=w.reload
-			if u.position.distance_to(u.raid.player.position)<22: u.raid.sound.at("reload",u.position,.45)
+			u.raid.audio_cues.emit_at("reload",u.center(),"reload",.7)
 		return
 	if u.cooldown>0: return
 	var origin=u.center()+Vector3.UP*.21
@@ -197,4 +198,4 @@ func shoot(u):
 		burst=0
 		u.cooldown=randf_range(.94,1.62)/u.aggression
 	u.visual.kick=1
-	if u.position.distance_to(u.raid.player.position)<30: u.raid.sound.at(u.weapon,u.center(),.83)
+	u.raid.audio_cues.emit_at("shot",origin,u.weapon,1.0)

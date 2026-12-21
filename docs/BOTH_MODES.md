@@ -2,6 +2,12 @@
 
 Use the web build for Last Team Standing and Online squad. Both use the Oakwood player, camera, saved touch layout, weapons and movement controls. The Easy solo tutorial and Story Mode keep their original encounters.
 
+## Listening for rivals
+
+Turn on **Settings → Visual sound cues** for brief direction icons around the crosshair. The setting starts off and works with the volume down. A paw means footsteps, a burst means a shot, streaks mean a near miss, a circular arrow means a reload, a box means a rival opened a crate and wings mean a pickup bird is close.
+
+The icons point towards where you heard the sound. They fade quickly and turn with your camera. Cover muffles sounds and cuts their range. A nearby footstep or reload carries a shorter distance than rifle fire. For stereo playback, the listening position stays with your squirrel when you swap shoulders.
+
 ## Outer Trail
 
 The forest floor is now 256 metres across. Open the map with M or the minimap and follow the gold loop. Clockwise from north, the eight supply stops are Cider Mill, Crystal Cut, Beacon Bluff, Honey Hill, Pumpkin Fair, Spore Steps, Fort Bramble and Pine Camp. Each has a loot chest, cover and a gold launch pad just inside the trail. Stand on a pad and jump to launch towards the centre. The launch is a shortcut, so you still need to reach the safe area or an open exit.

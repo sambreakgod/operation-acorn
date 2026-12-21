@@ -445,8 +445,12 @@ func tick(dt):
 	sound_wait-=dt
 	if sound_wait<=0 and position.distance_squared_to(raid.player.position)<19*19:
 		sound_wait=.34 if rival else (.64 if flying else .48)
-		if flying or velocity.slide(Vector3.UP).length()>1:
-			var cue="paws" if rival else ("wings" if flying else "skitter")
+		if rival:
+			if is_on_floor() and get_real_velocity().slide(Vector3.UP).length()>1:
+				var step="leaves" if raid.levels.layer(position)==0 else "step"
+				raid.audio_cues.emit_at("step",center(),step,.65)
+		elif flying or velocity.slide(Vector3.UP).length()>1:
+			var cue="wings" if flying else "skitter"
 			if kind=="Fox": cue="paws"
 			var gain=.14 if raid.blocked(center(),raid.player.position+Vector3.UP) else .46
 			raid.sound.at(cue,center(),gain)

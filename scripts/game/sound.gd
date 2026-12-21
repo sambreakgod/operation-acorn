@@ -3,6 +3,8 @@ extends Node
 
 # Short enveloped, pitch-swept pulses and filtered noise. No external samples.
 const TONES={
+	# Layered environmental clips specify only their length in seconds.
+	"leaves":[.19],"crate":[.31],"whiz":[.18],"eagle":[.71],
 	"rustle":[.29,96,-63,.91],"paws":[.18,151,-94,.56],
 	"skitter":[.19,756,-517,.62],"wings":[.48,143,38,.16],
 	"hoot":[.75,442,-170,.04],"hiss":[.54,629,-230,.93],"growl":[.58,122,-56,.39],
@@ -44,8 +46,6 @@ func _ready():
 	for i in 8:
 		var speaker=AudioStreamPlayer3D.new()
 		add_child(speaker)
-		speaker.unit_size=5.0
-		speaker.max_distance=34
 		speaker.max_db=-5
 		speaker.panning_strength=1.32
 		spatial.append(speaker)
@@ -86,12 +86,25 @@ func _play_voice(key,gain,pitch):
 
 func at(key,point,gain=.65):
 	if AudioServer.get_driver_name()=="Dummy": return
+	_play_at(key,point,gain,randf_range(.93,1.06))
+
+func _play_at(key,point,gain,pitch):
+	# Use a free voice first, falling back to round robin at saturation.
+	for i in spatial.size():
+		if not spatial[cursor].playing: break
+		cursor=(cursor+1)%spatial.size()
 	var speaker=spatial[cursor]
 	cursor=(cursor+1)%spatial.size()
 	speaker.stop()
 	speaker.stream=streams[key]
+	# Godot also fades linearly to max_distance. Leave room past 55 m
+	# for distant gunfire and passing eagles, keeping footsteps local.
+	var carries=key=="eagle" or key in Catalog.GUNS
+	speaker.unit_size=11.0 if carries else 5.0
+	speaker.max_distance=80.0 if carries else 34.0
 	speaker.global_position=point
-	speaker.pitch_scale=randf_range(.93,1.06)
+	speaker.reset_physics_interpolation()
+	speaker.pitch_scale=pitch
 	speaker.volume_db=linear_to_db(gain)-8
 	speaker.play()
 
@@ -99,6 +112,9 @@ func synth(key,cfg):
 	var s=AudioStreamWAV.new()
 	s.format=AudioStreamWAV.FORMAT_16_BITS
 	s.mix_rate=22050
+	if cfg.size()==1:
+		s.data=_foley(key,cfg[0],s.mix_rate)
+		return s
 	if cfg[0] is Array:
 		s.data=_strikes(cfg,s.mix_rate)
 		return s
@@ -161,6 +177,54 @@ func synth(key,cfg):
 		s.loop_mode=AudioStreamWAV.LOOP_FORWARD
 		s.loop_end=n
 	return s
+
+# Render once per missing clip. A private seed keeps noise independent of
+# the match and makes the offline bank and live fallback sound identical.
+func _foley(key:String,seconds:float,rate:int):
+	const KNOCKS=[.085,.162]
+	var buf=PackedByteArray()
+	var n=roundi(seconds*rate)
+	buf.resize(n*2)
+	var rng=RandomNumberGenerator.new()
+	rng.seed=key.hash()
+	var phase=0.0
+	var low=0.0
+	for i in n:
+		var t=float(i)/rate
+		var white=rng.randf_range(-1,1)
+		low=lerpf(low,white,.14)
+		var bright=white-low
+		var v=0.0
+		match key:
+			"leaves":
+				# Soft paw strike followed by several crisp, irregular snaps.
+				var crunch=exp(-t*25)+.71*exp(-absf(t-.043)*93)+.46*exp(-absf(t-.081)*132)
+				v=.56*sin(TAU*(174-436*t)*t)*exp(-t*31)+bright*crunch+low*.51*exp(-t*12)
+			"crate":
+				# A small metallic catch releases, then the hollow lid knocks twice.
+				v=(.49*sin(TAU*1347*t)+.3*sin(TAU*2096*t)+.71*bright)*exp(-t*59)
+				for onset in KNOCKS:
+					var u=t-onset
+					if u<0: continue
+					var wood=.75*sin(TAU*212*u)+.42*sin(TAU*369*u)
+					v+=(wood*exp(-u*28)+white*exp(-u*141))*(1.0 if onset<.1 else .52)
+			"whiz":
+				# Pitch falls rapidly as the round passes the listener.
+				phase+=TAU*lerpf(1810,478,smoothstep(.035,.11,t))/rate
+				var air=.5*sin(phase)+.21*sin(phase*1.99)+.49*bright
+				v=air*exp(-absf(t-.064)*24)
+			"eagle":
+				# Two broad downstrokes underneath a rising then falling cry.
+				var flap=sin(PI*clampf(t/.53,0,1)*2)
+				v=flap*flap*(low*1.32+.13*bright)
+				var f=clampf((t-.15)/.56,0,1)
+				var hz=997+835*smoothstep(0,.16,f)-1112*pow(f,1.5)+35*sin(79*f)
+				phase+=TAU*hz/rate
+				var cry=.38*sin(phase)+.16*sin(2*phase)+.07*sin(3*phase)+.08*bright
+				v+=cry*smoothstep(0,.14,f)*(1-smoothstep(.28,1,f))
+		var fade=minf(1.0,t*1000.0)*minf(1.0,(n-1-i)*150.0/rate)
+		buf.encode_s16(2*i,roundi(28700*tanh(v)*fade))
+	return buf
 
 # Used once for missing clips at startup, or offline by tools/bake_audio.gd.
 # Mix the strikes into a single clip so a busy firefight uses one voice per cue.

@@ -4,6 +4,7 @@ extends Node3D
 signal settled
 var profile
 var sound
+var audio_cues=preload("res://scripts/game/audio_cues.gd").new(self)
 var clock=RaidClock.new()
 var gear=preload("res://scripts/game/field_gear.gd").new()
 var vaults=preload("res://scripts/world/strongrooms.gd").new()
@@ -284,6 +285,10 @@ func volley(unit,origin,point,w,spread):
 		else:
 			var jitter=Vector3(randfn(0,spread*.52),randfn(0,spread*.52),randfn(0,spread*.52))
 			step=(dir+jitter).normalized()
+		if i==0 and unit==player and standing and self.field and self.squad.bridge:
+			# One sound per trigger pull, including missed shots and scatter.
+			var action="sling" if player.weapon=="Sling" else "shot"
+			self.squad.bridge.command(action,atan2(step.x,step.z),asin(clampf(step.y,-1.0,1.0)))
 		var shaft=tracer(origin,step,.52 if w.pellets>1 else .7)
 		shaft.material_override=paint
 		bullets.append({"node":shaft,"weapon":player.weapon if unit==player else "","v":step*w.speed,"distance":0.0,"effect":w.get("effect",""),"gravity":w.get("gravity",0),"blast":w.get("blast",0),
@@ -295,6 +300,8 @@ func projectiles(dt):
 		bullet.v.y-=dt*bullet.gravity
 		var end=p+bullet.v*dt
 		var impact=ray(p,end,3,[bullet.rid])
+		if not bullet.friendly and not impact and p.distance_squared_to(player.position)<36:
+			audio_cues.pass_by(p,end)
 		bullet.distance+=p.distance_to(end)
 		if impact:
 			var target=impact.collider
@@ -613,6 +620,7 @@ func tick(dt,c):
 		if ending<=0: settled.emit()
 		return
 	toast_time-=dt
+	audio_cues.tick(dt)
 	feedback.tick(dt)
 	chip_delay-=dt
 	health_time-=dt
@@ -661,6 +669,7 @@ func tick(dt,c):
 		var left=max(clock.arrival-clock.elapsed,0)
 		events.woods.defend(self,p,left)
 		bird.approach(p,player.position,left,dt)
+		audio_cues.approach(bird,left)
 		flight.approach(self,p,left)
 	var result=clock.advance(dt*(30 if fast else 1),inside,player.hp>0)
 	if result!="":

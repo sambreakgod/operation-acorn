@@ -262,6 +262,21 @@ function accept(s,id,m){
   p.airborne=false;p.glide=1;return;
  }
  if(p.airborne)return;
+ // Relay the sound and tracer even when a human misses. Origin belongs
+ // to the host's player record. Impacts and damage still arrive separately.
+ if(op==="shot"||op==="sling"){
+  if(!Number.isFinite(n)||!Number.isFinite(k)||Math.abs(n)>3.142||Math.abs(k)>1.571||p.shotAt===s.step)return;
+  const reach=108*Math.cos(k);
+  p.tx=p.x+Math.sin(n)*reach;p.tz=p.z+Math.cos(n)*reach;
+  p.ty=(p.y??0)+108*Math.sin(k);
+  p.shotGun=op==="sling"?"Sling":p.gun;
+  p.shotAt=s.step;p.shots++;
+  return;
+ }
+ if(op==="reload"){
+  if(s.step-(p.reloadingAt??-10)>=10)p.reloadingAt=s.step;
+  return;
+ }
  if(op==="openGun"){
   const box=Number.isInteger(n)&&n>=0?s.boxes[n]:null;
   if(gunBox(s,box)&&!box.taken&&R.dist(p,box)<=2.8&&R.clear(s,p,box))R.takeBox(s,p,n);
@@ -496,7 +511,8 @@ function valid(s,unit){
   !list(s.bugs,s.raid?10:0)||!s.bugs.every(b=>unit(b)&&point(b)&&Number.isInteger(b.id)&&b.id>0&&
    [0,1,2,3].includes(b.kind)&&Number.isFinite(b.y)&&Number.isFinite(b.delay)&&Number.isFinite(b.max))||
   !list(s.rounds,6)||s.rounds.length!==6||!s.rounds.every(b=>point(b)&&Number.isFinite(b.r)&&Number.isFinite(b.start)&&Number.isFinite(b.end))||
-  !list(s.boxes,s.raid?72:96)||!s.boxes.every(b=>point(b)&&Number.isInteger(b.item)&&loot[b.item])||
+  !list(s.boxes,s.raid?72:96)||!s.boxes.every(b=>point(b)&&Number.isInteger(b.item)&&loot[b.item]&&
+    (b.by===undefined||(Number.isInteger(b.by)&&b.by>=0&&b.by<=23)))||
   !list(s.events,3)||!s.events.every(e=>point(e)&&events.includes(e.name)&&Number.isFinite(e.at))||
   !list(s.pings,14)||!s.pings.every(p=>point(p)&&Number.isInteger(p.kind)&&p.kind>=0&&p.kind<=9)||
   !list(s.feed,3)||!s.feed.every(f=>typeof f.text==="string"&&f.text.length<100)||
@@ -504,6 +520,9 @@ function valid(s,unit){
    [b.wait,b.close,b.open,b.due,b.y].every(Number.isFinite))||
   !list(s.players,16)||!s.players.every(p=>unit(p)&&receipts(p)&&typeof p.name==="string"&&p.name.length<25&&
    typeof p.bot==="boolean"&&typeof p.run==="boolean"&&typeof p.airborne==="boolean"&&
+   (p.shotGun===undefined||p.shotGun==="Sling"||typeof p.shotGun==="string"&&Object.hasOwn(R.guns,p.shotGun))&&
+   (p.reloadingAt===undefined||(Number.isInteger(p.reloadingAt)&&p.reloadingAt>=0&&p.reloadingAt<=s.step))&&
+   (p.ty===undefined||Number.isFinite(p.ty))&&Number.isFinite(p.reload)&&
    [p.delay,p.shots,p.tx,p.tz,p.kills,p.assists,p.damage,p.headshots,p.revives,p.walk,p.place].every(Number.isFinite)&&
    Number.isInteger(p.id)&&p.id>=0&&p.id<=23&&Number.isFinite(p.y??0))||
   new Set(s.players.map(p=>p.id)).size!==s.players.length)return false;

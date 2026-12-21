@@ -69,6 +69,7 @@ function takeBox(s,p,i){
    const b=s.boxes[i];
    if(!b||b.taken||p.bag.length>=(p.kit.includes("Pack")?20:10))return;
    b.taken=true;p.bag.push(b.item??i);s.teams[p.team]++;
+   if(s.field)b.by=p.id;
    if(!s.field)p.hp=Math.min(100,p.hp+25);
    else if(p.bot){
      const item=Field.loot[b.item];
@@ -111,6 +112,13 @@ function shoot(s,p,fire){
    if(s.field){
      const accurate=p.style===2?.86:.68;
      if(Math.random()<accurate)Field.hit(s,p,target,damage);
+     else{
+       // A miss should pass by the target instead of terminating on it.
+       // Keep the original hit probability and do not roll another random value.
+       const side=p.shots%2?1.25:-1.25;
+       p.tx-=2*Math.sin(p.yaw)+side*Math.cos(p.yaw);
+       p.tz-=2*Math.cos(p.yaw)-side*Math.sin(p.yaw);
+     }
      return;
    }
    hurt(target,solo?Math.ceil(damage*.5):damage);if(!target.hp)p.frags++;

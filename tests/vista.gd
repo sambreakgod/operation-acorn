@@ -224,6 +224,13 @@ func run():
 	r.damage(stag,24,p.position,true)
 	game.hud.queue_redraw()
 	await capture("impact")
+	r.profile.data.sound_cues=true
+	r.audio_cues.add_mark("step",p.position+Vector3(-4,0,-6))
+	r.audio_cues.add_mark("shot",p.position+Vector3(15,0,4))
+	r.audio_cues.add_mark("crate",p.position+Vector3(-8,0,5))
+	game.hud.queue_redraw()
+	await capture("sound-cues")
+	r.profile.data.sound_cues=false
 	game.hud.hide()
 	r.add_child(lens)
 	lens.current=true

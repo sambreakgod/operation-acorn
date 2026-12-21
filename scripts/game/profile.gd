@@ -9,6 +9,7 @@ const Wardrobe=preload("res://data/wardrobe.gd")
 var path = "user://oakwood.json"
 var data = {
 	"winter":Winter.fresh(),"league":0,"wins":0,"mastery":{}, "lockers":[{}],"trim":"Clover",
+	"sound_cues":false,
 	"version":1, "easy":true, "quick":false, "auto_fire":false, "auto_sprint":false, "style":Wardrobe.DEFAULT.duplicate(), "camera":0, "pet":"Rabbit", "coins":110, "xp":0, "species":"Red", "pouch":2,
 	"unlocked":["Red","Grey"], "stash":{"Pistol":1,"Seeds":30,"Medkit":1},
 	"kit":{}, "stats":{"harvest":0,"kills":0,"escapes":0,"night":0,"explored":0,"queens":0},
@@ -322,7 +323,7 @@ func validated(raw):
 	if not raw.stats.has("harvest"): raw.stats.harvest=0
 	if not integer(raw.stats.harvest) or raw.stats.harvest>7: return false
 	if not Lockers.validate(raw): return false
-	for key in ["quick","auto_fire","auto_sprint"]:
+	for key in ["quick","auto_fire","auto_sprint","sound_cues"]:
 		if not raw.has(key): raw[key]=false
 	if not raw.has("easy"): raw.easy=true
 	if not raw.has("periods"): raw.periods={}

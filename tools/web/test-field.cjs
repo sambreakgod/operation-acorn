@@ -246,3 +246,33 @@ console.log("PASS 24 extra cases, manual gun pickup, range, capacity, cover, con
  assert(world.players.reduce((n,u)=>n+(u.confirms?.length||0),0)<=60);
 }
 console.log("PASS host-confirmed hits, plate breaks, pellets, finish credit, bug kills and bounded network frames");
+
+{
+ const s=create("versus"),p=s.players[0],enemy=s.players[1];
+ const send=(...args)=>Field.accept(s,p.id,args);
+ send("shot",0,0);send("reload");
+ assert.equal(p.shots,0);assert.equal(p.reloadingAt,undefined);
+ send("drop");
+ send("shot",NaN,0);send("shot",0,2);send("shot","1",0);
+ assert.equal(p.shots,0);
+ const hp=enemy.hp;
+ send("shot",Math.PI/2,0);send("shot",0,0);
+ assert.equal(p.shots,1);assert.equal(p.tx,p.x+108);
+ assert.equal(p.ty,p.y);assert.equal(p.shotGun,p.gun);
+ send("reload");s.step++;send("reload");
+ assert.equal(p.reloadingAt,0);
+ send("sling",0,Math.PI/2);
+ assert.equal(p.shots,2);assert.equal(p.shotGun,"Sling");
+ assert.equal(p.ty,p.y+108);assert.equal(enemy.hp,hp);
+ const box=s.boxes.find(b=>Field.gunBox(s,b));
+ Object.assign(p,{x:box.x,y:box.y??0,z:box.z});
+ send("openGun",s.boxes.indexOf(box));assert.equal(box.by,p.id);
+ const frame=JSON.parse(Holdout.frame(s));
+ assert(Holdout.valid(frame));
+ for(const data of [{shotGun:"unknown"},{reloadingAt:s.step+1},{ty:"none"}]){
+  const copy=structuredClone(frame);
+  Object.assign(copy.players[0],data);assert(!Holdout.valid(copy));
+ }
+ frame.boxes[0].by=-2;assert(!Holdout.valid(frame));
+}
+console.log("PASS remote shot and reload cadence, crate ownership, silent drop and safe frame fields");
