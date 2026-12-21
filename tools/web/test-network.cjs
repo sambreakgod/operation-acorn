@@ -43,7 +43,7 @@ async function run(){
     await host.click("#launch");
     await Promise.all(pages.map(async (page,i)=>{
       await page.waitForFunction(()=>OakSquad.read().startsWith("{"));
-      await page.evaluate(i=>setInterval(()=>OakSquad.drive(i===1?1:i===0 ? .5 : 0,i===0?-1:0,true),50),i);
+      await page.evaluate(i=>window.bot=setInterval(()=>OakSquad.drive(i===1?1:i===0 ? .5 : 0,i===0?-1:0,true),50),i);
       await page.waitForFunction(()=>{
         const s=JSON.parse(OakSquad.read());
         return s.players.length===3&&s.duration===1800&&s.boxes[0].taken&&s.players[0].z<64&&s.players[1].x>4&&s.kills>0;
@@ -53,6 +53,42 @@ async function run(){
     await pages[2].evaluate(()=>OakSquad.leave());
     await pages[1].waitForFunction(()=>JSON.parse(OakSquad.read()).players.length===2);
     console.log("Remaining pair continued after guest exit");
+    // Public discovery runs only against the isolated signaling service.
+    for(const pickup of cloud?[false]:[false,true]){
+      await Promise.all(pages.map(p=>p.evaluate(()=>{clearInterval(window.bot);OakSquad.leave()})));
+      const count=pickup?3:cloud?4:12;
+      while(pages.length<count){
+        const p=await browser.newPage();
+        p.on("pageerror",e=>console.error(e));
+        await p.goto("http://127.0.0.1:"+server.address().port);
+        pages.push(p);
+      }
+      for(const [i,p] of pages.slice(0,count).entries()){
+        await p.evaluate(()=>OakSquad.open('["Pistol","Vest"]'));
+        if(pickup)await p.click("#public");
+        else{
+          if(i===1)await p.check("#risk");
+          if(!i){await p.selectOption("#duration","-600");await p.click("#host")}
+          else{
+            await p.fill("#invite",await host.textContent("#code"));
+            await p.click("#join");
+          }
+        }
+        await p.waitForSelector("#teams",{state:"visible"});
+      }
+      await host.waitForFunction(n=>document.querySelector("#count").textContent.includes(n+" / 12"),count);
+      await host.click("#launch");
+      await Promise.all(pages.slice(0,count).map(async(p,i)=>{
+        await p.waitForFunction(()=>OakSquad.read().startsWith("{"));
+        await p.evaluate(()=>window.bot=setInterval(()=>OakSquad.drive(0,-1,true),75));
+        await p.waitForFunction(({count,pickup})=>{
+          const s=JSON.parse(OakSquad.read());
+          return s.rivals&&s.players.length===count&&s.players[1].gun===(pickup?"Rifle":"Pistol")&&
+            s.players[0].z<66&&s.players[count-1].shots>=0&&s.teams[0]>0;
+        },{count,pickup});
+      }));
+      console.log(count,"Rivals clients synced",pickup?"public pickup":"private kits",cloud?"cloud":"local");
+    }
   }catch(error){
     for(const page of pages)console.log(await page.evaluate(()=>document.querySelector("#squad-status")?.textContent));
     throw error;

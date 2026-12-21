@@ -4,7 +4,60 @@ const INK=Color("0c2846ef")
 const GOLD=Color("ffcf32")
 const PAPER=Color("fff7d5")
 const COLORS=[Color("5bffbc"),Color("69dfff"),Color("ffd367")]
-const NAMES=["EMBER","ASH","FLINT"]
+const NAMES=["EMBER","ASH","FLINT","HAZEL","OAK","NUT","BEECH","PINE","DUSK","LEAF","FERN","BARK"]
+const TEAMS=["Clover","Briar","Ember","Frost"]
+const RED=Color("ff7262")
+var rivals=false
+var packs=[]
+var previous_bag=[]
+
+func loadout():
+	var selected=[]
+	var kit=main.profile.data.kit
+	for id in kit:
+		if id in Catalog.GUNS and id!="Sling":
+			selected.append(id)
+			break
+	for id in ["Helmet","Vest","Medkit","Bandage","Pack"]:
+		if kit.has(id): selected.append(id)
+	var rest=kit.duplicate()
+	for id in selected: Catalog.add(rest,id,-1)
+	if Catalog.mass(rest)>main.profile.capacity(rest): selected.erase("Pack")
+	return selected
+
+func stake(selected):
+	if selected.is_empty(): return true
+	if selected!=loadout(): return false
+	var profile=main.profile
+	var rest=profile.data.kit.duplicate()
+	for item in selected: Catalog.add(rest,item,-1)
+	return profile.commit_gear(profile.data.stash,rest)==""
+
+func sync_packs():
+	while packs.size()<state.drops.size():
+		var pack=MeshInstance3D.new()
+		pack.mesh=forest.pack_mesh
+		arena.add_child(pack)
+		packs.append(pack)
+	for i in packs.size():
+		packs[i].visible=i<state.drops.size()
+		if packs[i].visible: packs[i].position=pos(state.drops[i])+Vector3.UP*.15
+
+func rival_cargo():
+	sync_packs()
+	site_count=int(state.teams[int(my_unit.team)])
+	cargo.clear()
+	for item in my_unit.bag+my_unit.kit:
+		if item is String: Catalog.add(cargo,item)
+		else: Catalog.add(cargo,FINDS[int(item)],AMOUNTS[int(item)])
+	if my_unit.bag.size()>previous_bag.size():
+		var item=my_unit.bag.back()
+		notice="Recovered "+(item if item is String else FINDS[int(item)])
+		notice_until=state.step+48
+		main.sfx.play("ping")
+	previous_bag=my_unit.bag
+	if state.phase in ["won","lost"]: settle()
+
 const BUGS=["Ant","Spider","Stag","Queen"]
 var main
 var bridge
@@ -76,6 +129,9 @@ func settle():
 		receipt="Save failed   •   Tap Retry"
 
 func cargo_update():
+	if rivals:
+		rival_cargo()
+		return
 	var previous=site_count
 	site_count=0
 	cargo.clear()
@@ -102,7 +158,7 @@ func lobby():
 		main.menus.refresh()
 		return
 	waiting=true
-	bridge.open()
+	bridge.open(JSON.stringify(loadout()))
 
 func poll(dt):
 	if not waiting: return
@@ -115,7 +171,14 @@ func poll(dt):
 		waiting=false
 		return
 	var snapshot=JSON.parse_string(raw)
-	if not visible: enter(int(bridge.seat()),snapshot.get("duration",0))
+	if not visible:
+		if snapshot.get("rivals",false) and not stake(JSON.parse_string(bridge.selected())):
+			bridge.leave()
+			waiting=false
+			main.menus.feedback="Could not save loadout • raid cancelled"
+			main.menus.refresh()
+			return
+		enter(int(bridge.seat()),snapshot.get("duration",0))
 	if snapshot and snapshot.step!=last: receive(snapshot)
 	var pad=main.controls
 	if pad.web_input:
@@ -220,7 +283,7 @@ func body(u,scout):
 		if scout:
 			v=preload("res://scenes/squirrel.tscn").instantiate()
 			arena.add_child(v)
-			v.build(["Red","Grey","Black"][key],"Rifle")
+			v.build(["Red","Grey","Black"][key%3],u.get("gun","Rifle"))
 		else:
 			v=preload("res://scenes/insect.tscn").instantiate()
 			arena.add_child(v)
@@ -236,9 +299,10 @@ func body(u,scout):
 		model.sting=1
 		if key==me: main.sfx.play("hurt",.55)
 	model.set_meta("hp",u.hp)
+	if scout: model.visible=not u.get("out",false)
 	if scout and shots.get(key,0)<u.shots:
 		model.kick=1
-		main.sfx.play("Rifle",.38 if key==me else .16)
+		main.sfx.play(u.get("gun","Rifle"),.38 if key==me else .16)
 		traces.append([model.position+Vector3.UP,Vector3(u.tx,.63+(Oakwood.height(u.tx,u.tz) if forest else 0),u.tz),.1])
 	shots[key]=u.shots if scout else 0
 	return key
@@ -246,6 +310,7 @@ func body(u,scout):
 func receive(snapshot):
 	if state.get("phase","")!=snapshot.phase: main.sfx.play("call" if snapshot.phase in ["hold","won"] else "ping")
 	state=snapshot
+	rivals=state.get("rivals",false)
 	last=state.step
 	var keep={}
 	for p in state.players:
@@ -321,6 +386,9 @@ func cleanup():
 	main.home.show()
 	main.lens.current=true
 	main.menus.change("Title")
+	rivals=false
+	packs.clear()
+	previous_bag=[]
 	bodies.clear()
 	crates.clear()
 	traces.clear()
@@ -347,19 +415,35 @@ func _draw():
 		if phase=="recover": goal="Collect two caches   %d / 2"%site_count
 		if phase=="call": goal="Enter a green ring to call"
 		if phase=="hold": goal="Board at "+Oakwood.CALLSIGNS[int(state.exit)]
+		if rivals:
+			if phase=="call" and site_count<2: goal="Rival pickup unlocked"
+			if state.contested: goal="Contested • clear the ring"
+			if my_unit.out: goal="Eliminated"
 		if ended: goal="Extracted" if onboard() else "Left behind"
 	for t in traces:
 		if not lens.is_position_behind(t[1]): draw_line(lens.unproject_position(t[0]),lens.unproject_position(t[1]),GOLD,3,true)
+	var row=0
 	for p in state.players:
 		var id=int(p.id)
-		var at=Vector2(39,39+id*40)
-		draw_rect(Rect2(at-Vector2(9,23),Vector2(191,37)),INK)
-		label_at(at+Vector2(39,-2),NAMES[id]+(" •" if id==me else ""),COLORS[id],15)
-		draw_rect(Rect2(at+Vector2(89,-12),Vector2(81,10)),Color("913541"))
-		draw_rect(Rect2(at+Vector2(89,-12),Vector2(.81*p.hp,10)),COLORS[id])
-		if not lens.is_position_behind(pos(p)):
-			var point=lens.unproject_position(bodies[id].position+Vector3.UP*2.4)
-			if point.y>100: label_at(point,NAMES[id] if p.hp else "REVIVE %d%%"%int(p.revive*50),COLORS[id],16)
+		var ally=not rivals or p.team==my_unit.team
+		var tint=COLORS[id%3] if ally else RED
+		var at=Vector2(39,39+row*40)
+		if ally:
+			row+=1
+			draw_rect(Rect2(at-Vector2(9,23),Vector2(191,37)),INK)
+			label_at(at+Vector2(39,-2),NAMES[id]+(" •" if id==me else ""),tint,15)
+			draw_rect(Rect2(at+Vector2(89,-12),Vector2(81,10)),Color("913541"))
+			draw_rect(Rect2(at+Vector2(89,-12),Vector2(.81*p.hp,10)),tint)
+			if rivals: draw_rect(Rect2(at+Vector2(89,0),Vector2(1.35*p.armour,4)),Color.WHITE)
+		if p.get("out",false) or lens.is_position_behind(pos(p)): continue
+		var point=lens.unproject_position(bodies[id].position+Vector3.UP*2.4)
+		var tag=NAMES[id] if ally else "RIVAL"
+		if not p.hp: tag="REVIVE %d%%"%int(p.revive*50) if ally else "DOWN"
+		if point.y>100: label_at(point,tag,tint,16)
+	if rivals:
+		for d in state.drops:
+			var point=pos(d)+Vector3.UP*1.6
+			if not lens.is_position_behind(point): label_at(lens.unproject_position(point),"◆ LOOT",GOLD,15)
 	for bug in state.bugs:
 		var point=pos(bug)+Vector3.UP*(4 if bug.kind==3 else 1.55)
 		if lens.is_position_behind(point): continue
@@ -374,7 +458,8 @@ func _draw():
 	label_at(Vector2(x,82),region+"    /    "+RaidClock.stamp(ceili(state.timer))+"    •    %d kills"%state.kills)
 	if forest:
 		var status="%d / 12 caches"%site_count
-		if state.defeated: status+="  •  Royal jelly"
+		if rivals: status="%s   •   %d downs   •   Bag %d / %d"%[TEAMS[int(my_unit.team)],my_unit.frags,my_unit.bag.size(),20 if "Pack" in my_unit.kit else 10]
+		elif state.defeated: status+="  •  Royal jelly"
 		elif state.queen: status+="  •  Queen hunting"
 		if state.step<notice_until: status=notice
 		label_at(Vector2(x,124),status,GOLD,19)
@@ -391,7 +476,11 @@ func _draw():
 	for box in state.boxes:
 		if not box.taken: draw_circle(map_pos+Vector2(box.x,box.z)*zoom,3.5 if forest else 6,GOLD)
 	for b in state.bugs: draw_circle(map_pos+Vector2(b.x,b.z)*zoom,6 if b.kind==3 else 3,Color("ff6457"))
-	for member in state.players: draw_circle(map_pos+Vector2(member.x,member.z)*zoom,5,COLORS[int(member.id)])
+	for member in state.players:
+		if rivals and (member.out or (member.team!=my_unit.team and pos(member).distance_to(pos(my_unit))>17)): continue
+		draw_circle(map_pos+Vector2(member.x,member.z)*zoom,5,RED if rivals and member.team!=my_unit.team else COLORS[int(member.id)%3])
+	if rivals:
+		for d in state.drops: draw_circle(map_pos+Vector2(d.x,d.z)*zoom,4,PAPER)
 	draw_rect(quit_rect(),INK)
 	var action="Exit" if ended else "Confirm?" if asking else "Leave"
 	if forest and ended and onboard() and not banked: action="Discard?" if asking else "Retry"
@@ -412,9 +501,11 @@ func _draw():
 	if forest and phase=="hold": hint="Stay inside the marked ring to save your loot"
 	elif phase=="hold": hint="At least one living scout must be inside at pickup"
 	if my_unit.hp<=0: hint="Downed   •   A teammate can revive you in 2s"
+	if rivals and not my_unit.hp:
+		hint="Eliminated • Host must stay until pickup" if my_unit.out else "Revive within %ds"%ceili(my_unit.bleed/20.0)
 	if ended: hint="Use Exit to return to the title"
 	if asking: hint="Confirm to leave   •   Unsaved loot will be lost"
-	label_at(Vector2(x,size.y-60),"RELOADING" if my_unit.reload else "%d / 18   •   Oakheart rifle"%my_unit.ammo,GOLD,20)
+	label_at(Vector2(x,size.y-60),"RELOADING" if my_unit.reload else "%d / %d   •   %s"%[my_unit.ammo,my_unit.get("mag",18),Catalog.title(my_unit.get("gun","Rifle"))],GOLD,20)
 	label_at(Vector2(x,size.y-28),hint)
 	if ended:
 		draw_rect(Rect2(x-256,size.y*.5-60,512,120),INK)

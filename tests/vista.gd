@@ -60,6 +60,32 @@ func run():
 	var check=Profile.new()
 	check.path=game.profile.path
 	assert(check.restore() and check.data.stash==game.profile.data.stash)
+	var old_kit=game.profile.data.kit
+	game.profile.data.kit={"Pistol":1,"Seeds":12,"Helmet":1,"Pack":1}
+	var kit=sq.loadout()
+	assert(sq.stake(kit) and game.profile.data.kit=={"Seeds":12})
+	assert(not sq.stake(kit))
+	sq.banked=false
+	sample.merge({"phase":"hold","rivals":true,"teams":[2,1,0,0],"contested":true,"timer":13,"drops":[{"x":20,"z":58}]},true)
+	sample.players[1].x=14
+	for i in range(3,12):
+		var extra=sample.players[0].duplicate()
+		extra.id=i
+		extra.x=-40+i
+		sample.players.append(extra)
+	for player in sample.players:
+		player.merge({"team":player.id%4,"gun":"Pistol","kit":kit,"bag":[0,"Amber"],"out":false,"bleed":0,"armour":20,"mag":10,"frags":1},true)
+	sq.receive(sample)
+	sq.animate(.05)
+	await capture("rivals")
+	sample.phase="won"
+	sample.contested=false
+	var before=game.profile.data.stash.duplicate()
+	sq.receive(sample)
+	sq.receive(sample)
+	assert(sq.banked and game.profile.data.stash.Pistol==before.get("Pistol",0)+1)
+	assert(check.restore() and check.data.kit=={"Seeds":12} and check.data.stash.Amber==before.get("Amber",0)+1)
+	game.profile.data.kit=old_kit
 	game.profile.data.stash=old
 	game.profile.save()
 	sq.cleanup()

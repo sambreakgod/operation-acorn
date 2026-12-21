@@ -40,6 +40,7 @@ function tick(s,commands){
   for(const p of s.players){
     const c=commands[p.id]||[0,0,false];
     if(!p.hp){
+      if(s.rivals){root.Rivals.down(s,p);continue}
       p.run=false;
       p.revive=s.players.some(q=>q.hp>0&&distance(p,q)<2.4)?p.revive+dt:0;
       if(p.revive>=2){p.hp=55;p.revive=0}
@@ -50,6 +51,7 @@ function tick(s,commands){
     move(s,p,dx/len*dt*6.4,dz/len*dt*6.4);
     p.run=Math.hypot(dx,dz)>.05;
     if(p.run)p.yaw=Math.atan2(-dx,-dz);
+    if(s.rivals){root.Rivals.collect(s,p);root.Rivals.shoot(s,p,fire);continue}
     for(const b of s.boxes)if(!b.taken&&distance(p,b)<1.9){
       b.taken=true;
       for(const q of s.players)if(q.hp)q.hp=Math.min(100,q.hp+25);
@@ -70,15 +72,20 @@ function tick(s,commands){
   s.bugs=s.bugs.filter(b=>b.hp>0);
   if(s.duration){
     const quick=s.duration===600;
-    const count=s.boxes.filter(b=>b.taken).length;
+    const count=s.rivals?Math.max(...s.teams):s.boxes.filter(b=>b.taken).length;
     if(!s.queen&&s.elapsed>=(quick?450:1500)){
       s.queen=true;spawn(s,3);
     }
     if(s.queen&&!s.bugs.some(b=>b.kind===3))s.defeated=true;
     if(count>=2&&s.phase==="recover")s.phase="call";
     if(s.phase==="call"&&s.timer>=30){
-      s.exit=exits.findIndex(([x,z])=>s.players.some(p=>p.hp&&Math.hypot(p.x-x,p.z-z)<=4));
+      s.exit=exits.findIndex(([x,z])=>s.players.some(p=>p.hp&&(!s.rivals||s.teams[p.team]>=2)&&Math.hypot(p.x-x,p.z-z)<=4));
       if(s.exit>=0){s.phase="hold";s.timer=30}
+    }
+    if(s.rivals&&s.phase==="hold"){
+      const [x,z]=exits[s.exit];
+      s.contested=new Set(s.players.filter(p=>p.hp&&Math.hypot(p.x-x,p.z-z)<=4).map(p=>p.team)).size>1;
+      if(s.contested&&s.elapsed<s.duration)s.timer=Math.max(s.timer,3);
     }
     if(s.step%40===0)s.bugs=s.bugs.filter(b=>b.kind===3||s.players.some(p=>p.hp&&distance(b,p)<40));
   }else{
@@ -104,12 +111,12 @@ function tick(s,commands){
     if(nearest>1.05+b.kind*.29){
       const speed=[2.5,3.45,2,2.6][b.kind]*dt;
       b.x+=(mark.x-b.x)/nearest*speed;b.z+=(mark.z-b.z)/nearest*speed;
-    }else if(!b.delay){mark.hp=Math.max(0,mark.hp-[8,9,14,22][b.kind]);b.delay=22}
+    }else if(!b.delay){if(s.rivals)root.Rivals.hurt(mark,[8,9,14,22][b.kind]);else mark.hp=Math.max(0,mark.hp-[8,9,14,22][b.kind]);b.delay=22}
   }
   if(!s.players.some(p=>p.hp))s.phase="lost";
   else if(!s.timer&&s.duration){
     const pad=exits[s.exit];
-    for(const p of s.players)p.boarded=!!(pad&&p.hp&&Math.hypot(p.x-pad[0],p.z-pad[1])<=4);
+    for(const p of s.players)p.boarded=!!(pad&&!s.contested&&p.hp&&Math.hypot(p.x-pad[0],p.z-pad[1])<=4);
     s.phase=s.players.some(p=>p.boarded)?"won":"lost";
   }
   else if(!s.timer)s.phase=s.phase==="hold"&&s.players.some(p=>p.hp&&Math.hypot(p.x,p.z)<=4)?"won":"lost";
@@ -127,7 +134,8 @@ function valid(s){
        s.boxes.length!==routes.length||!s.boxes.every((b,i)=>b&&b.x===routes[i][0]&&b.z===routes[i][1]))return false;
   }else if(s.boxes.length!==3)return false;
   return s&&["recover","queen","call","hold","won","lost"].includes(s.phase)&&num(s.step)&&num(s.timer)&&num(s.kills)&&
-    Array.isArray(s.players)&&s.players.length<=3&&new Set(s.players.map(p=>p?.id)).size===s.players.length&&s.players.every(p=>unit(p)&&(!s.duration||s.phase!=="won"||typeof p.boarded==="boolean")&&[0,1,2].includes(p.id)&&typeof p.run==="boolean"&&["delay","revive","shots","tx","tz","ammo","reload"].every(k=>num(p[k])))&&
+    Array.isArray(s.players)&&s.players.length<=(s.rivals?12:3)&&new Set(s.players.map(p=>p?.id)).size===s.players.length&&s.players.every(p=>unit(p)&&(s.rivals||(!("gun" in p)&&!("out" in p)))&&(!s.duration||s.phase!=="won"||typeof p.boarded==="boolean")&&Number.isInteger(p.id)&&p.id>=0&&p.id<(s.rivals?12:3)&&typeof p.run==="boolean"&&["delay","revive","shots","tx","tz","ammo","reload"].every(k=>num(p[k])))&&
+    (s.rivals===undefined||root.Rivals.valid(s))&&
     Array.isArray(s.bugs)&&s.bugs.length<=17&&s.bugs.every(b=>unit(b)&&!("ammo" in b)&&[0,1,2,3].includes(b.kind))&&
     Array.isArray(s.boxes)&&s.boxes.every(b=>b&&num(b.x)&&num(b.z)&&typeof b.taken==="boolean");
 }
