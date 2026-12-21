@@ -223,7 +223,7 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 		if flare.visible: flare.scale=Vector3.ONE*kick
 	kick=move_toward(kick,0,dt*6)
 	sting=move_toward(sting,0,dt*5)
-	var climbing=mode in ["climb","pull"]
+	var climbing=mode in ["climb","pull","swing"]
 	var low=mode in ["crouch","land","dodge","vault","slide","roll"]
 	body.position.y=lerp(body.position.y,abs(step)*(.072+.06*bound)+wave*.015-(.26 if low else 0.0),min(1,dt*18))
 	body.rotation.x=lerp(body.rotation.x,-.21*run-.16*bound+sting*.29+(-.38 if low else 0.0),min(1,dt*14))
@@ -258,6 +258,9 @@ func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	gun.visible=show_weapon and not axe.visible
 	var angle=pitch+.05 if mode=="aim" else -.24
 	if climbing: angle=1.37 if mode=="pull" else 1.14+step*.33
+	if mode=="swing":
+		angle=1.74
+		body.rotation.x=.21
 	if mode=="wallrun": angle=.38
 	if mode in ["heal","reload","plating"]: angle=.65+.3*sin(clock*11)
 	if mode=="dive": angle=1.4

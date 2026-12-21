@@ -6,6 +6,12 @@
 
 Recover supplies from Oakwood as a tactical squirrel. Use the trees to reach high-value caches, pick your fights, and call a rescue bird before the forest goes dark. Stay late to hunt the Ant Queen for her Royal jelly.
 
+## Swing through the treetops
+
+![A vine swing on the way to Crown Market](docs/images/swing.png)
+
+Run north from Sky Landing and press Jump under the golden loop. Break red X crates with your hatchet. On the forest floor, hunt the red star to win a Thorncaster that roots enemies.
+
 ## Three treasures of Oakwood
 
 ![The beehives at Mushroom Grove](docs/images/apiary.png)
@@ -14,7 +20,7 @@ Follow the coloured star on each level. Defeat the crowned guardian and pick up 
 
 ## Pick a raid
 
-Choose **Quick raid** for ten minutes with a leaf glider, or **Full raid** for thirty minutes. Both modes share your progress. Look for a parachute in the first half-minute. Gold squares on the map mark supply drops. A red star marks a crowned stag, mantis or hornet carrying amber and a Quick loader.
+Choose **Quick raid** for ten minutes with a leaf glider, or **Full raid** for thirty minutes. Both modes share your progress. Look for a parachute in the first half-minute. Gold squares on the map mark supply drops. A red star marks a crowned stag, spider or hornet carrying amber and a Quick loader.
 
 ![A striped parachute descending into Oakwood](docs/images/quick-bird.png)
 

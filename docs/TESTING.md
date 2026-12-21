@@ -6,6 +6,7 @@ From the repository root with the standard Godot 4.7.2 executable on PATH, run t
 
 ```sh
 godot --headless --import
+godot --headless --fixed-fps 60 -s tests/wild.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/deep.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/wardrobe.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/suite.gd -- --test-profile
@@ -32,7 +33,7 @@ Add `--touch` after `--test-profile` to inspect the touch layout. Frames are sav
 |---|---|
 | Import and startup | Godot 4.7.2 standard on Linux, clean import and headless launch |
 | Rules and integration | 112 checks passed. Includes start page and lobby button navigation, character rotation, packed weapon preview, loadout review, quick play, initial wildlife density, patrol and night wave limits, weight, transfers, issued items, trade, negative amounts, claim guards, daily rollover, construction, settlement, save reload and invalid-primary recovery. |
-| Playable scene | Boot and menu callbacks, physics movement, camera deltas, climb and leap, Great Oak automatic landing, inventory, firing all eleven weapons, shotgun reload, enemy detection, bite, projectile kill, treatment and Queen reward. |
+| Playable scene | Boot and menu callbacks, physics movement, camera deltas, climb and leap, Great Oak automatic landing, inventory, firing all twelve weapons, shotgun reload, enemy detection, bite, projectile kill, treatment and Queen reward. |
 | Extraction and repeat play | Normal-speed 30-second pickup with a scripted defender, results, second-raid death with pouch recovery and third-raid timeout. Accelerated run reached 1,800 seconds, with health replenished by the harness. Deadline ties and missed pickups also checked directly. |
 | Momentum | Wall run, kick, sustained downslope motion, landing roll and branch steering on a test rig. Climb and jump between the actual Goldleaf trees near spawn. |
 | Living woodland | Companion selection, older save defaults, gunfire response, showers and shelter. Enter and leave both cellars, trigger alarms, check rival tactics, extract plans, reload the save, craft all three guns and lose an unsecured plan. Queen plan injected for the crafting test. |
@@ -80,7 +81,7 @@ godot --headless --fixed-fps 60 -s tests/parkour.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/workshop.gd -- --test-profile
 ```
 
-The eleven traversal checks cover two simulated runs and approach camera clearance using individual jumps and held jump, one XP award, wall kick and web restrictions. They isolate the course from enemies. The 41 workshop checks cover all weapon profiles, material costs, capacity, save rollback, crafting, fitting, death, pouch and extraction settlement, live projectile power, reload time and matching visible parts.
+The eleven traversal checks cover two simulated runs and approach camera clearance using individual jumps and held jump, one XP award, wall kick and web restrictions. They isolate the course from enemies. The 42 workshop checks cover all weapon profiles, material costs, capacity, save rollback, crafting, fitting, death, pouch and extraction settlement, live projectile power, reload time and matching visible parts.
 
 Run `godot --headless --fixed-fps 60 -s tests/combat.gd -- --test-profile` for dive collision, sliding, cover shots, recoil recovery, blast occlusion, friendly damage, snare triggers and grenade timing.
 
@@ -175,3 +176,9 @@ For a phone check, back up against a trunk and rotate through both shoulders. Th
 The deep suite visits each landmark, damages and defeats each guardian, checks duplicate hits, inspects the drop model and simulates a full bag before pickup. It banks a set including a secured treasure and tries to reuse the saved set. It also checks a protected rail, walking vault, tap climb and sights with auto-fire disabled and with cover.
 
 On a phone, try walking into a low crate with open ground beyond it, then approach a lift railing. Only the crate should trigger an automatic vault. Check slow aim corrections against a guardian, then swipe quickly to turn away. Check that the health bar disappears behind solid cover and that the three map cards remain readable in landscape.
+
+## Wild hunt
+
+The wild suite uses an isolated profile. It tests a swing on the actual Sky Landing bridge, then moves the player to an isolated platform for repeatable combat. It checks 31 conditions including the automatic launch and landing, axe and sling damage, single crate rewards, grenade destruction, flanking, retreat, telegraphs, cover blocking all three miniboss specials, exclusive loot and the Thorncaster's snare.
+
+For a manual pass, approach the treetop loop from both directions and turn the camera mid-swing. Test an early release and a hands-off launch. Try the contextual Slide button while sprinting on a phone. Head to the floor for the hunt, move out of the warning ring, then extract with the weapon and pack it again.

@@ -11,6 +11,8 @@ var course=preload("res://scripts/world/canopy_run.gd").new()
 var wildlife=preload("res://scripts/world/wildlife.gd").new()
 var sky=preload("res://scripts/world/showers.gd").new()
 var forest=Oakwood.new()
+var vines=preload("res://scripts/world/vines.gd").new()
+var barricades=preload("res://scripts/world/barricades.gd").new()
 var treasures=preload("res://scripts/world/treasures.gd").new()
 var levels=preload("res://scripts/world/levels.gd").new()
 var gate=null
@@ -67,6 +69,8 @@ func start(save_data,audio,entry_level=0):
 	forest.setup(false)
 	levels.build(forest)
 	treasures.build(forest,levels)
+	barricades.build(forest)
+	vines.build(forest)
 	forest.prepare_camera_cover()
 	var spawn_point=Oakwood.at(Oakwood.SPAWNS[0])
 	if entry_level in [1,2]:
@@ -149,11 +153,14 @@ func axe_target():
 		if blocked(player.position+Vector3.UP,unit.center()): continue
 		closest=unit
 		reach=d.length()
-	return closest
+	return closest if closest else barricades.reach(self)
 
 func melee():
 	var unit=axe_target()
 	if not unit: return
+	if barricades.pieces.has(unit):
+		barricades.hit(self,unit,54)
+		return
 	burst(unit.center())
 	sound.play("chop")
 	damage(unit,86 if player.species=="Fox" else 43,player.position,true)
@@ -223,7 +230,9 @@ func projectiles(dt):
 		bullet.distance+=p.distance_to(end)
 		if impact:
 			var target=impact.collider
-			if target==player:
+			if barricades.pieces.has(target):
+				barricades.hit(self,target,bullet.power)
+			elif target==player:
 				player.hurt(bullet.power,bullet.start)
 			elif target is Enemy and not target.dead:
 				var headshot=impact.position.y-target.position.y>target.mid*1.42
@@ -239,6 +248,7 @@ func projectiles(dt):
 		else: bullet.node.position=end
 
 func splash(bullet,point,direct):
+	barricades.blast(self,point,bullet.blast,bullet.power,direct)
 	for i in 6:
 		burst(point+Vector3.RIGHT.rotated(Vector3.UP,i*PI/3)*bullet.blast*.38)
 	for unit in enemies:

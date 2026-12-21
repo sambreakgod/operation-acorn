@@ -9,7 +9,7 @@ Use metres with Y up, forward along negative Z and feet at the origin. Keep game
 | Replace | Current entry point | Production needs |
 |---|---|---|
 | Operator and rivals | `scenes/squirrel.tscn` | Five coats, face and eye rig, flexible ears, segmented tail, interchangeable field gear, backpack, straps, helmet and vest. Keep build, equip, pose, kick and sting. |
-| Weapons | `scripts/art/squirrel.gd` equip | Eleven distinct first-party woodland weapons, sling cords, bowstring, moving bolts, magazines, alternate sights, grip and muzzle markers. |
+| Weapons | `scripts/art/squirrel.gd` equip | Twelve distinct first-party woodland weapons including a thorn crossbow, sling cords, bowstring, moving bolts, magazines, alternate sights, grip and muzzle markers. |
 | Insects | `scenes/insect.tscn` | Six species plus armoured Queen, articulated legs and jaws, wing membranes, damage states, web and attack anticipation. Keep build, pose, kick and sting. |
 | Bird | `scenes/bird.tscn` | Feather groups, banking, landing legs, gripping talons, extraction harness, carry socket and takeoff. Preserve flap and the local root. |
 | Forest and base | `scripts/art/woodland.gd`, `facilities.gd`, `scripts/world/oakwood.gd` | Modular oaks and roots, readable branch edges, moss, reeds, lilies, mushroom caps, burrow entrances, layered leaf litter, hollow log, debris, beacon, merchant stalls and modular rooms. Align collision with walkable surfaces. |

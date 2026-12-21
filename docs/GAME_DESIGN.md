@@ -6,7 +6,7 @@ BreakGod Studios is building a woodland extraction shooter. This milestone is a 
 
 Both raid lengths use the same stash, difficulty options and 30-second extraction. Full is the initial selection. Quick runs for 600 simulation seconds. Dusk starts at 7:00, the Queen arrives at 7:30, darkness falls at 8:30, the warning sounds at 9:00 and the last call is at 9:30. The sky timeline scales independently of physics, projectile travel, weather and status effects.
 
-Both lengths schedule a supply bird after 14 seconds and a second at 54% elapsed. The bird releases a parachute after five seconds. The parcel lands seven seconds later. Rivals can loot it too. At 23% elapsed, a crowned stag, mantis or hornet carrying amber, batteries, acorns and a Quick loader appears. Events wait for open terrain and avoid new spawns during extraction or after dusk.
+Both lengths schedule a supply bird after 14 seconds and a second at 54% elapsed. The bird releases a parachute after five seconds. The parcel lands seven seconds later. Rivals can loot it too. At 23% elapsed, a crowned stag, spider or hornet carrying amber, batteries, acorns and a Quick loader appears. Events wait for open terrain and avoid new spawns during extraction or after dusk.
 
 ![Live event markers on the full map](images/quick-map.png)
 
@@ -134,3 +134,11 @@ New loot stays in the same raid until extraction. Approaching guarded locations 
 Each guardian appears once per raid. A star follows the drop until pickup. Rivals leave the prize alone. Extraction pays 180 additional acorns if all three prizes were recovered this raid and remain in the bag or secure pouch. Death preserves secured treasures under normal pouch rules. An imported set from storage earns no bonus.
 
 Only the target under the sights or the most recent visible victim gets a small health bar. Rapid kills within four seconds build a streak indicator. The counter is visual and grants no extra XP.
+
+## Wild hunt
+
+The scheduled hunt uses one existing encounter slot. Ironbark stag stomps, Gilded hornet shoots a three-dart fan and Nightshade spider marks a venom pool strike. The attack locks onto a position for 1.05 seconds. Leave the ring or get behind solid cover. The attack interval shortens below half health. Each carries the Thorncaster and 16 arrows. Its four-shot magazine fires a single rooting bolt per shot. Bosses shake off the root faster.
+
+Ordinary ants, wasps and mosquitoes alert nearby members of their species. One closes directly and others approach from the sides when clear. Injured insects can retreat once. Undamaged spiders wait for close prey before rushing.
+
+Red braces identify destructible cover. A plank wall has 95 health. A crate has 52 and spills one pile of salvage. Permanent guardrails, structural walls and regular supply chests remain intact. The seven swing loops sit on treetop crossings. Starting a swing costs 12 stamina.

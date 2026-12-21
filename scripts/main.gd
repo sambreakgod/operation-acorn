@@ -290,7 +290,7 @@ func _physics_process(dt):
 		var climbing=raid.player.climbing
 		var cooldown=raid.player.cooldown
 		raid.tick(dt,cmd)
-		if climbing: controls.crouching=false
+		if climbing or raid.player.slide_time>0: controls.crouching=false
 		if raid.player.cooldown>cooldown or raid.player.busy>0: controls.fire_buffer=0
 		hud.queue_redraw()
 

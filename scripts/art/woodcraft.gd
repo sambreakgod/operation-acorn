@@ -8,6 +8,7 @@ const VINE="8cbd35"
 const CORD="f5d17c"
 # Bark, exposed heartwood and the identifying leaf or sap colour.
 const WOODS={
+	"Thorn":["592343","b04456","a1fb64"],
 	"Pistol":["914227","e98c3e","96d737"],
 	"Rifle":["60321e","b96226","82c427"],
 	"Scatter":["753622","cc662d","ffb43e"],
@@ -60,6 +61,16 @@ static func gun(m,id,length):
 		for i in 3:
 			m.oval(Vector3(0,.02-.055*i,-.359-i*.014),Vector3(.089,.019,.09),wood,8,4)
 	match id:
+		"Thorn":
+			for s in [-1,1]:
+				var root=Vector3(0,.12,-.8)
+				var tip=root+Vector3(s*.47,.055,.31)
+				m.beam(root,tip,.076,.023,bark,8)
+				m.beam(tip,Vector3(0,.18,-.19),.012,.012,CORD,4)
+				for j in 4:
+					var q=root.lerp(tip,(j+1)*.2)
+					m.beam(q,q+Vector3(.046*s,.06,-.161),.052,.002,accent,5)
+			m.beam(Vector3(0,.12,-1.09),Vector3(0,.12,-1.32),.087,.002,accent,6)
 		"Pistol":
 			Forest.nut(m,Vector3(0,.189,-.135),.116)
 		"Scatter":

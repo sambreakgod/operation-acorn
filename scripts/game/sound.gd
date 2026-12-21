@@ -3,6 +3,7 @@ extends Node
 
 # Short enveloped, pitch-swept pulses and filtered noise. No external samples.
 const TONES={
+	"Thorn":[.34,616,-511,.37],
 	"rush":[.42,222,-156,.91],"scramble":[.14,168,-81,.81],"land":[.24,103,-70,.55],
 	"swing":[.22,310,-220,.85],"chop":[.19,156,-114,.38],
 	"thunder":[2.34,74,-46,.59],

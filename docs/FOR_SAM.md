@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/deep-woods** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/wild-hunt** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -13,7 +13,7 @@ Turn your phone sideways. Tap **Quick raid** above **Play Oakwood**, then tap **
 
 1. Move forward to collect the shotgun on Easy. Watch for a bird and a striped parachute. The gold square on your minimap points to the supplies.
 2. Sprint into a low ledge to climb over it. For higher branches hold Jump against the tree. Leap off, then hold Jump on the way down to open the leaf glider. Release Jump to land faster.
-3. Look for the red star on the map about two minutes in. Defeat the crowned stag, mantis or hornet and pick up its salvage if you want the extra loot.
+3. Look for the red star on the map about two minutes in. Defeat the crowned stag, spider or hornet and pick up its salvage if you want the extra loot.
 4. Call the bird by **9:30 elapsed**, when 30 seconds remain. Stay inside the ring until pickup.
 
 Under **Settings**, turn on **Auto sprint** or **Auto fire** if you want either assist. Auto fire needs Aim and a clear target. Explosive weapons still need a manual shot.
@@ -176,3 +176,9 @@ Big Barry sells more bark plates and Captain Beak sells extra grenades. Use **Tr
 Start a Full raid on the forest floor. Tap the compass or press M. Find the gold star at Mushroom Grove. The mantis guards two big hanging beehives. Beat it and pick up the Honey pearl where it fell.
 
 Use a gold lift to reach the treetops. Follow the pink star to Crown Market for the Sun plume. Take a green lift back to the forest floor and a blue lift down to Heartstone for the Star crystal. You can do these in any order. Check the map for 3/3 before returning to the forest floor and calling a bird. Look for the extra 180 acorns on the results screen.
+
+## Try the new moves and miniboss
+
+Choose **Treetops** and head north from Sky Landing towards Crown Market. Run underneath the gold ring and tap **Swing**. Keep moving and the vine will throw you forward. Chop through a red X crate with your hatchet.
+
+Take a green lift down. Look for the red hunt star on the forest floor from about 2 minutes 18 seconds into a Quick raid or 6 minutes 54 seconds into a Full raid. Get out of the coloured ring before it hits. The winner can take the Thorncaster and arrows. Use the gun to pin an insect while you line up your next shot.

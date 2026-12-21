@@ -115,3 +115,11 @@ Use **E**, **X** on a controller or the touch **Use** button at a lift. Gold goe
 ### Gear scrolling
 
 Swipe vertically anywhere in a gear list, even over a button. A flick coasts to a stop. Tap once to stop a moving list, then tap an item to use it. Start a sideways drag to move an item between the two columns in the Gear Room or field pack. Trading requires a tap or click. On desktop, use the wheel, scrollbar or a vertical left drag.
+
+## Swing and slide
+
+Run along a treetop bridge under a golden loop and press Jump once. On touch the button changes to **Swing**. Let the vine launch you automatically or press Jump again for an early release. Keep steering after the launch.
+
+Tap Crouch while sprinting to slide. Simple touch shows **Slide** during a grounded sprint with enough stamina. Steer to bank or jump to exit if the ceiling is clear. When airborne beside a climbable wall, tap Jump to kick sideways without turning the camera.
+
+Approach a red X and use the hatchet, shoot the boards or throw an acorn grenade. Only the smaller marked crates drop loot.

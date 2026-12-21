@@ -42,6 +42,8 @@ var cover=Vector3.ZERO
 var shelter=0.0
 var patrol_end=1
 var elite=false
+var crown
+var pack=preload("res://scripts/game/pack.gd").new()
 var keeper=-1
 var max_hp=0.0
 var segments
@@ -147,6 +149,7 @@ func hurt(amount,source,status=""):
 	investigate(source)
 	if hp<=0:
 		dead=true
+		if crown: crown.mark.hide()
 		if distant: distant.hide()
 		collision_layer=0
 		if segments: segments.collision_layer=0
@@ -195,6 +198,8 @@ func choose_target():
 	elif memory<=0:
 		if rival:
 			tactics.scavenge(self)
+		elif crown and patrol<=0:
+			crown.patrol(self)
 		elif kind=="Centipede":
 			# Keep the vault warden on the tunnel floor and reverse at each portal.
 			goal=Vector3(82,-5,patrol_end*11)
@@ -203,6 +208,7 @@ func choose_target():
 			patrol=randf_range(2,6)
 			goal=home+Vector3.RIGHT.rotated(Vector3.UP,randf()*TAU)*(randf_range(8,14) if elite else randf_range(.6,6.8))
 			if kind=="Spider": goal=home
+	pack.plan(self)
 
 func shockwave():
 	warning.hide()
@@ -240,6 +246,8 @@ func tick(dt):
 		recoil_push*=exp(-dt*10)
 		visual.pose(dt,0,"hit")
 		return
+	if crown and crown.tick(self,dt): return
+	pack.retreat_left-=dt
 	if boss and stomp_windup>0:
 		stomp_windup-=dt
 		warning.scale=Vector3.ONE*(1+.044*sin(stomp_windup*24))
@@ -247,6 +255,7 @@ func tick(dt):
 		if stomp_windup<=0: shockwave()
 		return
 	var destination=goal
+	if seen and pack.waypoint!=null: destination=pack.waypoint
 	if rival:
 		if shelter>0: destination=cover
 		elif retreat>0 and memory>0 and not seen:
@@ -263,7 +272,8 @@ func tick(dt):
 	if kind=="Centipede":
 		speed*=1.48 if hp<cfg[0]*.45 else 1.0
 		if distance>2.5: dir=dir.rotated(Vector3.UP,sin(raid.clock.elapsed*4)*.24)
-	if distance<.61: speed=0.0
+	if pack.hold or distance<.61: speed=0.0
+	elif kind=="Spider" and seen and distance<6: speed*=1.33
 	var mode="idle"
 	if dart_warning>0:
 		dart_warning=maxf(0,dart_warning-dt)
@@ -273,7 +283,7 @@ func tick(dt):
 			cooldown=2.45
 			if seen and not raid.blocked(center(),goal+Vector3.UP*.72):
 				raid.volley(self,center(),goal+Vector3.UP*.72,{"pellets":1,"speed":16,"damage":24},.038)
-	elif snared<=0 and seen and windup<=0 and charge<=0 and shelter<=0:
+	elif snared<=0 and seen and pack.retreat_left<=0 and windup<=0 and charge<=0 and shelter<=0:
 		if boss and stomp<=0 and distance<6.5:
 			stomp_windup=1.2
 			warning.show()

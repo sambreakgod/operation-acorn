@@ -96,25 +96,17 @@ func fly(raid,dt):
 	raid.noise(goal,19)
 	raid.message("Legendary weapon landed   •   Look for the glow" if drop_count==2 else "Supplies landed   •   Watch for rivals")
 
-func hunt(raid,point):
+const Champion=preload("res://scripts/game/champion.gd")
+
+func hunt(raid,point,species=""):
 	hunt_started=true
-	var species=["Stag","Mantis","Hornet"].pick_random()
+	if species=="": species=Champion.TITLES.keys().pick_random()
 	champion=raid.spawn(species,point+Vector3.UP*.35)
-	champion.elite=true
-	crown_name="Crowned "+species.to_lower()
-	crown_hp=champion.cfg[0]+100
-	champion.hp=crown_hp
-	champion.max_hp=crown_hp
-	champion.aggression=1.25
-	champion.gear={"Acorns":55,"Amber":1,"Battery":2,"Quick loader":1}
-	var crest=Carve.new()
-	for i in 7:
-		var d=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/7)
-		var root=Vector3.UP*1.28+d*.43
-		crest.beam(root,root+d*.14+Vector3.UP*(.56 if i%2 else .36),.23,.015,"ffb322",6)
-		crest.oval(root+Vector3.UP*.16,Vector3.ONE*.12,"fa3352",6,4)
-	crest.attach(champion)
-	raid.message(crown_name+"   •   Hunt the red star for amber")
+	champion.crown=Champion.new()
+	champion.crown.equip(champion)
+	crown_name=Champion.TITLES[species]
+	crown_hp=champion.max_hp
+	raid.message(crown_name+"   •   Red star   /   Thorncaster")
 	raid.sound.play("boss",.55)
 
 func ambush(raid,t):
@@ -136,7 +128,7 @@ func ambush(raid,t):
 	swarmed=true
 	if raid.player.position.distance_to(nest)>42: return
 	for i in (2 if raid.easy else 3):
-		if raid.enemies.size()>=raid.NIGHT_LIMIT-1: break
+		if raid.enemies.size()>=mini(raid.NIGHT_LIMIT-1,raid.ambient_limit()): break
 		var point=nest+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/3)*1.6
 		var hit=raid.ray(point+Vector3.UP*4,point+Vector3.DOWN*2)
 		if not hit or absf(hit.position.y-nest.y)>1.6: continue
