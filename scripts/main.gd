@@ -221,6 +221,7 @@ func quit_game():
 	get_tree().quit()
 
 func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_instance_valid(menus): menus.swipe.clear()
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED] and raid and menus.state=="" and raid.outcome=="":
 		menus.change("Paused")
 
@@ -238,6 +239,9 @@ func _input(event):
 		get_viewport().set_input_as_handled()
 		return
 	if menus.state!="":
+		if menus.swipe.handle(menus,event):
+			get_viewport().set_input_as_handled()
+			return
 		var close_map=event.is_action_pressed("map")
 		if event is InputEventScreenTouch: close_map=event.pressed
 		if event is InputEventMouseButton: close_map=event.pressed and not controls.mobile
@@ -292,6 +296,7 @@ func _physics_process(dt):
 
 func _process(dt):
 	time+=dt
+	menus.swipe.tick(dt)
 	if menus.state=="Splash":
 		splash-=dt
 		if splash<=0: menus.change("Title")

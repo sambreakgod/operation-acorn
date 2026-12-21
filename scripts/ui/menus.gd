@@ -25,6 +25,7 @@ var title_font=FontVariation.new()
 var heavy=FontVariation.new()
 var rotating=false
 var scrolls={}
+var swipe=preload("res://scripts/ui/list_swipe.gd").new()
 var offsets={}
 
 func _ready():
@@ -116,6 +117,7 @@ func change(page):
 	refresh()
 
 func refresh():
+	swipe.clear()
 	if not is_inside_tree(): return
 	if frame:
 		remove_child(frame)
@@ -173,6 +175,7 @@ func refresh():
 		if state!="Storage": label(feedback,244,617,630,16,GOLD,heavy)
 	if profile.save_error: label("Save failed   •   Check disk space",835,14,385,16,Color("ff825f"),heavy,2)
 	if first and not Input.get_connected_joypads().is_empty(): first.grab_focus()
+	if not scrolls.is_empty(): return
 	frame.modulate.a=.88
 	frame.create_tween().tween_property(frame,"modulate:a",1.0,.14)
 
@@ -378,7 +381,9 @@ func list_box(key,x,y,width,height):
 	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	stack.add_theme_constant_override("separation",5)
 	scrolls[key]=sc
-	sc.set_deferred("scroll_vertical",offsets.get(state+key,0))
+	var saved=offsets.get(state+key,0)
+	if saved>0:
+		stack.resized.connect(func(): sc.set_deferred("scroll_vertical",saved),CONNECT_ONE_SHOT)
 	return stack
 
 func row(stack,src,id,line,callback):

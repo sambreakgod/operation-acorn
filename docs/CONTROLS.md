@@ -111,3 +111,7 @@ In Settings, Auto sprint activates on strong forward input. Auto fire requires a
 ### Oakwood levels
 
 Use **E**, **X** on a controller or the touch **Use** button at a lift. Gold goes up, blue goes down and green returns to the forest floor. With the map open, tap the three level tabs or press **1**, **2** or **3**. Changing the displayed map leaves your squirrel in place.
+
+### Gear scrolling
+
+Swipe vertically anywhere in a gear list, even over a button. A flick coasts to a stop. Tap once to stop a moving list, then tap an item to use it. Start a sideways drag to move an item between the two columns in the Gear Room or field pack. Trading requires a tap or click. On desktop, use the wheel, scrollbar or a vertical left drag.
