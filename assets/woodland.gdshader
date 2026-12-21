@@ -46,13 +46,13 @@ void fragment() {
 	float sun = patches(world.xz*.5 + world.y*.12 + vec2(TIME*.043,0.0));
 	float tone = .87 + tile*.16 + grain*.058;
 	float openings = patches(world.xz*.17 + vec2(.011*TIME,.017*TIME));
-	float dapple = smoothstep(.35,.66,sun*.53 + openings*.47);
-	tone *= .78 + .4*dapple;
+	float dapple = smoothstep(.425,.56,sun*.53 + openings*.47);
+	tone *= .69 + .49*dapple;
 	vec3 delta=world-scout;
 	float contact=(1.-smoothstep(.12,.83,length(delta.xz*vec2(1.1,.94))))*(1.-smoothstep(.13,1.1,abs(delta.y)));
 	tone *= 1.0-.44*contact;
 	if (foliage) tone *= .76+.3*smoothstep(.0,.38,local.y);
-	vec3 light = mix(vec3(.77,.97,1.16),vec3(1.11,1.04,.86),dapple);
+	vec3 light = mix(vec3(.56,.91,1.15),vec3(1.13,1.05,.77),dapple);
 	if (!foliage && !terrain) {
 		float bark = smoothstep(.42,.78,1.0-abs((INV_VIEW_MATRIX * vec4(NORMAL,0.0)).y));
 		float cracks = smoothstep(.68,.86,patches(world.xz*8.2 + world.y*.37));
@@ -67,8 +67,13 @@ void fragment() {
 		tone*=1.-.19*trail*(1.-trail)*4.;
 		tone+=.16*smoothstep(.89,.97,grain)*trail;
 	}
-	vec3 pigment = base*tone*light;
-	ALBEDO = max(mix(vec3(dot(pigment,vec3(.3,.58,.12))),pigment,1.08),vec3(.016));
+	// Deep blue-green undersides with honey-coloured edges at canopy breaks.
+	float slope=(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y;
+	vec3 glaze=mix(vec3(.64,.81,.96),vec3(1.06,1.03,.92),smoothstep(-.1,.42,slope));
+	float contour=smoothstep(.045,.23,abs(dot(NORMAL,VIEW)));
+	vec3 pigment=base*tone*light*glaze;
+	if(!terrain) pigment*=.55+.45*contour;
+	ALBEDO = max(mix(vec3(dot(pigment,vec3(.3,.58,.12))),pigment,1.16),vec3(.016));
 	ALBEDO *= 1.0-.16*wet;
 	ROUGHNESS = 1.0-.68*wet;
 }

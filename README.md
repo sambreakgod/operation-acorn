@@ -2,6 +2,8 @@
 
 **BreakGod Studios · Godot 4 · [Play in your browser](https://sambreakgod.github.io/operation-acorn/)**
 
+After the splash, choose **Last Team Standing** on the sunny left side or **Extraction Shooter** on the moonlit right. Extraction opens the raid options, Treehouse, Story Mode, Acorn Adventures and online squad menu.
+
 [Last Team Standing](https://sambreakgod.github.io/operation-acorn/?bots) pairs you with a friend or lets you go solo against six AI duos. Use the regular Oakwood controls, camera and saved touch layout. Solo pauses with the menu open. Duos stay live. Stay inside the shrinking circle. Caches are optional. The last team standing wins. [Acorn Adventures](https://sambreakgod.github.io/operation-acorn/?adventures) opens the family menu.
 
 ![Squirrels Gone Nuts — the Ant Queen charges through Oakwood](assets/squirrels-gone-nuts.webp)

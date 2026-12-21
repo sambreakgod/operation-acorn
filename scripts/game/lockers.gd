@@ -70,8 +70,8 @@ static func page(ui):
 	ui.label("Swap moves both kits. Unpack sends a locker’s contents to safe storage.",87,181,1110,17,ui.FAINT)
 	for i in COST.size():
 		var y=222+86*i
-		ui.panel(84,y,1110,76,Color("143957"))
-		ui.label("0"+str(i+1),105,y+21,57,23,Color("61efcd"),ui.heavy)
+		ui.panel(84,y,1110,76,Color("113c33"))
+		ui.label("0"+str(i+1),105,y+21,57,23,Color("c9f651"),ui.heavy)
 		if i<d.lockers.size():
 			var kit=d.lockers[i]
 			ui.label(summary(kit),172,y+24,630,18,ui.PAPER).clip_text=true

@@ -16,29 +16,33 @@ const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>"ABCDEFGH
 const panel=document.createElement("dialog");
 panel.id="oak-squad";
 panel.innerHTML=`<style>
-#oak-squad{box-sizing:border-box;color:#fff9df;background:#103354;border:2px solid #3babbb;border-radius:22px;padding:clamp(14px,4vh,32px);width:min(94vw,640px);max-height:94dvh;overflow:auto;text-align:center;font:600 clamp(14px,2.6vh,18px) system-ui;touch-action:auto}
-#oak-squad::backdrop{background:#07182ed9}
-#oak-squad h2{margin:4px;color:#ffd34a;letter-spacing:.03em}
+#oak-squad{box-sizing:border-box;color:#fff9df;background:linear-gradient(145deg,#163e32,#081d1a);border:3px solid #e8a640;box-shadow:0 6px 0 #522609,0 18px 60px #050b09b0,inset 0 0 0 4px #1c130c;border-radius:22px;padding:clamp(14px,4vh,32px);width:min(94vw,640px);max-height:94dvh;overflow:auto;text-align:center;font:600 clamp(14px,2.6vh,18px) system-ui;touch-action:auto}
+#oak-squad::backdrop{background:#03110bd1}
+#oak-squad h2{margin:4px;color:#ffd34a;letter-spacing:.01em;font-weight:1000;font-style:italic;text-shadow:0 3px #7e3109,0 5px #170d03;padding-bottom:7px}
 #oak-squad p{margin:12px 0}
-#oak-squad button,#oak-squad input{font:700 17px system-ui;border:0;border-radius:12px;min-height:44px;padding:6px 16px;margin:4px;background:#167591;color:white;touch-action:manipulation}
+#oak-squad button,#oak-squad input{font:700 17px system-ui;border:0;border-radius:12px;min-height:44px;padding:6px 16px;margin:4px;background:linear-gradient(#35855b,#115346);color:#fff8da;box-shadow:0 3px 0 #052117,inset 0 1px 1px #a7cd80;touch-action:manipulation}
 #oak-squad input{background:#fff8df;color:#103354;text-transform:uppercase;width:142px;box-sizing:border-box}
-#oak-squad .gold{background:#ffcb38;color:#103354}
+#oak-squad .gold{background:linear-gradient(#ffe660,#ffad06);color:#361609;font-weight:900;box-shadow:0 4px 0 #a23a0b,inset 0 2px #fff3af}
 #oak-squad button:disabled{opacity:.45}
-#oak-squad small{font-size:13px;color:#b9e6eb;display:block;margin:10px 0}
+#oak-squad small{font-size:13px;color:#d2e6c2;display:block;margin:10px 0}
 #oak-squad strong{color:#79ffdb;font-size:26px;letter-spacing:.1em;user-select:text}
-#oak-squad.junior{background:linear-gradient(145deg,#18495c,#173050);border:4px solid #60dec6}
+#oak-squad.junior{background:linear-gradient(145deg,#255d38,#0c302a);border:4px solid #abe44f}
 #oak-squad.junior h2{font-size:clamp(21px,5vh,35px);font-weight:950;letter-spacing:-.035em}
 #oak-squad.junior #setup>*:not(#family),#oak-squad.junior #instructions{display:none}
 #oak-squad.junior #family button{font-size:15px}
 #oak-squad.junior #solo{font-size:19px!important;padding:10px 26px}
 #cabin{width:100%;height:clamp(78px,21vh,175px);display:block}
-#oak-squad.junior #friends{padding:8px;border-radius:14px;background:#092c45}
+#oak-squad.junior #friends{padding:8px;border-radius:14px;background:#0b291d}
 #oak-squad.junior #family p{margin:6px}
-#oak-squad.bots{background:linear-gradient(155deg,#174851,#112846);border:3px solid #7edfc1}
+#oak-squad.bots{background:linear-gradient(155deg,#59321a,#13291e 52%,#081e19);border:3px solid #ffb323}
 #oak-squad.bots #setup>*:not(#patrol),#oak-squad.bots #instructions{display:none}
 #patrol select{font:inherit;border-radius:10px;padding:10px;border:0;background:#fff5db;color:#183053}
-#patrol b{color:#83f9ca}
-#patrol hr{border:0;border-top:1px solid #559198;margin:15px 0}
+#patrol b{color:#c9ef68}
+#patrol hr{border:0;border-top:1px solid #af7c35;margin:15px 0}
+#oak-squad button:active{transform:translateY(2px)}
+#oak-squad button:focus-visible{outline:3px solid #fff9c6}
+#oak-squad #botSolo{min-width:152px;font-size:20px}
+@media(max-height:480px){#oak-squad{padding:10px 20px}#oak-squad p,#oak-squad small{margin:5px 0}#oak-squad hr{margin:7px 0}}
 </style>
 <h2>OAKWOOD SQUAD</h2>
 <div id="setup"><div id="patrol" hidden>

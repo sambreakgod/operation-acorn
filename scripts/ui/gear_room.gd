@@ -1,7 +1,7 @@
 extends RefCounted
 
 const TABS=["All","Weapons","Ammo","Armour","Supplies","Parts"]
-const MINT=Color("69f8c0")
+const MINT=Color("c3f358")
 var tab=0
 
 func category(id):
@@ -38,8 +38,8 @@ func draw_page(ui):
 	for i in TABS.size():
 		var b=ui.button(TABS[i],80+i*187,143,177,filter_items.bind(ui,i),tab==i,57)
 		b.add_theme_font_size_override("font_size",19)
-	ui.panel(80,217,549,317,Color("113e59"))
-	ui.panel(647,217,549,317,Color("143048"))
+	ui.panel(80,217,549,317,Color("123e33"))
+	ui.panel(647,217,549,317,Color("0b2621"))
 	ui.label("SAFE STORAGE",98,232,219,20,MINT,ui.heavy)
 	ui.label("Tap to pack   ›",367,234,240,17,ui.FAINT,null,2)
 	ui.label("RAID KIT",666,232,136,20,ui.GOLD,ui.heavy)

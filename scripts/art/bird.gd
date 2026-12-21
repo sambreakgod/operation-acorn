@@ -6,9 +6,9 @@ var grip=0.0
 
 func _ready():
 	var m=Carve.new()
-	m.oval(Vector3.ZERO,Vector3(.85,.84,1.54),"704332",14)
-	m.oval(Vector3(0,-.23,-.44),Vector3(.76,.68,1.13),"d99e62")
-	m.oval(Vector3(0,.45,-1.15),Vector3(.744,.733,.74),"fff0ca",14)
+	m.oval(Vector3.ZERO,Vector3(.85,.84,1.54),"58272a",14)
+	m.oval(Vector3(0,-.23,-.44),Vector3(.76,.68,1.13),"b95c29")
+	m.oval(Vector3(0,.45,-1.15),Vector3(.744,.733,.74),"fff9de",14)
 	m.beam(Vector3(0,.32,-1.69),Vector3(0,.29,-2.37),.316,.092,"ffb12d")
 	m.beam(Vector3(0,.29,-2.37),Vector3(0,.01,-2.32),.098,.006,"cb6922")
 	for i in range(-3,4):

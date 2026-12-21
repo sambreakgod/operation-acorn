@@ -1,7 +1,7 @@
 extends Control
 
-const INK=Color("0c2846ef")
-const GOLD=Color("ffcf32")
+const INK=Color("10281eef")
+const GOLD=Color("ffbf29")
 const PAPER=Color("fff7d5")
 const COLORS=[Color("5bffbc"),Color("69dfff"),Color("ffd367")]
 const NAMES=["EMBER","ASH","FLINT","HAZEL","OAK","NUT","BEECH","PINE","DUSK","LEAF","FERN","BARK"]
@@ -313,7 +313,6 @@ func enter(slot,duration=0,family=false):
 	last=-1
 	main.menus.hide()
 	main.home.hide()
-	main.backdrop.hide()
 	main.controls.reset()
 	var pad=main.controls
 	pad.buttons.clear()
@@ -547,7 +546,7 @@ func cleanup():
 func label_at(p,line,c=PAPER,px=18):
 	var f=ThemeDB.fallback_font
 	p.x-=f.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5
-	draw_string_outline(f,p,line,HORIZONTAL_ALIGNMENT_LEFT,-1,px,4,Color("0c233d"))
+	draw_string_outline(f,p,line,HORIZONTAL_ALIGNMENT_LEFT,-1,px,4,Color("1b110a"))
 	draw_string(f,p,line,HORIZONTAL_ALIGNMENT_LEFT,-1,px,c)
 
 func _draw():
@@ -718,7 +717,6 @@ func start_match(snapshot,slot):
 	notice_until=0
 	main.match_active=true
 	main.home.hide()
-	main.backdrop.hide()
 	main.home.find_children("*","WorldEnvironment",false,false)[0].environment=null
 	arena=preload("res://scripts/game/standing.gd").new()
 	main.add_child(arena)

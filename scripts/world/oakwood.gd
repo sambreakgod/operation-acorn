@@ -519,7 +519,7 @@ func setup(hub,upgraded=false):
 	env.background_mode=Environment.BG_COLOR
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.fog_enabled=true
-	env.fog_density=.009 if hub else .0075
+	env.fog_density=.012 if hub else .0054
 	env.fog_sun_scatter=.17
 	we.environment=env
 	add_child(we)
@@ -599,19 +599,19 @@ func cycle(t,p):
 	var dusk=smoothstep(1440,1530,t)
 	var night=smoothstep(1510,1620,t)
 	light.rotation_degrees=Vector3(-47+24*t/1800,-38+t*.056,0)
-	light.light_color=Color("fff5d8").lerp(Color("ff9959"),dusk).lerp(Color("b0caff"),night)
-	light.light_energy=1.08-.45*night
-	env.ambient_light_color=Color("d2e4ff").lerp(Color("b699b9"),dusk).lerp(Color("839bdf"),night)
-	env.ambient_light_energy=.71-.18*night
-	env.background_color=Color("79d9ff").lerp(Color("ff8462"),dusk).lerp(Color("20295b"),night)
-	env.fog_light_color=Color("b8f4ef").lerp(env.background_color,dusk)
+	light.light_color=Color("ffe1a5").lerp(Color("ff9959"),dusk).lerp(Color("77e8ff"),night)
+	light.light_energy=1.16-.42*night
+	env.ambient_light_color=Color("b1dfec").lerp(Color("b699b9"),dusk).lerp(Color("48a3bb"),night)
+	env.ambient_light_energy=.64-.075*night
+	env.background_color=Color("79d9ff").lerp(Color("ff8462"),dusk).lerp(Color("043047"),night)
+	env.fog_light_color=Color("96ded2").lerp(env.background_color,dusk)
 	if daylight:
-		daylight.sky_top_color=Color("2482df").lerp(Color("894b9e"),dusk).lerp(Color("0e123b"),night)
+		daylight.sky_top_color=Color("008ab7").lerp(Color("894b9e"),dusk).lerp(Color("041433"),night)
 		daylight.sky_horizon_color=env.fog_light_color
 		daylight.ground_horizon_color=env.fog_light_color
 		daylight.ground_bottom_color=Color("53785b").lerp(Color("141833"),night)
 		if terra: terra.material_override.set_shader_parameter("scout",p)
 	dust.position=p+Vector3.UP*4
-	dust.color=Color("ffbf49").lerp(Color("f0ff62"),night)
+	dust.color=Color("ffdc72").lerp(Color("d5ff73"),night)
 	lamp.position=p+Vector3.UP*1.96
 	lamp.light_energy=night*1.9

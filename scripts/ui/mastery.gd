@@ -1,6 +1,6 @@
 extends RefCounted
 
-const MINT=Color("67ffce")
+const MINT=Color("bbed5c")
 const PAGES=["Weapons","Armour","Charms"]
 
 static func show(ui,page):
@@ -21,7 +21,7 @@ static func draw_page(ui):
 		for i in Catalog.CHARMS.size():
 			var id=Catalog.CHARMS.keys()[i]
 			var y=252+i*109
-			ui.panel(82,y,1110,99,Color("103050"))
+			ui.panel(82,y,1110,99,Color("102924"))
 			ui.panel(82,y,7,99,Catalog.color(id))
 			ui.label(Catalog.tier(id).to_upper(),110,y+14,233,16,Catalog.color(id),ui.heavy)
 			ui.label(id,110,y+44,260,22,ui.PAPER,ui.heavy)
@@ -39,12 +39,12 @@ static func draw_page(ui):
 		var goals=Catalog.goals(id)
 		var value=d.mastery.get(id,0)
 		var next=goals[mini(rank,2)]
-		ui.panel(x,y,548,43,Color("174e65") if rank else Color("103050"))
+		ui.panel(x,y,548,43,Color("28573a") if rank else Color("102924"))
 		ui.label(Catalog.title(id),x+12,y+8,239,17,Catalog.color(id),ui.heavy)
 		for j in 3:
 			var start=0 if j==0 else goals[j-1]
 			var frac=clampf(float(value-start)/(goals[j]-start),0,1)
-			ui.panel(x+253+j*32,y+17,28,9,Color("275578"))
+			ui.panel(x+253+j*32,y+17,28,9,Color("366450"))
 			if frac>0: ui.panel(x+253+j*32,y+17,28*frac,9,MINT)
 		ui.label("Rank %d"%rank,x+359,y+10,90,16,MINT,ui.heavy)
 		ui.label("MAX" if rank==3 else "%d / %d"%[value,next],x+442,y+10,93,16,ui.GOLD,ui.heavy,2)

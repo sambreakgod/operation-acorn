@@ -2,10 +2,10 @@ class_name Visor
 extends Control
 
 const Encounters=preload("res://scripts/ui/encounters.gd")
-const INK=Color("103354ed")
+const INK=Color("0b261fe8")
 const CREAM=Color("fffbe6")
-const GOLD=Color("ffd535")
-const MINT=Color("52ffcf")
+const GOLD=Color("ffca32")
+const MINT=Color("baf454")
 const RED=Color("ff6457")
 const FONT_SIZE=16
 var raid
@@ -16,7 +16,15 @@ var chart=0
 var layout=preload("res://scripts/ui/touch_layout.gd").new()
 var inset=Vector2.ZERO
 
+var frame_box=StyleBoxFlat.new()
+
 func _ready():
+	frame_box.set_corner_radius_all(10)
+	frame_box.set_border_width_all(1)
+	frame_box.border_color=Color("f4c16099")
+	frame_box.shadow_color=Color("0b070469")
+	frame_box.shadow_size=3
+	frame_box.shadow_offset=Vector2(0,2)
 	mouse_filter=MOUSE_FILTER_IGNORE
 	font=ThemeDB.fallback_font
 	layout.restore()
@@ -27,19 +35,19 @@ func text_at(pos,line,col=CREAM,px=FONT_SIZE,center=false):
 	draw_string(font,pos,line,HORIZONTAL_ALIGNMENT_LEFT,-1,px,col)
 
 func plate(pos,dimensions,tint=INK):
-	draw_rect(Rect2(pos,dimensions),tint)
-	draw_rect(Rect2(pos,dimensions),Color("f8eab923"),false,1)
+	frame_box.bg_color=tint
+	draw_style_box(frame_box,Rect2(pos,dimensions))
 
 func bar(p,width,progress,color):
-	draw_rect(Rect2(p,Vector2(width,7)),Color("296687"))
+	draw_rect(Rect2(p,Vector2(width,7)),Color("36563a"))
 	draw_rect(Rect2(p,Vector2(width*clampf(progress,0,1),7)),color)
 
 func _draw():
 	if not is_instance_valid(raid): return
 	if raid.outcome=="Extracted":
 		var h=64.0*smoothstep(0,.36,raid.flight.DURATION-raid.ending)
-		draw_rect(Rect2(0,0,size.x,h),Color("071e33"))
-		draw_rect(Rect2(0,size.y-h,size.x,h),Color("071e33"))
+		draw_rect(Rect2(0,0,size.x,h),Color("0b1e19"))
+		draw_rect(Rect2(0,size.y-h,size.x,h),Color("0b1e19"))
 		if h>50:
 			text_at(Vector2(size.x*.5,size.y-22),"◆   PICKUP COMPLETE     /     "+raid.vaults.calls[raid.clock.beacon].to_upper(),GOLD,22,true)
 		return
@@ -354,7 +362,9 @@ func touch_layout():
 		var active=key in pad.fingers.values() or (key=="aim" and pad.aiming) or (key=="crouch" and pad.crouching)
 		var accent=GOLD if key in ["fire","use"] else CREAM
 		if active or layout.drag==key or (key=="fire" and labels.get(key)=="TAP"): accent=MINT
-		draw_circle(pos,radius,Color("037e9ee8") if active else Color("103354bc"))
+		draw_arc(pos,radius+2.5,0,TAU,48,Color("25150fc2"),6,true)
+		draw_circle(pos,radius,Color("41721ae8") if active else Color("793406c7") if key=="fire" else Color("0c2b22be"))
+		draw_arc(pos,radius-6,PI*1.14,PI*1.75,20,Color("fff7b54f"),3,true)
 		draw_arc(pos,radius,0,TAU,48,accent,4 if active or key=="fire" else 2,true)
 		if key=="grenade":
 			draw_circle(pos+Vector2(0,-6),12,Color("ed8734"))
@@ -371,8 +381,8 @@ func touch_layout():
 			text_at(pos+Vector2(0,7),labels.get(key,key.to_upper()),accent,18 if key in ["trap","grenade","reload"] else 22,true)
 	var p=pad.origin if pad.fingers.values().has("move") else pad.rest
 	var sprint=raid.player.sprinting and not layout.editing
-	draw_circle(p,94,Color("113a648e"))
-	draw_arc(p,94,0,TAU,60,Color("fffbe699"),3,true)
+	draw_circle(p,94,Color("102619a1"))
+	draw_arc(p,94,0,TAU,60,Color("ffce6abb"),3,true)
 	if pad.stick.length()>.05:
 		var angle=pad.stick.angle()
 		var span=.15+.44*pad.stick.length()
@@ -381,11 +391,11 @@ func touch_layout():
 	for i in 2:
 		var tip=p-Vector2(0,101+i*14)
 		draw_polyline(PackedVector2Array([tip+Vector2(-15,10),tip,tip+Vector2(15,10)]),MINT if sprint else CREAM,4,true)
-	draw_circle(p+pad.stick*64,36,MINT if sprint else Color("fffbe6cc"))
+	draw_circle(p+pad.stick*64,36,MINT if sprint else Color("fff0b9dc"))
 	if not layout.editing:
 		if pad.swap_panel.has_area():
 			draw_line(Vector2(w-120,h-106),Vector2(w-120,h-74),Color("ffffff66"),2)
-			plate(Vector2(w-314,h-150),Vector2(194,37),Color("095d65f8"))
+			plate(Vector2(w-314,h-150),Vector2(194,37),Color("346237f8"))
 			text_at(Vector2(w-217,h-125),"SWAP  ›  "+Catalog.title(raid.player.swap_weapon).split(" ")[-1],GOLD,17,true)
 		text_at(Vector2(w-78,h-83),"NEXT",GOLD,14,true)
 
@@ -446,7 +456,7 @@ func atlas(center,k):
 		text_at(Vector2(59,458),"↓  Underground lift",Color(world.COLOR[2]),18)
 
 func draw_map():
-	draw_rect(Rect2(Vector2.ZERO,size),Color("0c4265f9"))
+	draw_rect(Rect2(Vector2.ZERO,size),Color("0b2920fa"))
 	var center=size*.5
 	var scale_map=(size.y-116)/200
 	for i in range(-5,6):
@@ -532,8 +542,9 @@ func minimap(player,clock):
 	var yaw=player.yaw
 	var projection=Transform2D(yaw,Vector2.ZERO).scaled(Vector2.ONE*2.6)
 	draw_circle(center,108,INK,true,-1,true)
-	draw_circle(center,81,Color("265953"),true,-1,true)
-	draw_arc(center,106,0,TAU,96,GOLD,2,true)
+	draw_circle(center,81,Color("28513a"),true,-1,true)
+	draw_arc(center,108,0,TAU,96,Color("3c210e"),6,true)
+	draw_arc(center,106,0,TAU,96,GOLD,3,true)
 	draw_arc(center,40,0,TAU,48,Color("c6ffdb31"),1,true)
 	for i in 24:
 		var d=Vector2.UP.rotated(yaw+i*TAU/24)

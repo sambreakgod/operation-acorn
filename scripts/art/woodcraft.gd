@@ -10,7 +10,7 @@ const CORD="f5d17c"
 const WOODS={
 	"Thorn":["592343","b04456","a1fb64"],
 	"Pistol":["914227","e98c3e","96d737"],
-	"Rifle":["135c76","27979c","c8ec3e"],
+	"Rifle":["7e2210","f55b11","ffcc22"],
 	"Scatter":["753622","cc662d","ffb43e"],
 	"Launcher":["783d21","b87939","ff782c"],
 	"Tactical":["393767","8466c9","49ecc2"],
@@ -27,8 +27,8 @@ static func barrel(m,p,length,r,tone,wood):
 		var d=Vector3.UP.rotated(Vector3.BACK,i*TAU/6)
 		m.beam(p+d*r*1.08,tip+d*r*.985,r*.105,r*.028,wood,4)
 	m.beam(tip+Vector3.BACK*.056,tip,r*1.19,r*1.23,wood,10)
-	m.beam(tip+Vector3.BACK*.065,tip+Vector3.FORWARD*.008,r*1.5,r*1.65,"ff922b",12)
-	m.beam(tip+Vector3.FORWARD*.008,tip+Vector3.FORWARD*.01,r*1.44,r*1.44,"ffdb47",12)
+	m.beam(tip+Vector3.BACK*.065,tip+Vector3.FORWARD*.008,r*1.67,r*1.78,"ff730e",12)
+	m.beam(tip+Vector3.FORWARD*.008,tip+Vector3.FORWARD*.01,r*1.44,r*1.44,"ffe167",12)
 	m.beam(tip+Vector3.FORWARD*.011,tip+Vector3.FORWARD*.014,r*.79,r*.79,"351f16",10)
 
 static func bind_vine(m,center,r,col):

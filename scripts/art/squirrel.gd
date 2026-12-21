@@ -1,7 +1,7 @@
 extends Node3D
-const COATS={"Red":"f56321","Grey":"a3a9bc","Black":"393453","Flying":"c68945","Fox":"e4401e"}
-const CREAM="ffe7a8"
-const INK="211733"
+const COATS={"Red":"fa5910","Grey":"a3a9bc","Black":"393453","Flying":"c68945","Fox":"e4401e"}
+const CREAM="fff0ca"
+const INK="2d1414"
 const GOLD="ffd324"
 const BELT="6a3530"
 const Wardrobe=preload("res://data/wardrobe.gd")
@@ -51,14 +51,14 @@ func build(species,weapon,style=Wardrobe.DEFAULT):
 	m.beam(Vector3(0,.51,0),Vector3(0,.63,0),.34,.35,BELT,14)
 	m.block(Vector3(0,.57,-.339),Vector3(.15,.1,.035),GOLD)
 	m.block(Vector3(0,.82,.32),Vector3(.59,.64,.32),canvas)
-	m.block(Vector3(0,.76,.48),Vector3(.46,.34,.14),"4ebc88")
+	m.block(Vector3(0,.76,.48),Vector3(.46,.34,.14),"94502e")
 	# Stitch the backpack flap in the selected uniform trim.
 	for s in [-1,1]:
 		for j in 5:
 			m.block(Vector3(s*.204,.641+j*.057,.559),Vector3(.013,.034,.014),colors[1])
 		m.beam(Vector3(s*.27,1.07,.29),Vector3(s*.44,.94,.19),.077,.01,colors[2],6)
 	m.block(Vector3(0,.85,.55),Vector3(.5,.105,.055),BELT)
-	m.beam(Vector3(-.37,1.11,.37),Vector3(.37,1.11,.37),.12,.12,"86d74c",12)
+	m.beam(Vector3(-.37,1.11,.37),Vector3(.37,1.11,.37),.12,.12,"86ab2c",12)
 	for i in [-1,1]:
 		m.beam(Vector3(.19*i,1.1,-.19),Vector3(.2*i,.56,-.28),.052,.045,BELT)
 		m.beam(Vector3(.23*i,1.1,.37),Vector3(.3*i,1.1,.37),.13,.13,BELT,12)
@@ -105,10 +105,18 @@ func build(species,weapon,style=Wardrobe.DEFAULT):
 	m.oval(Vector3(0,-.054,-.469),Vector3(.088,.056,.053),INK)
 	m.oval(Vector3(-.026,-.035,-.517),Vector3(.022,.009,.006),"b78378",7,4)
 	# Field cap, stitched band and brass rank insignia.
-	m.oval(Vector3(0,.286,.014),Vector3(.45,.203,.411),canvas,16)
-	m.beam(Vector3(0,.213,0),Vector3(0,.287,0),.44,.438,"154061",18)
-	m.oval(Vector3(0,.222,-.306),Vector3(.387,.039,.228),colors[1],16)
-	m.block(Vector3(0,.328,-.394),Vector3(.108,.108,.026),GOLD,Vector3(0,0,.785))
+	# Keep the fur visible above a headband and brass aviator goggles.
+	m.beam(Vector3(0,.208,0),Vector3(0,.292,0),.425,.381,canvas,22)
+	m.beam(Vector3(0,.288,0),Vector3(0,.303,0),.384,.367,colors[1],22)
+	if not veteran:
+		m.beam(Vector3(-.2,.32,-.27),Vector3(.2,.32,-.27),.044,.044,BELT)
+		for side in [-1,1]:
+			var lens=Vector3(side*.155,.321,-.268)
+			m.oval(lens,Vector3(.164,.136,.095),BELT,14,8)
+			m.oval(lens+Vector3.FORWARD*.04,Vector3(.151,.121,.08),GOLD,14,8)
+			m.oval(lens+Vector3.FORWARD*.072,Vector3(.125,.099,.063),"0c404b",14,8)
+			m.oval(lens+Vector3(-.019,.029,-.124),Vector3(.062,.026,.012),"89edff",9,5,.34)
+			m.oval(lens+Vector3(-.056,.044,-.117),Vector3.ONE*.017,"fffbea",7,4)
 	for i in [-1,1]:
 		m.oval(Vector3(.412*i,.039,.034),Vector3(.078,.143,.141),"242e2a")
 		m.oval(Vector3(.462*i,.039,.034),Vector3(.05,.107,.109),colors[1])
@@ -133,7 +141,7 @@ func build(species,weapon,style=Wardrobe.DEFAULT):
 	var brush_mat=ShaderMaterial.new()
 	brush_mat.shader=preload("res://assets/brush.gdshader")
 	tail.material_override=brush_mat
-	tail.scale=Vector3.ONE*.91
+	tail.scale=Vector3(1.03,.99,.96)
 	arms=Node3D.new()
 	body.add_child(arms)
 	arms.position=Vector3(.25,.926,-.35)

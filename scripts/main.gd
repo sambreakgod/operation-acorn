@@ -9,10 +9,7 @@ var home
 var companion
 var squad=preload("res://scripts/ui/squad.gd").new()
 var walk=preload("res://scripts/ui/walk.gd").new()
-const Glade=preload("res://scripts/ui/glade.gd")
 var scenery=[]
-var backdrop
-var plinth
 var portrait
 var lens
 var raid
@@ -83,29 +80,6 @@ func home_scene():
 	Facilities.build(home,profile.data.rooms)
 	home.light.shadow_enabled=profile.data.options.Shadows==1
 	scenery=home.get_children()
-	var layer=CanvasLayer.new()
-	layer.layer=-1
-	home.add_child(layer)
-	# Cache the static canopy as a single texture until the screen changes.
-	var paper=SubViewport.new()
-	paper.disable_3d=true
-	paper.render_target_update_mode=SubViewport.UPDATE_ONCE
-	layer.add_child(paper)
-	var art=Glade.new()
-	paper.add_child(art)
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop=TextureRect.new()
-	layer.add_child(backdrop)
-	backdrop.texture=paper.get_texture()
-	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	backdrop.resized.connect(func():
-		paper.size=Vector2i(backdrop.size).max(Vector2i(2,2))
-		paper.render_target_update_mode=SubViewport.UPDATE_ONCE
-	)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	plinth=Glade.podium(home)
-	title_scene(false)
 	companion=MeshInstance3D.new()
 	home.add_child(companion)
 	set_companion()
@@ -127,15 +101,6 @@ func set_companion():
 	companion.position=Vector3(1.91,.05,1.36)
 	companion.rotation.y=3.43
 	companion.scale=Vector3.ONE*(.46 if profile.data.pet=="Rabbit" else .62)
-
-func title_scene(active):
-	backdrop.visible=active
-	plinth.visible=active
-	home.env.background_mode=Environment.BG_CANVAS if active else Environment.BG_COLOR
-	home.env.background_canvas_max_layer=-1
-	home.env.fog_enabled=not active
-	for node in scenery:
-		if node is Node3D and node!=home.light: node.visible=not active
 
 func apply_options():
 	var opts=profile.data.options
@@ -192,7 +157,10 @@ func mode(page):
 	if match_active and squad.bridge: squad.bridge.pauseSolo(page!="")
 	if page!="Walk": walk.leave(page)
 	if home and not match_active:
-		title_scene(page=="Title")
+		home.env.fog_enabled=true
+		for node in scenery:
+			if node is Node3D and node!=home.light: node.show()
+		home.visible=page not in ["Splash","Title","Extraction"]
 		companion.visible=page in ["Walk","Treehouse"]
 		if page=="Treehouse": set_companion()
 		portrait.rotation.y=2.48
@@ -237,7 +205,8 @@ func back():
 		return
 	match menus.state:
 		"Title","Results": pass
-		"Splash","How to play","Story Mode": menus.change("Title")
+		"Splash","Extraction": menus.change("Title")
+		"How to play","Story Mode": menus.change("Extraction")
 		"Field tips","Combat tips": menus.change("How to play")
 		"Pack","Paused","Map": menus.change("")
 		"Settings": menus.change("Paused" if raid else previous)
@@ -346,9 +315,8 @@ func _process(dt):
 	if menus.state=="Splash":
 		splash-=dt
 		if splash<=0: menus.change("Title")
-	if home and not match_active and not walk.visible:
+	if home and home.visible and not match_active and not walk.visible:
 		portrait.pose(dt)
-		var title=menus.state=="Title"
 		var lobby=menus.state in ["Treehouse","Wardrobe"]
 		if lobby:
 			companion.position.y=.055+.063*pow(maxf(0,sin(time*3.1)),4)
@@ -356,10 +324,6 @@ func _process(dt):
 		var center=1.34 if lobby else .27
 		lens.position.x=sin(time*.33)*.062+(center if lobby else 0.0)
 		lens.look_at(Vector3(center,1.08,1))
-		if title:
-			# Keep the hero beside the menu on both 4:3 and wide screens.
-			lens.fov=rad_to_deg(2*atan(.364*maxf(1,menus.size.y/720.0)))
-			portrait.head.rotation.y+=.22
-		elif lobby: lens.fov=rad_to_deg(2*atan(.464*maxf(1,menus.size.y/720.0)))
+		if lobby: lens.fov=rad_to_deg(2*atan(.464*maxf(1,menus.size.y/720.0)))
 		else: lens.fov=40
 		hud.queue_redraw()

@@ -5,7 +5,7 @@ var v=PackedVector3Array()
 var uv=PackedVector2Array()
 var normals=PackedVector3Array()
 var colors=PackedColorArray()
-static var paint:StandardMaterial3D
+static var paint:ShaderMaterial
 
 func tri(a:Vector3,b:Vector3,c:Vector3,col):
 	var n=(c-a).cross(b-a).normalized()
@@ -40,7 +40,13 @@ func oval(p,r,col,sides=10,layers=6,tilt=0.0):
 			var point=Vector3(cos(b)*cos(a),sin(a),sin(b)*cos(a))*r
 			ring.append(p+point.rotated(Vector3.FORWARD,tilt))
 		rings.append(ring)
+	var start=v.size()
 	skin(rings,col)
+	# Round the lit silhouette without adding triangles. Keep facets on wood.
+	var inv=Vector3.ONE/(r*r).max(Vector3.ONE*.000001)
+	for k in range(start,v.size()):
+		var axis=(v[k]-p).rotated(Vector3.FORWARD,-tilt)*inv
+		normals[k]=axis.normalized().rotated(Vector3.FORWARD,tilt)
 
 func beam(a,b,r,t,col,sides=8,variation=0.08):
 	var axis=(b-a).normalized()
@@ -81,10 +87,8 @@ func bake():
 	var mesh=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	if not paint:
-		paint=StandardMaterial3D.new()
-		paint.vertex_color_use_as_albedo=true
-		paint.roughness=0.92
-		paint.cull_mode=BaseMaterial3D.CULL_DISABLED
+		paint=ShaderMaterial.new()
+		paint.shader=preload("res://assets/storybook.gdshader")
 	mesh.surface_set_material(0,paint)
 	return mesh
 

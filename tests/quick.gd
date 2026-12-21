@@ -34,7 +34,7 @@ func start():
 	game.profile=Profile.new()
 	game.menus.profile=game.profile
 	game.profile.path="user://quick-test.json"
-	game.menus.change("Title")
+	game.menus.change("Extraction")
 	for btn in game.menus.frame.get_children():
 		if btn is Button and btn.text.begins_with("Quick raid"):
 			btn.pressed.emit()

@@ -1,13 +1,13 @@
 extends RefCounted
 const Weapon=preload("res://scripts/art/weapon.gd")
-const MINT=Color("66ffd1")
+const MINT=Color("c2f567")
 
 static func draw_page(ui):
 	var d=ui.profile.data
 	var id=ui.preview_gun
 	var base=Catalog.weapon_stats(id,{},d.skills.Combat,d.mastery)
 	var fitted=Catalog.weapon_stats(id,d.kit,d.skills.Combat,d.mastery)
-	ui.panel(80,145,411,431,Color("0c2e50"))
+	ui.panel(80,145,411,431,Color("102b22"))
 	ui.label("WEAPON PREVIEW",101,161,369,16,ui.FAINT,ui.heavy,1)
 	ui.button("‹",96,196,57,ui.cycle_preview.bind(-1))
 	ui.button("›",416,196,57,ui.cycle_preview.bind(1))
@@ -31,7 +31,7 @@ static func draw_page(ui):
 			var count=d.stash.get(item,0)
 			materials.append("%s %d/%d"%[Catalog.title(item),count,rule.cost[item]])
 			if count<rule.cost[item]: ready=false
-		ui.panel(510,y,685,74,Color("135a69") if packed else Color("154869"))
+		ui.panel(510,y,685,74,Color("285b38") if packed else Color("163e36"))
 		ui.label(part+"   ×"+str(amount),526,y+7,256,20,ui.GOLD if not packed else MINT,ui.heavy)
 		ui.label("   ".join(materials),526,y+40,265,15,ui.PAPER if ready else Color("ffcbac"))
 		var change=roundi((rule.factor-1)*100)
@@ -60,7 +60,7 @@ static func plans(ui):
 			var amount=stash.get(material,0)
 			if amount<spec.cost[material]: ready=false
 			bill.append("%s %d/%d"%[Catalog.title(material),amount,spec.cost[material]])
-		ui.panel(81,y,1115,114,Color("125769") if owned else Color("16456a"))
+		ui.panel(81,y,1115,114,Color("315d35") if owned else Color("153e35"))
 		var gun=Catalog.GUNS[spec.gun]
 		ui.label(gun.name,103,y+17,403,21,Catalog.color(spec.gun),ui.heavy)
 		ui.label("In storage" if owned else "Recover at "+spec.site,103,y+62,400,17,MINT if owned else ui.FAINT)

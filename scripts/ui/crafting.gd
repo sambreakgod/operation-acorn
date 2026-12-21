@@ -1,6 +1,6 @@
 extends RefCounted
 
-const MINT=Color("74f6bf")
+const MINT=Color("bbed5c")
 const PEACH=Color("ffb49b")
 var origin="Treehouse"
 var group="Medicine"
@@ -47,7 +47,7 @@ func draw_page(ui):
 		var id=recipes.keys()[i]
 		var y=217+i*91
 		var ready=available(recipes[id],stash)
-		ui.panel(82,y,357,81,Color("146164") if id==selected else Color("154666"))
+		ui.panel(82,y,357,81,Color("446a2f") if id==selected else Color("19493c"))
 		var btn=ItemButton.new()
 		btn.item=id
 		# Recipe rows are buttons, never inventory drag sources.
@@ -55,7 +55,7 @@ func draw_page(ui):
 		ui.configure(btn,"     "+Catalog.title(id),choose.bind(ui,group,id),id==selected)
 		ui.place(btn,91,y+12,219,57)
 		ui.label("Ready" if ready else "Missing",314,y+27,118,16,MINT if ready else PEACH,ui.heavy,1)
-	ui.panel(460,217,732,354,Color("0b2b49"))
+	ui.panel(460,217,732,354,Color("081f1b"))
 	ui.label("%s   ×%d"%[Catalog.title(selected),amount*spec[0]],482,232,419,26,ui.GOLD,ui.heavy)
 	ui.label("%d stored   /   %d packed"%[stash.get(selected,0),data.kit.get(selected,0)],890,240,279,17,ui.FAINT,ui.heavy,2)
 	ui.label(Catalog.ITEMS[selected][3],483,277,685,18,ui.PAPER)

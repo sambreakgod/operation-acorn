@@ -145,7 +145,7 @@ static func briefing(m):
 		var title=TITLES[j] if j<=count else "Classified"
 		var btn=m.button(("✓ " if j<count else "%02d  "%(j+1))+title,85,212+j*53,366,m.select_chapter.bind(j),j==i,47)
 		btn.disabled=j>count
-	m.panel(480,212,710,365,Color("092440"))
+	m.panel(480,212,710,365,Color("09291f"))
 	m.label("CHAPTER %02d    /    "%(i+1)+BRIEFS[i][0],506,235,653,19,m.GOLD,m.heavy)
 	for j in 3: m.label(BRIEFS[i][j+1],506,289+39*j,665,23,m.PAPER,m.heavy)
 	m.label("Extract alive after your objective. Ten minutes per sortie.",506,435,680,19,m.GOLD)

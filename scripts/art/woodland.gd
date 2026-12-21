@@ -1,9 +1,9 @@
 class_name Woodland
 extends RefCounted
 
-const BARK=["633643","864039","9a5234","b66935"]
-const MOSS=["57ae45","93cc2d","c8e738","21ae5b"]
-const LEAF=["ff5428","ff9621","ffc627","ea412d","a8d83d"]
+const BARK=["3c1f2b","6b3020","9a5234","ce7732"]
+const MOSS=["188344","81bc25","c8e738","087355"]
+const LEAF=["fa5c12","ff9621","ffc627","0c8468","71ac18"]
 const BRASS="f8b448"
 const PINE="11667d"
 
@@ -86,7 +86,7 @@ static func cluster(kind,caps=null):
 		if kind==0:
 			if caps!=null: caps.append([tip,h])
 			m.beam(p,tip,h*.143,h*.09,"ffdfac")
-			m.oval(tip,Vector3(.55,.36,.55)*h,"ff3028",9,5)
+			m.oval(tip,Vector3(.55,.36,.55)*h,"ef2517",9,5)
 			m.oval(tip-Vector3.UP*h*.08,Vector3(.525,.16,.525)*h,"ffd4a2",9,4)
 			for j in 6:
 				m.oval(tip+Vector3(.29,.292,0).rotated(Vector3.UP,j*1.047)*h,Vector3.ONE*h*.062,"ffe8cb",5,3)
@@ -108,11 +108,13 @@ static func cluster(kind,caps=null):
 	return m.bake()
 
 static func crate(m,p):
-	m.block(p+Vector3.UP*.354,Vector3(1.15,.7,.83),PINE)
+	m.block(p+Vector3.UP*.354,Vector3(1.15,.7,.83),"7a3419")
 	for i in [-1,1]:
-		m.block(p+Vector3(i*.39,.36,0),Vector3(.112,.765,.91),"ff9126")
+		m.block(p+Vector3(i*.39,.36,0),Vector3(.112,.765,.91),"ffb324")
 		m.block(p+Vector3(0,.39,i*.437),Vector3(.24,.152,.051),BRASS)
-	m.block(p+Vector3.UP*.71,Vector3(1.19,.117,.872),"19bea7")
+	for j in 3:
+		m.block(p+Vector3.UP*(.155+.184*j),Vector3(1.16,.15,.845),["a6521b","cd6d22","9e4617"][j])
+	m.block(p+Vector3.UP*.71,Vector3(1.19,.117,.872),"bd5921")
 	m.block(p+Vector3.UP*.778,Vector3(.26,.024,.26),BRASS,Vector3(0,.785,0))
 
 	# Recessed lid, brass corner shoes and a cream acorn stamp on both faces.
@@ -126,7 +128,7 @@ static func crate(m,p):
 		m.oval(seal,Vector3(.102,.119,.025),"fff0b0",7,4)
 		m.block(seal+Vector3(0,.066,.017*sign_z),Vector3(.24,.062,.042),"713828")
 	for i in [-1,1]:
-		m.block(p+Vector3(.233*i,.777,0),Vector3(.021,.012,.78),"117779")
+		m.block(p+Vector3(.233*i,.777,0),Vector3(.021,.012,.78),"682c14")
 
 static func beacon():
 	var m=Carve.new()

@@ -5,7 +5,7 @@ const COATS={"Natural":"","Honey":"ffae39","Cocoa":"884024","Snow":"f7ead7","Ash
 const PATTERNS=["Plain","Blaze","Bandit","Freckles"]
 # Cloth, trim, neckerchief, achievement and target.
 const SETS={
-	"Pathfinder":["167876","29a484","ef283a","",0],
+	"Pathfinder":["046d65","ffbb39","eb3216","",0],
 	"Sunburst":["ed6527","ffd43a","1467ab","",0],
 	"Fern patrol":["336242","9aca35","f6ba36","escapes",1],
 	"Night watch":["322960","956cee","31d7e4","kills",8],

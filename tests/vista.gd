@@ -13,6 +13,9 @@ func run():
 	await capture("splash")
 	game.menus.change("Title")
 	await capture("title")
+	game.menus.change("Extraction")
+	await capture("extraction")
+	game.menus.change("Title")
 	var sq=game.squad
 	sq.enter(0)
 	var sample={"step":1,"phase":"recover","timer":212,"kills":4,"players":[],"bugs":[{"id":1,"x":-3,"z":-1,"yaw":0,"kind":2,"hp":120}], "boxes":[{"x":5,"z":3,"taken":false},{"x":-12,"z":5,"taken":false},{"x":0,"z":-13,"taken":false}]}
@@ -169,6 +172,7 @@ func run():
 	sq.finish_match()
 	game.controls.mobile=false
 	game.menus.change("Treehouse")
+	await capture("treehouse")
 	game.menus.change("Crafting")
 	await capture("crafting")
 	game.menus.change("Storage")

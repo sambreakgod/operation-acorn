@@ -18,7 +18,14 @@ func build(kind,tint):
 	var gold="ffca28"
 	var abdomen=Vector3(.325,.292,.38) if not beetle else Vector3(.44,.433,.55)
 	if flying: abdomen=Vector3(.138,.139,.55)
-	m.oval(Vector3(0,.33,.29),abdomen,tint,12,7)
+	if kind=="Stag": tint="6422ad"
+	m.oval(Vector3(0,.33,.29),abdomen,tint,14,8)
+	if beetle:
+		for sign_x in [-1,1]:
+			var plate=Vector3(.192*sign_x,.445,.325)
+			m.oval(plate,Vector3(.248,.337,.509),tint,12,7)
+			m.oval(plate+Vector3(.04*sign_x,.315,-.048),Vector3(.069,.017,.164),"9afaff" if kind=="Stag" else "ffedb3",9,5)
+		m.beam(Vector3(0,.722,.059),Vector3(0,.718,.596),.024,.018,dark,5)
 	m.oval(Vector3(0,.317,-.103),Vector3(.244,.216,.23),dark_red)
 	m.oval(Vector3(0,.366,-.361),Vector3(.265,.219,.216),tint)
 	if kind=="Ladybird":
@@ -37,8 +44,8 @@ func build(kind,tint):
 	for side in [-1,1]:
 		var eye=Vector3(side*.13,.41,-.524)
 		m.oval(eye,Vector3.ONE*(.142 if flying else .103),dark)
-		m.oval(eye+Vector3.FORWARD*.046,Vector3(.055,.049,.056),"ffb122")
-		m.oval(eye+Vector3(.026,.044,-.091),Vector3.ONE*.026,"fffcdc",6,4)
+		m.oval(eye+Vector3.FORWARD*.046,Vector3(.055,.049,.056),"ffcf38")
+		m.oval(eye+Vector3(.026,.044,-.091),Vector3.ONE*.026,"fffdea",6,4)
 		m.beam(eye,Vector3(side*.29,.76,-.49),.024,.008,dark)
 		var fang=Vector3(.181*side,.32,-.49)
 		var tip=Vector3(.227*side,.3,-.686)

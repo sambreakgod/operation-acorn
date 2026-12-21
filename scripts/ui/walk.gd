@@ -1,9 +1,9 @@
 extends Control
 const Deck=preload("res://scripts/art/deck.gd")
-const GOLD=Color("ffcf32")
-const INK=Color("103354")
+const GOLD=Color("ffbf29")
+const INK=Color("261508")
 const PAPER=Color("fff9dc")
-const MINT=Color("55ffbf")
+const MINT=Color("c6f457")
 var main
 var deck
 var feet=Vector2(0,2.6)
@@ -252,7 +252,7 @@ func tick(dt):
 func tag(rect,line,accent=false,px=23):
 	var style=StyleBoxFlat.new()
 	style.bg_color=GOLD if accent else INK
-	style.border_color=INK if accent else Color("48c6d3")
+	style.border_color=INK if accent else Color("bb8743")
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(14)
 	draw_style_box(style,rect)
@@ -269,7 +269,7 @@ func _draw():
 		if main.controls.mobile:
 			var pad=main.controls
 			var at=pad.origin if "move" in pad.fingers.values() else pad.rest
-			draw_circle(at,94,Color("103354ae"))
+			draw_circle(at,94,Color("261508ae"))
 			draw_arc(at,94,0,TAU,48,PAPER,3,true)
 			draw_circle(at+pad.stick*64,36,MINT)
 		if nearby>=0: tag(use_box,("Open " if main.controls.mobile else "Use   •   ")+Deck.NAMES[nearby],true)

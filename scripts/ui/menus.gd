@@ -2,9 +2,9 @@ class_name Menus
 extends Control
 
 const PAPER=Color("fff9dc")
-const GOLD=Color("ffcf32")
-const GREEN=Color("103354")
-const FAINT=Color("aeeae7")
+const GOLD=Color("ffbf29")
+const GREEN=Color("261508")
+const FAINT=Color("d4e7ba")
 const BADGE=preload("res://assets/badge.svg")
 var main
 var profile
@@ -48,7 +48,11 @@ func style(color,border=Color.TRANSPARENT):
 	box.bg_color=color
 	box.border_color=border
 	box.set_border_width_all(1)
-	box.set_corner_radius_all(12)
+	box.set_corner_radius_all(14)
+	if color.a>0:
+		box.shadow_color=Color("120c07a9")
+		box.shadow_size=3
+		box.shadow_offset=Vector2(0,3)
 	box.content_margin_left=16
 	box.content_margin_right=16
 	return box
@@ -59,9 +63,18 @@ func place(node,x,y,w,h,parent=null):
 	node.size=Vector2(w,h)
 	return node
 
-func panel(x,y,w,h,col=Color("10385af9")):
+func panel(x,y,w,h,col=Color("0d302bf9")):
 	var bg=Panel.new()
-	bg.add_theme_stylebox_override("panel",style(col,Color("47cbd4b6")))
+	var plate=style(col,Color("d09345cb"))
+	if w<15 or h<15:
+		plate.shadow_size=0
+		plate.set_border_width_all(0)
+	elif w>=1100 and h>=600:
+		plate.set_border_width_all(4)
+		plate.set_corner_radius_all(31)
+		plate.border_color=Color("cc8732")
+		plate.shadow_size=9
+	bg.add_theme_stylebox_override("panel",plate)
 	return place(bg,x,y,w,h)
 
 func label(line,x,y,w,px=18,col=PAPER,font=null,align=0):
@@ -83,9 +96,12 @@ func configure(btn,line,callback,accent=false):
 	btn.text=line
 	btn.add_theme_font_override("font",heavy)
 	btn.add_theme_font_size_override("font_size",16)
-	btn.add_theme_stylebox_override("normal",style(GOLD if accent else Color("126086"),Color("47c7d2")))
-	btn.add_theme_stylebox_override("hover",style(Color("ffe879") if accent else Color("1189a2"),GOLD))
-	btn.add_theme_stylebox_override("pressed",style(Color("ffa129") if accent else Color("09456d")))
+	var normal=style(GOLD if accent else Color("176150"),Color("ffe087" if accent else "87b779"))
+	normal.border_width_top=2
+	normal.border_width_bottom=3
+	btn.add_theme_stylebox_override("normal",normal)
+	btn.add_theme_stylebox_override("hover",style(Color("ffe879") if accent else Color("288359"),GOLD))
+	btn.add_theme_stylebox_override("pressed",style(Color("ffa129") if accent else Color("103a32")))
 	btn.add_theme_stylebox_override("focus",style(Color.TRANSPARENT,PAPER))
 	for k in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:
 		btn.add_theme_color_override(k,GREEN if accent else PAPER)
@@ -115,7 +131,7 @@ func change(page):
 	if page=="Workshop" and state not in ["Workshop","Blueprints"]:
 		workshop_origin=state
 		preview_gun=main.primary()
-	if page=="Settings" and state in ["Title","Treehouse"]: main.previous=state
+	if page=="Settings" and state in ["Title","Treehouse","Extraction"]: main.previous=state
 	if page=="Contracts" and state in ["Treehouse","Walk"]: rotating=false
 	for key in scrolls: offsets[state+key]=scrolls[key].scroll_vertical
 	scrolls={}
@@ -142,7 +158,7 @@ func refresh():
 	var bg=TextureRect.new()
 	var tex=GradientTexture2D.new()
 	tex.gradient=Gradient.new()
-	tex.gradient.colors=PackedColorArray([Color("0a3654ff"),Color("0a3654eb"),Color("0a365400")])
+	tex.gradient.colors=PackedColorArray([Color("081c16ff"),Color("081c16eb"),Color("081c1600")])
 	tex.gradient.offsets=PackedFloat32Array([0,.24,.76])
 	bg.texture=tex
 	bg.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -159,6 +175,9 @@ func refresh():
 		place(cover,-frame.position.x,-frame.position.y,size.x,size.y)
 		return
 	elif state=="Title":
+		choose_mode()
+	elif state=="Extraction":
+		illustration(preload("res://assets/outpost.webp"))
 		start_page()
 	elif state=="Treehouse":
 		lobby()
@@ -167,7 +186,9 @@ func refresh():
 	else:
 		panel(50,36,1180,648)
 		badge(80,63,44)
-		label("GEAR ROOM" if state=="Storage" else state.to_upper(),141,58,600,35,PAPER,title_font)
+		var heading=label("GEAR ROOM" if state=="Storage" else state.to_upper(),141,58,600,35,GOLD,title_font)
+		heading.add_theme_color_override("font_outline_color",Color("27130b"))
+		heading.add_theme_constant_override("outline_size",7)
 		label("%d XP     /     %d ACORNS"%[profile.data.xp,profile.data.coins],806,72,382,17,GOLD,heavy,2)
 		panel(80,122,1116,2,GOLD.darkened(.58))
 		match state:
@@ -200,8 +221,8 @@ func refresh():
 
 func display_text(line,x,y,w,px,color):
 	for i in 2:
-		var l=label(line,x,y+8*(1-i),w,px,color if i else Color("134060"),title_font,1)
-		l.add_theme_color_override("font_outline_color",Color("102f51"))
+		var l=label(line,x,y+8*(1-i),w,px,color if i else Color("9c4215"),title_font,1)
+		l.add_theme_color_override("font_outline_color",Color("25100a"))
 		l.add_theme_constant_override("outline_size",14 if i==0 else 10)
 
 func big_button(line,x,y,w,h,callback,primary=false):
@@ -212,11 +233,11 @@ func big_button(line,x,y,w,h,callback,primary=false):
 		face.set_corner_radius_all(22)
 		face.set_border_width_all(4)
 		if key=="focus": continue
-		face.shadow_color=Color("103354")
+		face.shadow_color=Color("261508")
 		face.shadow_size=2
 		face.shadow_offset=Vector2(0,3 if key=="pressed" else 7)
 		face.border_width_bottom=7
-		face.border_color=Color("e78b14" if primary else "103354")
+		face.border_color=Color("e78b14" if primary else "0a382c")
 	return btn
 
 const Harvest=preload("res://scripts/game/harvest.gd")
@@ -230,36 +251,58 @@ func select_chapter(i):
 	chapter=i
 	change("Story Mode")
 
+func illustration(texture):
+	var art=TextureRect.new()
+	art.texture=texture
+	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	art.mouse_filter=MOUSE_FILTER_IGNORE
+	place(art,-frame.position.x,-frame.position.y,size.x,size.y)
+	return art
+
+func choose_mode():
+	var art=illustration(preload("res://assets/modes.webp"))
+	# Preserve the entire logo and both characters on tall tablets.
+	if size.y>size.x*.62:
+		art.position.y+=(size.y-size.x*.62)*.5
+		art.size.y=size.x*.62
+	for i in 2:
+		var choice=preload("res://scripts/ui/mode_card.gd").new()
+		choice.setup(i==0,title_font,heavy)
+		place(choice,art.position.x+i*size.x*.5,art.position.y,size.x*.5,art.size.y)
+		choice.pressed.connect(open_mode.bind(i))
+		choice.name="Battle" if i==0 else "Extraction"
+		if i==0: first=choice
+	button("Settings",1094+frame.position.x,24-frame.position.y,146,change.bind("Settings"))
+	if not OS.has_feature("web") and not main.controls.mobile:
+		button("Quit",40-frame.position.x,24-frame.position.y,106,main.quit_game)
+	if feedback: label(feedback,300,312,680,20,GOLD,heavy,1)
+
+func open_mode(index):
+	main.sfx.play("click")
+	if index==1: change("Extraction")
+	elif main.squad.bridge: main.squad.patrol()
+	else:
+		feedback="Open the web game to play Last Team Standing"
+		refresh()
+
 func start_page():
-	badge(221,40,46)
-	var studio=label("BREAKGOD  STUDIOS",278,48,318,19,GREEN,heavy)
-	studio.add_theme_constant_override("outline_size",4)
-	studio.add_theme_color_override("font_outline_color",PAPER)
-	display_text("SQUIRRELS",47,85,572,78,PAPER)
-	display_text("GONE NUTS",42,163,582,88,GOLD)
-	button("Quick raid   •   10 min",93,331,233,toggle_mode.bind(true),profile.data.quick,59).add_theme_font_size_override("font_size",19)
-	button("Full raid   •   30 min",340,331,233,toggle_mode.bind(false),not profile.data.quick,59).add_theme_font_size_override("font_size",19)
+	button("‹   Modes",60,39,143,change.bind("Title"))
+	button("Settings",1050+frame.position.x,39,170,change.bind("Settings"))
+	display_text("EXTRACTION",35,95,580,66,PAPER)
+	display_text("SHOOTER",35,161,580,76,Color("bbf344"))
+	button("Quick raid   •   10 min",73,285,244,toggle_mode.bind(true),profile.data.quick,55).add_theme_font_size_override("font_size",18)
+	button("Full raid   •   30 min",329,285,244,toggle_mode.bind(false),not profile.data.quick,55).add_theme_font_size_override("font_size",18)
 	var kit="Free starter kit" if profile.data.kit.is_empty() else "Review your packed gear"
-	var text=label(("Easy    •    " if profile.data.easy else "Standard    •    ")+kit,52,606,564,18,GREEN,heavy,1)
-	text.add_theme_constant_override("outline_size",6)
-	text.add_theme_color_override("font_outline_color",PAPER)
-	first=big_button("PLAY OAKWOOD    ›",93,411,480,87,play_from_title,true)
-	big_button("Treehouse",93,524,233,68,change.bind("Treehouse"))
-	big_button("How to play",340,524,233,68,change.bind("How to play"))
+	label(kit,73,351,500,17,PAPER,heavy,1)
+	first=big_button("PLAY OAKWOOD    ›",73,391,500,79,play_from_title,true)
+	big_button("Treehouse",73,498,244,55,change.bind("Treehouse"))
+	big_button("How to play",329,498,244,55,change.bind("How to play"))
+	big_button("Story Mode",73,569,244,55,story_menu)
+	button("Difficulty   •   "+difficulty(),73,641,244,toggle_easy,false,52)
 	if OS.has_feature("web") or "--test-profile" in OS.get_cmdline_user_args():
-		big_button("Story Mode",93,642,233,58,story_menu)
-		big_button("Online squad",340,642,233,58,main.squad.lobby)
-	else: big_button("Story Mode",93,642,480,58,story_menu)
-	if OS.has_feature("web") or "--test-profile" in OS.get_cmdline_user_args():
-		var patrol=big_button("Last Team Standing",887+frame.position.x,530,348,67,main.squad.patrol)
-		patrol.add_theme_font_size_override("font_size",24)
-		var family=big_button("Acorn Adventures",887+frame.position.x,617,348,70,main.squad.adventure,true)
-		family.add_theme_font_size_override("font_size",25)
-	big_button("Settings",1054+frame.position.x,34,175,59,change.bind("Settings"))
-	if not OS.has_feature("web") and not main.controls.mobile and "--test-profile" not in OS.get_cmdline_user_args():
-		big_button("Quit",1105+frame.position.x,610,124,59,main.quit_game)
-	button("Difficulty   •   "+difficulty(),1054+frame.position.x,112,175,toggle_easy,false,59).add_theme_font_size_override("font_size",16)
-	if feedback: label(feedback,63,296,551,18,PAPER,heavy,1)
+		big_button("Online squad",329,569,244,55,main.squad.lobby)
+		button("Acorn Adventures",329,641,244,main.squad.adventure,false,52)
+	if feedback: label(feedback,63,249,551,17,GOLD,heavy,1)
 
 func difficulty():
 	return "Easy" if profile.data.easy else "Standard"
@@ -399,7 +442,7 @@ func deployment():
 	label("Dusk at 7:00    •    Queen at 7:30    •    Dark at 8:30" if d.quick else "Dusk at 24 min    •    Ant Queen at 25 min    •    Dark at 27 min",85,394,700,18,FAINT)
 	label("Call a bird on the floor. Defend the ring for 30 seconds.",85,444,680,19,GOLD,heavy)
 	label("Leaf glider included. Hold Jump while falling to glide." if d.quick else "Slingshot, hatchet, 30 pebbles, a small pack and a dressing.",85,494,680,18)
-	panel(769,157,422,395,Color("164e72"))
+	panel(769,157,422,395,Color("17483c"))
 	label("Gear at risk",794,175,369,24,GOLD,heavy)
 	label("%.1f / %d kg     •     %d pouch slots"%[Catalog.mass(d.kit),profile.capacity(d.kit),d.pouch],794,220,372,18,PAPER)
 	if d.kit.is_empty():

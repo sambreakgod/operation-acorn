@@ -62,7 +62,7 @@ static func page(ui):
 	var selected=ui.inspected
 	var fits_now=r.profile.pickup_count(selected,entry.items[selected])
 	ui.label(("Tap to inspect" if ui.inspecting else "Tap to take")+"    /    Rarest first    /    Total value   %d acorns"%value(entry.items),84,194,740,18,ui.FAINT)
-	ui.panel(824,224,372,302,Color("102f4a"))
+	ui.panel(824,224,372,302,Color("113129"))
 	preload("res://scripts/ui/turntable.gd").show_item(ui,selected)
 	ui.label(Catalog.tier(selected)+"   •   "+Catalog.title(selected),838,390,344,16,Catalog.color(selected),ui.heavy,1).clip_text=true
 	ui.label("×%d    /    %d acorns"%[entry.items[selected],value({selected:entry.items[selected]})],833,425,350,17,ui.PAPER,null,1)
@@ -79,7 +79,7 @@ static func page(ui):
 		row.custom_minimum_size.y=60
 		row.add_theme_font_size_override("font_size",19)
 		row.disabled=fits==0 and not ui.inspecting
-		if ui.inspecting and selected==id: row.add_theme_stylebox_override("normal",ui.style(Color("1c5964"),ui.GOLD))
+		if ui.inspecting and selected==id: row.add_theme_stylebox_override("normal",ui.style(Color("427441"),ui.GOLD))
 	ui.button("Quick pickup" if ui.inspecting else "Inspect items",838,151,344,toggle.bind(ui))
 	ui.help=ui.label(ui.description(selected),84,536,1108,17,ui.FAINT)
 	ui.button("Take all that fits",908,603,282,collect.bind(ui,entry,""),true,57)

@@ -1,7 +1,7 @@
 extends Control
 
 # A small inked radio portrait for each story beat.
-const INK=Color("10253d")
+const INK=Color("241308")
 const PAPER=Color("fff4cc")
 const GOLD=Color("ffd248")
 var chapter=0
@@ -18,11 +18,11 @@ func _draw():
 	var red=Color("c34235")
 	var queen=chapter==5
 	var general=chapter==0
-	var fur=Color("944054") if queen else Color("b65a30") if general else Color("e88235")
+	var fur=Color("944054") if queen else Color("b65a30") if general else Color("ff7316")
 	draw_rect(Rect2(Vector2.ZERO,size),INK)
-	draw_rect(Rect2(5,5,size.x-10,size.y-10),Color("255e77") if queen else Color("258988"))
+	draw_rect(Rect2(5,5,size.x-10,size.y-10),Color("442150") if queen else Color("086b55"))
 	for i in 18:
-		for j in 12: draw_circle(Vector2(12+i*13,13+j*13),1.8,Color("10335460"))
+		for j in 12: draw_circle(Vector2(12+i*13,13+j*13),1.8,Color("10322160"))
 	draw_circle(Vector2(122,85),72,GOLD)
 	draw_colored_polygon(PackedVector2Array([Vector2(47,158),Vector2(94,110),Vector2(148,110),Vector2(196,158)]),INK)
 	for sign_x in [-1,1]:
