@@ -510,6 +510,7 @@ func receive(snapshot):
 			bodies.erase(key)
 			shots.erase(key)
 	if forest:
+		forest.set_autumn(bots and not state.get("raid",false))
 		clock.elapsed=state.elapsed
 		forest.cycle(clock.sky_time(),pos(watching()))
 		for beacon in forest.beacons: beacon.visible=not bots

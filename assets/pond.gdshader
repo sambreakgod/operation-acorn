@@ -32,11 +32,14 @@ void fragment() {
 	vec2 drift=vec2(a+b,.6*c-a)*(.006+.005*wake);
 	vec3 reflected_sky=mix(sky,texture(canopy,clamp(SCREEN_UV+drift,vec2(.002),vec2(.998))).rgb,reflected);
 	vec3 water=mix(vec3(.01,.48,.67),vec3(.12,.85,.73),smoothstep(2.,10.4,edge+.25*a));
-	water*=1.-.71*night;
+	// A narrow band of moonlit shallows reads even under the canopy.
+	vec3 lagoon=mix(vec3(.016,.118,.26),vec3(.038,.58,.59),smoothstep(3.6,10.3,edge+.27*c));
+	water=mix(water,lagoon,night);
 	vec3 col=mix(water,reflected_sky,.19+.33*pow(1.-facing,2.));
 	float fleck=smoothstep(1.98,2.42,a+.75*b+.77*c);
 	float shore=1.-smoothstep(.02,.15,abs(edge+.07*a-10.14));
-	col+=vec3(.79,1.,.95)*(fleck+.81*wake+.49*shore)*(1.-.54*night);
+	float streak=smoothstep(1.68,1.94,a+c)*(.18+.14*night);
+	col+=mix(vec3(.79,1.,.95),vec3(.21,.94,1.),night)*(fleck+.84*wake+.6*shore+streak)*(1.-.22*night);
 	ALBEDO=col;
 	ALPHA=(.86-.21*facing)*smoothstep(-.08,.12,CAMERA_POSITION_WORLD.y-position_world.y);
 }

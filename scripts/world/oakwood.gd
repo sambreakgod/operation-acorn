@@ -50,6 +50,15 @@ var tree_lods=[]
 var weather=ShaderMaterial.new()
 var leaves=ShaderMaterial.new()
 var sight_materials=[]
+var autumn=false
+var bark=ShaderMaterial.new()
+var last_moon=-1.0
+
+func set_autumn(enabled):
+	if enabled==autumn: return
+	autumn=enabled
+	bark.set_shader_parameter("autumn",autumn)
+	weather.set_shader_parameter("autumn",autumn)
 
 func prepare_camera_cover():
 	# Material overrides are local to this raid. Never modify the Carve
@@ -111,6 +120,7 @@ func landscape():
 	# Adjacent cells use the same corner heights and trail values.
 	var stride=EDGE+1
 	var corners=PackedVector3Array()
+	var meadow=PackedColorArray()
 	var mask=PackedVector2Array()
 	for x in range(-EDGE,EDGE+1,2):
 		for z in range(-EDGE,EDGE+1,2):
@@ -119,15 +129,22 @@ func landscape():
 			for end in paths:
 				dist=minf(dist,p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2.ZERO,end)))
 			corners.append(at(p))
+			var green=Color("27835a").lerp(Color("a7c53e"),.5+.45*sin(x*.16+cos(z*.31)*3))
+			meadow.append(Color("824053") if corners[-1].y< -2.7 else green)
 			mask.append(Vector2(1.-smoothstep(.65,4.45,dist-.54*sin(z*.3)-.36*sin(x*.71)),0))
 	var first=0
 	for x in range(-EDGE,EDGE,2):
 		for z in range(-EDGE,EDGE,2):
 			var across=first+stride
-			var tint=Color("45994a").lerp(Color("c6ce49"),.5+.43*sin(x*.16+cos(z*.31)*3))
-			if corners[first].y< -2.7: tint=Color("894352")
-			tint=tint.darkened((rng.randf() if x>=-90 and x<90 and z>=-90 and z<90 else .45)*.075)
+			# Interpolate the meadow across shared corners rather than tinting
+			# each two-metre square. Keep the original scatter draws in order.
+			var shade=(rng.randf() if x>=-90 and x<90 and z>=-90 and z<90 else .45)*.028
+			var tint=meadow[first].darkened(shade)
 			m.quad(corners[first],corners[across],corners[across+1],corners[first+1],tint)
+			m.colors[-5]=meadow[across]
+			m.colors[-4]=meadow[across+1]
+			m.colors[-2]=meadow[across+1]
+			m.colors[-1]=meadow[first+1]
 			m.uv.append(mask[first])
 			m.uv.append(mask[across])
 			m.uv.append(mask[across+1])
@@ -271,6 +288,7 @@ func scatter():
 		var offset=p-PLACES["Mushroom Grove"]
 		if offset.length()<8.5 or (abs(offset.x)<4 and offset.y>0): size=.35
 		var grove=put(shapes[0],at(p),Vector3.ONE*size,54)
+		grove.material_override=weather
 		for cap in caps:
 			var h=cap[1]*grove.scale.x
 			if h<.53: continue
@@ -390,9 +408,17 @@ func signpost(p,line):
 	solid(p-Vector3.UP*.4,Vector2(.1,2.04))
 	solid(p+Vector3.UP*.41,Vector3(2.47,.57,.135))
 	m.beam(Vector3.DOWN*1.45,Vector3.UP*.6,.094,.072,"482d24")
-	m.block(Vector3.UP*.41,Vector3(2.47,.57,.13),"543427")
+	m.block(Vector3.UP*.41,Vector3(2.47,.57,.13),"472e2a")
+	m.beam(Vector3.UP*.68,Vector3.UP*.802,.161,.125,"e69831")
+	m.oval(Vector3.UP*.887,Vector3(.147,.19,.147),"bc6729",8,4)
+	m.oval(Vector3.UP*.99,Vector3(.176,.094,.176),"683922",8,4)
+	m.beam(Vector3.UP*1.02,Vector3(.062,1.178,0),.037,.031,"eba441",5)
+	for y in [.17,.65]:
+		m.block(Vector3.UP*y,Vector3(2.44,.039,.144),"ae6536")
 	for i in [-1,1]:
-		m.block(Vector3(i*1.087,.419,0),Vector3(.081,.544,.15),"dda34e")
+		m.block(Vector3(i*1.087,.419,0),Vector3(.098,.544,.15),"dda34e")
+		for y in [.212,.604]:
+			m.oval(Vector3(i*1.087,y,0),Vector3(.036,.036,.098),"ffed9b",6,3)
 		var label=Label3D.new()
 		add_child(label)
 		label.text=line
@@ -487,7 +513,16 @@ func landmarks():
 		m.beam(p-Vector3.BACK*8,p+Vector3.BACK*8,.601,.57,Woodland.BARK.pick_random())
 		solid(p,Vector3(.96,1.04,16)).rotation.z=a
 		for side in [-1,1]:
-			m.beam(p+Vector3.BACK*side*8,p+Vector3.BACK*side*8.08,.471,.48,"bf8852")
+			var cut=p+Vector3.BACK*side*8
+			var axis=Vector3.BACK*side
+			m.beam(cut,cut+axis*.08,.471,.48,"e6a45b")
+			for j in 4:
+				var size=.415-.087*j
+				m.beam(cut+axis*(.08+j*.008),cut+axis*(.088+j*.008),size,size,"a9552c" if j%2==0 else "edb36d",10)
+		if sin(a)>.35:
+			for j in 4:
+				var tuft=p+Vector3(cos(a)*.38,.38,-6+j*3.72+sin(i*3+j))
+				m.oval(tuft,Vector3(.48,.29,.93),Woodland.MOSS[(i+j)%4],7,4)
 	# Pond, lily pads and reeds
 	var pond=Vector3(43,-.81,25)
 	pond_fx.build(self)
@@ -496,6 +531,13 @@ func landmarks():
 		if i%3:
 			var p=pond+d*rng.randf_range(8.9,10.3)
 			m.beam(p-Vector3.UP,p+Vector3.UP*1.5,.043,.031,"91a64a")
+			for s in [-1,1]:
+				var tilt=d.rotated(Vector3.UP,s*1.33+i)
+				var ridge=p+tilt*.24+Vector3.UP*.71
+				var side=tilt.cross(Vector3.UP)*.108
+				var tip=p+tilt*(.63+.21*sin(i))+Vector3.UP*(.89+.27*cos(i))
+				m.quad(p,ridge-side,tip,ridge,"65ab37")
+				m.quad(p,ridge,tip,ridge+side,"b7d144")
 			m.beam(p+Vector3.UP,p+Vector3.UP*1.6,.102,.086,"773c23")
 		else:
 			var leaf=pond+d*rng.randf_range(1,9)+Vector3.UP*.155
@@ -519,10 +561,23 @@ func landmarks():
 	for i in 14:
 		var p=at(PLACES["Queen's Hollow"]+Vector2.RIGHT.rotated(i*.449)*10)
 		var peak=rng.randf_range(2,6)
-		m.beam(p-Vector3.UP,p+Vector3.UP*peak,1.32,.09,"442936")
+		# Faceted amethyst pillars. The crown follows the height of the original
+		# spike so a player can still judge which rocks block a shot.
+		var axis=Vector3.RIGHT.rotated(Vector3.UP,i*.449)
+		var base=p-Vector3.UP
+		var hip=p+Vector3.UP*peak*.52
+		var cap=p+Vector3.UP*peak
+		m.beam(base,hip,1.32,.59,"422442",6,.26)
+		m.beam(hip,cap,.59,.04,"ae63df",6,.29)
+		for j in 3:
+			var face=axis.rotated(Vector3.UP,TAU*j/3)
+			var edge=face.cross(Vector3.UP)
+			var point=hip+face*.56
+			m.tri(point-edge*.21,cap+face*.04,point+edge*.21,"df97f2" if j else "96dbfa")
+			m.tri(point-edge*.21,point+edge*.21,p+face*.94,"78439b")
 		solid(p+Vector3.UP*.74,Vector2(.88,3.43))
 		if peak>2.59: solid(p+Vector3.UP*(peak+2.36)*.5,Vector2(.34,peak-2.36))
-		m.oval(p+Vector3.UP,Vector3(.87,1.52,.91),"913d32")
+		m.oval(p+Vector3.UP*.58,Vector3(.87,1.09,.91),"68345f",6,4)
 	m.attach(self)
 	var signs={Vector2(-2.7,61):"↑   GREAT OAK",Vector2(17,46):"↓   KESTREL",
 		Vector2(-36,-13):"↑   COLONY",Vector2(-36,15):"↓   OUTPOST",Vector2(4,-38):"↑   QUEEN"}
@@ -558,13 +613,13 @@ func setup(hub,upgraded=false):
 	light.directional_shadow_max_distance=39
 	light.directional_shadow_split_1=.24
 	light.directional_shadow_blend_splits=true
-	light.shadow_opacity=.76
+	light.shadow_opacity=.73
 	light.shadow_normal_bias=1.18
 	light.shadow_blur=1.35
 	light.light_angular_distance=.55
 	if not hub:
 		daylight=ProceduralSkyMaterial.new()
-		daylight.sky_curve=.29
+		daylight.sky_curve=.37
 		daylight.sun_angle_max=13
 		daylight.sun_curve=.14
 		env.sky=Sky.new()
@@ -582,22 +637,36 @@ func setup(hub,upgraded=false):
 	dust.preprocess=3
 	dust.angular_velocity_min=42
 	dust.angular_velocity_max=133
+	dust.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var leaf=QuadMesh.new()
-	leaf.size=Vector2(.081,.046)
+	leaf.size=Vector2(.173,.173)
 	var mat=StandardMaterial3D.new()
 	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo=true
+	mat.billboard_mode=BaseMaterial3D.BILLBOARD_ENABLED
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	var halo=GradientTexture2D.new()
+	halo.width=32
+	halo.height=32
+	halo.fill=GradientTexture2D.FILL_RADIAL
+	halo.fill_from=Vector2(.5,.5)
+	halo.fill_to=Vector2(.99,.5)
+	halo.gradient=Gradient.new()
+	halo.gradient.offsets=PackedFloat32Array([0,.21,.31,1])
+	halo.gradient.colors=PackedColorArray([Color.WHITE,Color.WHITE,Color(1,.88,.37,.38),Color(1,.71,.26,0)])
+	mat.albedo_texture=halo
 	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 	leaf.material=mat
 	dust.mesh=leaf
 	add_child(dust)
 	cycle(0,Vector3.ZERO)
-	var bark=weather.duplicate()
+	bark.shader=weather.shader
 	for i in 3:
 		branch_sets.append([])
 		oak_meshes.append(Woodland.oak(i,branch_sets.back()))
 		far_meshes.append(Woodland.distant_oak(i))
 		oak_meshes[i].surface_set_material(0,bark)
+		far_meshes[i].surface_set_material(0,bark)
 	if hub:
 		Woodland.cabin(upgraded).attach(self).material_override=weather
 		put(oak_meshes[0],Vector3(-6,-2,-7),Vector3(3,1.4,3))
@@ -632,19 +701,25 @@ func cycle(t,p):
 	var dusk=smoothstep(1440,1530,t)
 	var night=smoothstep(1510,1620,t)
 	light.rotation_degrees=Vector3(-47+24*t/1800,-38+t*.056,0)
-	light.light_color=Color("ffe1a5").lerp(Color("ff9959"),dusk).lerp(Color("77e8ff"),night)
-	light.light_energy=1.16-.42*night
-	env.ambient_light_color=Color("b1dfec").lerp(Color("b699b9"),dusk).lerp(Color("48a3bb"),night)
-	env.ambient_light_energy=.64-.075*night
-	env.background_color=Color("79d9ff").lerp(Color("ff8462"),dusk).lerp(Color("043047"),night)
-	env.fog_light_color=Color("96ded2").lerp(env.background_color,dusk)
+	if night!=last_moon:
+		last_moon=night
+		for material in [leaves,weather,bark]:
+			if material.shader: material.set_shader_parameter("moon",night)
+		if terra: terra.material_override.set_shader_parameter("moon",night)
+		if skyline: skyline.moonlight(night)
+	light.light_color=Color("ffdb91" if autumn else "ffe6ad").lerp(Color("ff9259"),dusk).lerp(Color("83eaff"),night)
+	light.light_energy=1.07-.26*night
+	env.ambient_light_color=Color("a9cee6" if autumn else "b1e1f2").lerp(Color("b699b9"),dusk).lerp(Color("61abdb"),night)
+	env.ambient_light_energy=.68-.06*night
+	env.background_color=Color("79d9ff").lerp(Color("ff8462"),dusk).lerp(Color("09274d"),night)
+	env.fog_light_color=Color("b2e6eb" if autumn else "91dcd5").lerp(env.background_color,dusk).lerp(Color("0d4b69"),night)
 	if daylight:
-		daylight.sky_top_color=Color("008ab7").lerp(Color("894b9e"),dusk).lerp(Color("041433"),night)
+		daylight.sky_top_color=Color("087ed5").lerp(Color("894b9e"),dusk).lerp(Color("061538"),night)
 		daylight.sky_horizon_color=env.fog_light_color
 		daylight.ground_horizon_color=env.fog_light_color
 		daylight.ground_bottom_color=Color("53785b").lerp(Color("141833"),night)
 		if terra: terra.material_override.set_shader_parameter("scout",p)
 	dust.position=p+Vector3.UP*4
-	dust.color=Color("ffdc72").lerp(Color("d5ff73"),night)
+	dust.color=Color("ffd66d8a").lerp(Color("fff386"),night)
 	lamp.position=p+Vector3.UP*1.96
-	lamp.light_energy=night*1.9
+	lamp.light_energy=night*1.65

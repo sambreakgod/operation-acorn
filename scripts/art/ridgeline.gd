@@ -3,6 +3,8 @@ extends RefCounted
 # All geometry is decorative, built with its own seed and no physics bodies.
 var stars
 var starlight
+var stream=ShaderMaterial.new()
+var clouds
 var litter=[]
 
 func build(w):
@@ -63,6 +65,8 @@ func build(w):
 	stars.material_override=starlight
 	stars.visible=false
 	leaf_beds(w,rng)
+	horizon(w)
+	moonlight(0.0)
 
 func update(p,night,rain):
 	stars.visible=night>.02 and p.y> -8
@@ -107,3 +111,60 @@ func leaf_beds(w,rng):
 		node.visibility_range_end=32
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		litter.append(node)
+
+func moonlight(night):
+	stream.set_shader_parameter("moon",night)
+	clouds.visible=night<.93
+	clouds.material_override.albedo_color=Color("fff4cf").lerp(Color("b1637b"),night)
+
+# Frame the open sky from the eagle and the crown. All cliff geometry lies
+# beyond the playable rim. Only the four strips of water need an animated pass.
+func horizon(w):
+	var cliff=Carve.new()
+	var water=Carve.new()
+	var vapor=Carve.new()
+	for i in 4:
+		var out=Vector3.FORWARD.rotated(Vector3.UP,i*PI*.5+.18)
+		var side=out.cross(Vector3.UP)
+		var p=out*171
+		var h=47.0+8*(i%3)
+		for j in range(-3,4):
+			var top=p+side*j*10+out*(2*abs(j))+Vector3.UP*(h-abs(j)*6+5*sin(j*4))
+			if j==0: top.y=h
+			cliff.beam(top-Vector3.UP*(top.y+8),top,17,9,"34617a" if j%2 else "245266",8,.24)
+			cliff.oval(top+Vector3.UP*.45,Vector3(11,2,11),"38805b",8,3)
+			if j==0: continue
+			cliff.beam(top,top+Vector3.UP*9,1.4,.65,"174554",5)
+			for k in 3:
+				cliff.oval(top+Vector3.UP*(7+k*2),Vector3(6-k,3,6-k),"21735e",7,3)
+		for j in range(-3,4):
+			var lip=p-out*5.4+side*j*1.17+Vector3.UP*(h+2.6)
+			var fall=lip-out*(6.5+.56*sin(j))-Vector3.UP*3
+			var foot=fall-out*3-Vector3.UP*(h-4)
+			var r=side*.59
+			var tone=["2dbbcc","73e7e3","9effea","32ced9"][posmod(j,4)]
+			water.quad(lip-r,lip+r,fall+r,fall-r,"cbfff7")
+			water.quad(fall-r,fall+r,foot+r*1.3,foot-r*1.3,tone)
+			cliff.oval(foot+Vector3.UP*5,Vector3(4,2.6+sin(j),4),"74cede",7,3)
+	for i in 14:
+		var wind=Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
+		var centre=wind*259+Vector3.UP*(91+24*sin(i*4))
+		for j in range(-2,3):
+			var size=17-abs(j)*4
+			var spot=centre+wind.cross(Vector3.UP)*j*15+Vector3.UP*(4*cos(j*4+i))
+			vapor.oval(spot,Vector3(23,size,21),"ffffff",7,4)
+	var islands=cliff.attach(w)
+	islands.name="RimCliffs"
+	var falls=water.attach(w)
+	falls.name="RimFalls"
+	stream.shader=preload("res://assets/cascade.gdshader")
+	falls.material_override=stream
+	clouds=vapor.attach(w)
+	clouds.name="CloudBank"
+	var cotton=StandardMaterial3D.new()
+	cotton.cull_mode=BaseMaterial3D.CULL_DISABLED
+	cotton.disable_fog=true
+	cotton.roughness=1.
+	clouds.material_override=cotton
+	for piece in [islands,falls,clouds]:
+		piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
