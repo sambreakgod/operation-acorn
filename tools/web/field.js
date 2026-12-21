@@ -159,6 +159,15 @@ function accept(s,id,m){
  if(!p||off(p)||s.phase!=="standing"||!Array.isArray(m))return;
  const [op,n,k,flag]=m;
  if(op==="ping")return signal(s,p,n);
+ if(s.raid&&op==="radio"&&typeof n==="boolean"){p.radio=n;return}
+ if(s.raid&&op==="aid"&&live(p)){
+  const q=s.players.find(t=>t.id===n&&!off(t)&&!t.hp);
+  if(!q||R.dist(p,q)>2.4||!R.clear(s,p,q))return;
+  if(p.drag===q.id){delete p.drag;return}
+  if(q.team!==p.team){q.helper=p.id;q.helpUntil=s.step+55;feed(s,p.name+" offered help")}
+  else p.drag=q.id;
+  return;
+ }
  if(!p.hp){
   if(op==="crawl"&&Number.isFinite(n)&&Number.isFinite(k)){
    const q={x:p.x+clamp(n,-1,1)*.05,z:p.z+clamp(k,-1,1)*.05,y:p.y};
@@ -188,7 +197,7 @@ function accept(s,id,m){
   if(y>p.y+.02&&y<p.y+.25&&!p.climbing){p.climbs++;p.climbing=true}
   if(y<=p.y)p.climbing=false;
   Object.assign(p,{x,y,z,yaw,run,evading:dodge});
-  if(change<0)R.hurt(p,Math.min(200,-change));
+  if(change<0)R.hurt(p,Math.min(200,Math.round(-change)));
   if(change>0)p.hp=Math.min(100,p.hp+Math.min(75,change));
   return;
  }
@@ -322,7 +331,15 @@ function before(s){
  }
 }
 function resolve(s){
- if(s.raid){rescue(s);s.bugs=s.bugs.filter(b=>b.hp>0)}
+ if(s.raid){
+  for(const p of s.players)if(p.drag!==undefined){
+   const q=s.players.find(t=>t.id===p.drag);
+   if(!live(p)||!q||live(q)||off(q)||R.dist(p,q)>3||!R.clear(s,p,q)){delete p.drag;continue}
+   const d=flat(p,q)||1;
+   if(d>1){q.x=p.x+(q.x-p.x)/d;q.z=p.z+(q.z-p.z)/d;q.y=p.y}
+  }
+  rescue(s);s.bugs=s.bugs.filter(b=>b.hp>0);
+ }
  const teams=new Set(s.players.filter(live).map(p=>p.team));
  for(const p of s.players){
   if(!off(p)&&!teams.has(p.team))R.eliminate(s,p);

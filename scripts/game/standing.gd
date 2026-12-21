@@ -14,6 +14,7 @@ var drop_bird
 var riding=false
 var landing=false
 var exit_near=-1
+var aid_near=-1
 var last_armour=0
 var previous_hits=0
 var world=preload("res://scripts/world/match_wood.gd").new()
@@ -319,7 +320,15 @@ func contextual():
 	super.contextual()
 	if not field: return
 	exit_near=-1
+	aid_near=-1
 	if not evacuation or gate: return
+	for other in squad.state.players:
+		if other.hp or other.out or other.get("boarded",false) or player.position.distance_to(squad.pos(other))>=2.4: continue
+		aid_near=int(other.id)
+		if other.team!=squad.my_unit.team: prompt="Rescue stranger   •   Stay for 2s"
+		elif squad.my_unit.get("drag",-1)==other.id: prompt="Release partner to revive"
+		else: prompt="Drag partner   •   Stand close to revive"
+		return
 	for i in squad.state.flights.size():
 		var b=squad.state.flights[i]
 		if player.position.distance_to(squad.pos(b))>4: continue
@@ -334,6 +343,9 @@ func contextual():
 		return
 
 func interact():
+	if field and aid_near>=0:
+		squad.bridge.command("aid",aid_near)
+		return
 	if field and exit_near>=0:
 		squad.bridge.command("call",exit_near)
 		return

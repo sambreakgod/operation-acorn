@@ -499,7 +499,7 @@ func contextual():
 	var p=player.position
 	loot_fits=false
 	gate=null
-	prompt=vaults.prompt(p)
+	prompt="" if standing else vaults.prompt(p)
 	if prompt!="": return
 	gate=levels.nearest(p)
 	if gate and p.distance_to(gate.p)<2.6:

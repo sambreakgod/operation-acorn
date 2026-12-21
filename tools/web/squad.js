@@ -76,9 +76,7 @@ panel.innerHTML=`<style>
 <p id="collection"></p>
 <button id="pet"></button><button id="outfit"></button><button id="paint"></button>
 <small>Find 9 lanterns. Pop the grumpy beetle’s bubbles. Fly home with the eagle! Your regular gear stays safe.</small>
-<button id="solo" class="gold">Solo</button><button id="hard">Hardcore</button>
-<br><select id="wood" aria-label="Woodland"><option value="0">Oakwood</option><option value="1">Amber Ridge</option><option value="2">Frost Hollow</option></select>
-<button id="versus">Public duel + 12 AI</button><small>Public pairs two opponents for 10 minutes. Direct connections can reveal your network address. Host stays until the finish.</small><button id="private">Play with friends</button>
+<button id="solo" class="gold">Solo</button><button id="private">Play with friends</button>
 <div id="friends" hidden><small>Ask a grown-up first. Share codes only with people you know. PeerJS connects browsers directly and players may see each other’s network addresses. The host must stay in the game.</small>
 <button id="createFamily">Host</button><input id="friendCode" maxlength="8" aria-label="Friend code" placeholder="Friend code" autocomplete="off" spellcheck="false"><button id="joinFamily">Join</button></div>
 </div><p>Co-op 2–3   /   Rivals 2–12</p>
@@ -146,12 +144,68 @@ function startLocal(kind){
   s.clock=setInterval(()=>pulse(s),50);
   panel.close();document.getElementById("canvas")?.focus();
 };
+// Optional two-person radio. Both ends must opt in on an existing private
+// data link. No discovery, audio relay, recordings or microphone on join.
+function endCall(s){
+ const line=s.line;s.line=null;
+ if(s.audio){s.audio.pause();s.audio.srcObject=null;s.audio=null}
+ line?.close();
+}
+function radioOff(s){
+ s.requesting=false;
+ if(s.stream)for(const t of s.stream.getTracks())t.stop();
+ s.stream=null;endCall(s);
+}
+function pair(s){
+ if(!s||s.public||!s.state?.raid||s.state.phase!=="standing"||s.links.size!==1)return;
+ const humans=s.state.players.filter(p=>!p.bot);
+ if(humans.length!==2||humans.some(Field.off))return;
+ return humans;
+}
+function inEarshot(s){
+ const team=pair(s);
+ return !!(s.stream&&team&&team.every(p=>p.radio)&&Rivals.dist(...team)<=22&&Rivals.layer(team[0])===Rivals.layer(team[1]));
+}
+function listen(s,line){
+ s.line=line;
+ line.on("stream",stream=>{
+   if(s.line!==line||!inEarshot(s))return;
+   const audio=s.audio=new Audio();audio.srcObject=stream;audio.autoplay=true;
+   audio.play().catch(()=>{if(s.audio===audio){s.radioError="Audio blocked";radioOff(s)}});
+ });
+ const done=()=>{if(s.line===line)endCall(s)};
+ line.on("close",done);line.on("error",done);
+}
+function radioTick(s){
+ if(!s.stream)return;
+ if(!pair(s)||s.stream.getAudioTracks()[0]?.readyState!=="live"){
+   radioOff(s);report(["radio",false]);return;
+ }
+ if(!inEarshot(s)){if(s.line)endCall(s);return}
+ if(s.host&&!s.line)listen(s,s.peer.call([...s.links.values()][0].peer,s.stream));
+ if(s.audio)s.audio.volume=Math.min(1,(23-Rivals.dist(...pair(s)))/14);
+}
+async function toggleRadio(){
+ const s=session;
+ if(!pair(s)||s.requesting)return;
+ s.radioError="";
+ if(s.stream){radioOff(s);report(["radio",false]);return}
+ s.requesting=true;
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+  if(s!==session||!s.requesting||!pair(s)){
+   for(const track of stream.getTracks())track.stop();return;
+  }
+  s.stream=stream;report(["radio",true]);
+ }catch{s.radioError="Mic unavailable"}
+ finally{s.requesting=false}
+}
 function reset(){
   const s=session;session=null;
   el("public").disabled=false;
   el("exit").hidden=junior&&familyLink;
   for(const id of ["solo","createFamily","joinFamily","botSolo","botHost","botJoin"])el(id).disabled=false;
-  if(s){clearInterval(s.clock);clearTimeout(s.timeout);s.peer?.destroy()}
+  if(s){radioOff(s);clearInterval(s.clock);clearTimeout(s.timeout);s.peer?.destroy()}
   el("room").hidden=true;el("setup").hidden=false;
   el("host").disabled=el("join").disabled=false;
   el("exit").textContent="Back";
@@ -295,6 +349,7 @@ function pulse(s){
     if(now-s.at[id]>400)delete s.inputs[id];
   }
   if(!s.state||session!==s||s.paused)return;
+  radioTick(s);
   if(now-s.at[s.id]>400)delete s.inputs[s.id];
   if(s.host){
     (s.junior?Adventures:H).tick(s.state,s.inputs);
@@ -326,6 +381,10 @@ function connect(host,pickup=false){
     if(session!==s)return;
     if(host)broadcast(s);
     else link(s,peer.connect(target,{metadata:{kit},serialization:"json",reliable:true}));
+  });
+  peer.on("call",line=>{
+    if(s!==session||s.host||!inEarshot(s)||s.line||line.peer!==s.links.get(0)?.peer){line.close();return}
+    listen(s,line);line.answer(s.stream);
   });
   peer.on("connection",c=>{if(host&&s===session)link(s,c);else c.close()});
   peer.on("error",e=>{
@@ -374,6 +433,14 @@ window.OakSquad={
    say("");panel.showModal();
  }},
  selected(){return JSON.stringify(session?.rivals?session.kit:[])},
+ radio:toggleRadio,
+ radioStatus(){
+   const s=session;
+   if(!pair(s))return "";
+   if(s.requesting)return "Requesting mic";
+   if(s.stream)return s.line?"Mic on · talking":"Mic on · waiting";
+   return s.radioError||"Enable nearby mic";
+ },
  leave:close,
  read(){return session?.state?H.frame(session.state):panel.open?"lobby":""},
  terrain(json){
@@ -398,5 +465,8 @@ window.OakSquad={
  command(action,a=0,b=0){report([action,a,b])},
  drive(x,z,fire){if(session?.state){session.inputs[session.id]=[x,z,fire];session.at[session.id]=performance.now()}}
 };
+document.addEventListener?.("visibilitychange",()=>{
+ if(document.hidden&&session?.stream){radioOff(session);report(["radio",false])}
+});
 window.addEventListener("pagehide",()=>{if(session?.peer)close()});
 })();

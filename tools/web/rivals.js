@@ -58,10 +58,12 @@ function down(s,p){
  if(p.out||p.boarded)return;
  const mates=s.players.filter(q=>q.team===p.team&&q.hp);
  if(!mates.length||--p.bleed<=0){eliminate(s,p);return}
- const medic=mates.find(q=>dist(p,q)<2.4&&clear(s,p,q));
+ const canReach=q=>dist(p,q)<2.4&&clear(s,p,q);
+ const medic=mates.find(q=>q.drag!==p.id&&canReach(q))||
+   (s.raid&&s.step<p.helpUntil&&s.players.find(q=>q.hp&&q.id===p.helper&&canReach(q)));
  p.revive=medic?p.revive+.05:0;
  if(s.field&&medic&&p.revive>=2){medic.revives++;delete p.source;delete p.cause;Field.feed(s,medic.name+" revived "+p.name)}
- if(p.revive>=2){p.hp=55;p.revive=0;p.bleed=0}
+ if(p.revive>=2){p.hp=55;p.revive=0;p.bleed=0;delete p.helper;delete p.helpUntil}
 }
 function collect(s,p){
  const cap=p.kit.includes("Pack")?20:10;

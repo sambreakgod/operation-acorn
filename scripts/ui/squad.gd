@@ -928,6 +928,13 @@ func ping_box(i):
 	if i<0: return Rect2(size.x*.5-69,46,138,43)
 	return Rect2(size.x*.5-218+i%2*220,size.y*.5-142+i/2*57,215,52)
 
+func radio_box():
+	return Rect2(size.x*.5-218,size.y*.5+150,435,45)
+
+func radio_status():
+	if not state.raid or not OS.has_feature("web"): return ""
+	return str(bridge.radioStatus())
+
 func field_input(event):
 	var click=(event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed
 	var key=event is InputEventKey and event.pressed and not event.echo
@@ -960,6 +967,9 @@ func field_input(event):
 		if not main.controls.mobile: Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if panel_open else Input.MOUSE_MODE_CAPTURED
 		return true
 	if panel_open and click:
+		if radio_box().has_point(event.position) and radio_status()!="":
+			bridge.radio()
+			return true
 		for i in SIGNAL_NAMES.size():
 			if ping_box(i).has_point(event.position): bridge.command("ping",i)
 		panel_open=false
@@ -973,7 +983,12 @@ func draw_field():
 	var panel=ping_box(-1)
 	draw_rect(panel,INK)
 	label_at(panel.get_center()+Vector2(0,6),"Results" if watching_end else "Signal   P",GOLD,16)
+	var mic=radio_status()
+	if mic.begins_with("Mic on"): label_at(Vector2(x+155,74),mic,GOLD,16)
 	if panel_open:
+		if mic!="":
+			draw_rect(radio_box(),INK)
+			label_at(radio_box().get_center()+Vector2(0,6),("Turn mic off" if mic.begins_with("Mic on") else mic)+"   •   Private pair within 22m",PAPER,16)
 		for i in SIGNAL_NAMES.size():
 			draw_rect(ping_box(i),INK)
 			label_at(ping_box(i).get_center()+Vector2(0,6),SIGNAL_NAMES[i],PAPER,17)
