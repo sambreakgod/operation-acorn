@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/woodland-arsenal** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/three-levels** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -162,3 +162,11 @@ Try the slingshot first, then pick up the shotgun from the starting crate. The p
 6. Extract. Open **Gear room** directly from the results. Unused loot is already on the left. Fitted plates and free grenades only last for that raid.
 
 Big Barry sells more bark plates and Captain Beak sells extra grenades. Use **Traders** and **Gear room** to switch between shopping and packing.
+
+## Try all three levels in one raid
+
+1. Choose **Treehouse → Prepare raid**. Select **Treetops** or **Underground** and press **Deploy**. The starting crate follows you. Quick play from the title with an empty kit still starts on the forest floor.
+2. Open the map by tapping the compass or pressing **M**. The three buttons on the right let you inspect each level. Tap outside them to close.
+3. Explore the bridges from Sky Landing or follow the rails from Burrow Gate. Look for named caches. Guard insects patrol some rooms.
+4. Stand on a green lift and press **E** or tap **Use**. You arrive instantly on the forest floor with your gear and remaining time. Gold lifts go up and blue lifts go down.
+5. To visit the other level, use the neighbouring lift. To escape, stay on the floor, follow a green diamond to a beacon, call the bird and defend the ring for 30 seconds.

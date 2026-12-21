@@ -12,6 +12,14 @@ Choose **Quick raid** for ten minutes with a leaf glider, or **Full raid** for t
 
 ![A striped parachute descending into Oakwood](docs/images/quick-bird.png)
 
+## Three levels of Oakwood
+
+Choose **Treehouse → Prepare raid** to start on the forest floor, at Sky Landing in the treetops or at Burrow Gate underground. You can change levels mid-raid. Use the gold and blue lifts beyond the first ground crate, or open your map to find the others. Green lifts lead back to the floor for extraction.
+
+![Sky Landing and a canopy bridge](docs/images/sky-landing.png)
+
+![Lighted underground railway tunnel](docs/images/burrow-rails.png)
+
 ## Gear room
 
 Open **Gear room** at the treehouse or after a raid. Filter your safe storage on the left. Tap an item to pack it, or tap a stack on the right to store it. **Store all** clears the raid kit and **Add ammo** packs matching rounds from storage.

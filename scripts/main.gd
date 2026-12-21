@@ -125,7 +125,7 @@ func apply_options():
 	world.light.shadow_enabled=bool(opts.Shadows)
 	world.detail(opts.Shadows)
 
-func deploy():
+func deploy(entry=0):
 	if loading: return
 	if not profile.deploy():
 		menus.feedback="Over capacity or unable to save"
@@ -136,7 +136,7 @@ func deploy():
 	home=null
 	raid=Raid.new()
 	add_child(raid)
-	raid.start(profile,sfx)
+	raid.start(profile,sfx,entry)
 	if controls.mobile:
 		raid.message("Left thumb moves   •   Walk up to the crate for supplies" if raid.easy else "Left thumb moves   •   Swipe to look   •   Drag the gold trigger to shoot")
 	raid.settled.connect(func(): menus.change("Results"))
@@ -184,6 +184,7 @@ func mode(page):
 		hud.layout.drag=""
 	show_map=page=="Map"
 	hud.mapping=show_map
+	if show_map: hud.chart=raid.levels.layer(raid.player.position)
 	hud.queue_redraw()
 	hud.visible=page=="" or show_map or hud.layout.editing
 	menus.visible=not hud.visible and page!="Walk"
@@ -240,6 +241,9 @@ func _input(event):
 		var close_map=event.is_action_pressed("map")
 		if event is InputEventScreenTouch: close_map=event.pressed
 		if event is InputEventMouseButton: close_map=event.pressed and not controls.mobile
+		if show_map and hud.chart_input(event):
+			get_viewport().set_input_as_handled()
+			return
 		if event.is_action_pressed("pause") or (menus.state=="Pack" and event.is_action_pressed("bag")) or (show_map and close_map):
 			back()
 			get_viewport().set_input_as_handled()
