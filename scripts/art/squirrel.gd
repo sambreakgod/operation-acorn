@@ -1,9 +1,16 @@
 extends Node3D
-const COATS={"Red":"fa5910","Grey":"a3a9bc","Black":"393453","Flying":"c68945","Fox":"e4401e"}
+const Hero=preload("res://scripts/art/hero.gd")
+const COATS={"Red":"fa6214","Grey":"9799a3","Black":"332c45","Flying":"c76e2e","Fox":"c64414"}
 const CREAM="fff0ca"
-const INK="2d1414"
-const GOLD="ffd324"
-const BELT="6a3530"
+# Natural Pathfinder colours. Reward outfits still use the player's unlocked
+# uniform and are validated independently by Wardrobe.
+const UNIFORMS={
+	"Red":["067a77","ffbb39","ed2f16"],
+	"Grey":["486531","b5dc43","ffb527"],
+	"Black":["34205e","a66dff","12d2df"],
+	"Flying":["c64c1a","ffb428","207ceb"],
+	"Fox":["4d5731","f2ae31","cf2a21"]}
+const TIPS={"Red":"ffe8b7","Grey":"faf6ec","Black":"7861ab","Flying":"ffdc9c","Fox":"482222"}
 const Wardrobe=preload("res://data/wardrobe.gd")
 const Weapon=preload("res://scripts/art/weapon.gd")
 const Kit=preload("res://scripts/art/kit.gd")
@@ -39,123 +46,69 @@ var lean=0.0
 var fur
 var current=""
 
-func build(species,weapon,style=Wardrobe.DEFAULT):
+var costume
+var backpack
+var relaxed
+var paw_fur:Color
+var tip:Color
+var uniform
+var stowed=false
+static var brush_mat:ShaderMaterial
+static var axe_mesh:ArrayMesh
+
+func build(species,weapon,style=Wardrobe.DEFAULT,custom=false):
 	veteran=style.Outfit=="Veteran"
-	var colors=Wardrobe.SETS[style.Outfit]
-	var canvas=colors[0]
+	uniform=UNIFORMS[species] if style.Outfit=="Pathfinder" and not custom else Wardrobe.SETS[style.Outfit]
 	pattern=style.Pattern
 	fur=Color(COATS[species] if style.Coat=="Natural" else Wardrobe.COATS[style.Coat])
+	paw_fur=Color(fur,.23)
+	tip=Color(TIPS[species])
 	add_child(body)
-	var m=Carve.new()
-	m.oval(Vector3(0,0.7,0),Vector3(.33,.465,.29),fur)
-	m.oval(Vector3(0,.7,-.15),Vector3(.27,.39,.2),CREAM)
-	m.beam(Vector3(0,.51,0),Vector3(0,.63,0),.34,.35,BELT,14)
-	m.block(Vector3(0,.57,-.339),Vector3(.15,.1,.035),GOLD)
-	m.block(Vector3(0,.82,.32),Vector3(.59,.64,.32),canvas)
-	m.block(Vector3(0,.76,.48),Vector3(.46,.34,.14),"94502e")
-	# Stitch the backpack flap in the selected uniform trim.
-	for s in [-1,1]:
-		for j in 5:
-			m.block(Vector3(s*.204,.641+j*.057,.559),Vector3(.013,.034,.014),colors[1])
-		m.beam(Vector3(s*.27,1.07,.29),Vector3(s*.44,.94,.19),.077,.01,colors[2],6)
-	m.block(Vector3(0,.85,.55),Vector3(.5,.105,.055),BELT)
-	m.beam(Vector3(-.37,1.11,.37),Vector3(.37,1.11,.37),.12,.12,"86ab2c",12)
-	for i in [-1,1]:
-		m.beam(Vector3(.19*i,1.1,-.19),Vector3(.2*i,.56,-.28),.052,.045,BELT)
-		m.beam(Vector3(.23*i,1.1,.37),Vector3(.3*i,1.1,.37),.13,.13,BELT,12)
-		m.block(Vector3(i*.14,.821,.58),Vector3(.072,.09,.024),GOLD)
-		m.block(Vector3(i*.297,.6,-.14),Vector3(.13,.19,.18),canvas)
-		# Quilted shoulder pads, radio harness and compression straps.
-		m.oval(Vector3(.305*i,.95,-.038),Vector3(.143,.174,.196),canvas)
-		m.block(Vector3(.202*i,.772,.563),Vector3(.058,.38,.024),"383831")
-		for j in 3:
-			m.block(Vector3(.308*i,.69+j*.09,.301),Vector3(.065,.044,.237),"848654")
-		m.block(Vector3(.36*i,.676,.319),Vector3(.106,.213,.16),"333c35")
-		m.block(Vector3(.36*i,.746,.321),Vector3(.121,.067,.18),"878459")
-		m.oval(Vector3(.378*i,1.11,.37),Vector3(.018,.094,.094),"4a5438")
-		m.oval(Vector3(.395*i,1.11,.37),Vector3(.012,.052,.052),"a3a271")
-		var foot=Carve.new()
-		foot.oval(Vector3(0,-.125,.035),Vector3(.165,.24,.17),fur)
-		foot.oval(Vector3(0,-.36,-.08),Vector3(.14,.105,.235),BELT)
-		for j in [-1,0,1]: foot.oval(Vector3(.065*j,-.37,-.252),Vector3(.045,.06,.09),INK,6,4)
-		feet.append(foot.attach(self,Vector3(i*.18,.46,0)))
-	m.beam(Vector3(0,.99,0),Vector3(0,1.13,0),.35,.32,colors[2],14)
-	m.beam(Vector3(-.24,1,-.2),Vector3(-.25,.73,-.32),.116,.02,colors[2])
-	m.block(Vector3(0,.737,.586),Vector3(.19,.171,.028),"ece2bb")
-	for size in [Vector3(.115,.035,.02),Vector3(.035,.115,.02)]:
-		m.block(Vector3(0,.737,.609),size,"ae3722")
-	m.beam(Vector3(.352,.78,.313),Vector3(.52,1.64,.471),.019,.011,INK)
-	m.beam(Vector3(.51,1.59,.459),Vector3(.53,1.69,.483),.024,.022,GOLD)
-	m.attach(body)
-	m=Carve.new()
-	m.oval(Vector3.ZERO,Vector3(.44,.403,.392),fur,16,10)
-	for i in [-1,1]:
-		m.oval(Vector3(i*.23,-.108,-.13),Vector3(.235,.176,.234),fur.lightened(.13),12)
-		for j in 3:
-			var cheek=Vector3(.329*i,-.032-.065*j,-.185)
-			m.beam(cheek,cheek+Vector3((.16-.015*j)*i,.054-j*.041,.048),.075,.002,fur.lightened(.21-.05*j),5)
-		m.oval(Vector3(i*.105,-.11,-.317),Vector3(.18,.132,.16),CREAM,12)
-		m.oval(Vector3(i*.314,-.112,-.322),Vector3(.069,.031,.016),"ff9860",8,4)
-		# Cinnamon cheek tufts and a curved smile above the incisors.
-		for j in 6:
-			var base=Vector3(i*(.297+j*.012),-.135+j*.032,-.284+j*.005)
-			m.beam(base,base+Vector3(i*(.105+.036*sin(j)),.03+j*.008,.024),.034,.003,fur.lightened(.28-.036*j),5)
-		m.beam(Vector3(0,-.178,-.453),Vector3(.053*i,-.19,-.441),.009,.009,BELT,5)
-		m.beam(Vector3(.053*i,-.19,-.441),Vector3(.112*i,-.16,-.469),.009,.003,BELT,5)
-		m.block(Vector3(i*.024,-.223,-.414),Vector3(.044,.074,.042),"fffae6")
-	m.oval(Vector3(0,-.054,-.469),Vector3(.088,.056,.053),INK)
-	m.oval(Vector3(-.026,-.035,-.517),Vector3(.022,.009,.006),"b78378",7,4)
-	# Field cap, stitched band and brass rank insignia.
-	# Keep the fur visible above a headband and brass aviator goggles.
-	m.beam(Vector3(0,.208,0),Vector3(0,.292,0),.425,.381,canvas,22)
-	m.beam(Vector3(0,.288,0),Vector3(0,.303,0),.384,.367,colors[1],22)
-	if not veteran:
-		m.beam(Vector3(-.2,.32,-.27),Vector3(.2,.32,-.27),.044,.044,BELT)
-		for side in [-1,1]:
-			var lens=Vector3(side*.155,.321,-.268)
-			m.oval(lens,Vector3(.164,.136,.095),BELT,14,8)
-			m.oval(lens+Vector3.FORWARD*.04,Vector3(.151,.121,.08),GOLD,14,8)
-			m.oval(lens+Vector3.FORWARD*.072,Vector3(.125,.099,.063),"0c404b",14,8)
-			m.oval(lens+Vector3(-.019,.029,-.124),Vector3(.062,.026,.012),"89edff",9,5,.34)
-			m.oval(lens+Vector3(-.056,.044,-.117),Vector3.ONE*.017,"fffbea",7,4)
-	for i in [-1,1]:
-		m.oval(Vector3(.412*i,.039,.034),Vector3(.078,.143,.141),"242e2a")
-		m.oval(Vector3(.462*i,.039,.034),Vector3(.05,.107,.109),colors[1])
-		m.beam(Vector3(.454*i,.032,.03),Vector3(.38*i,.281,.062),.024,.022,BELT)
-	m.beam(Vector3(.456,.03,-.044),Vector3(.217,-.14,-.484),.016,.013,INK)
-	m.oval(Vector3(.217,-.14,-.484),Vector3(.058,.032,.034),INK)
-	Kit.paint(m,pattern)
-	head=m.attach(body,Vector3(0,1.395,-.058))
+	Hero.piece(body,["vest",paw_fur,uniform,custom,species=="Flying"],Hero.waistcoat.bind(paw_fur,uniform,custom,species=="Flying"))
+	if not custom:
+		backpack=Hero.piece(body,["pack",species,uniform],Hero.pack.bind(species,uniform))
+	head=Hero.piece(body,["head",paw_fur,pattern],draw_head,Vector3(0,1.395,-.058))
 	face.build(head)
-	if veteran: beret()
+	if not custom:
+		var hat="Fox" if veteran else species
+		set_costume(Hero.piece(head,["hat",hat,paw_fur,uniform],Hero.headpiece.bind(hat,paw_fur,uniform)))
 	for i in [-1,1]:
-		var ear=Carve.new()
-		ear.oval(Vector3.ZERO,Vector3(.117,.23,.092),fur,10,6,.22*i)
-		ear.oval(Vector3(0,.01,-.043),Vector3(.081,.17,.063),"f69868",10,6,.22*i)
-		for j in 4:
-			var tuft=Vector3((.052*j-.048)*i,.133,-.012)
-			ear.beam(tuft,tuft+Vector3(.058*i,.152+.054*sin(j*1.55),.024),.042,.003,fur.darkened(.17+j*.044),5)
-		ears.append(ear.attach(head,Vector3(.333*i,.393,.053)))
-	m=Carve.new()
-	brush(m)
-	tail=m.attach(body,Vector3(0,.39,.13))
-	var brush_mat=ShaderMaterial.new()
-	brush_mat.shader=preload("res://assets/brush.gdshader")
+		ears.append(Hero.piece(head,["ear",paw_fur,i],Hero.ear.bind(paw_fur,i),Vector3(.333*i,.393,.053)))
+		feet.append(Hero.piece(self,["foot",paw_fur,i],Hero.foot.bind(paw_fur,i),Vector3(i*.18,.46,0)))
+	tail=Hero.piece(body,["tail",fur,tip,pattern],brush,Vector3(0,.39,.13))
+	if not brush_mat:
+		brush_mat=ShaderMaterial.new()
+		brush_mat.shader=preload("res://assets/brush.gdshader")
 	tail.material_override=brush_mat
 	tail.scale=Vector3(1.03,.99,.96)
 	arms=Node3D.new()
 	body.add_child(arms)
 	arms.position=Vector3(.25,.926,-.35)
-	m=Carve.new()
-	for i in [-1,1]:
-		var palm=Vector3(.02,-.032,-.1 if i==1 else -.435)
-		m.beam(Vector3(.27*i-.25,.047,.33),palm,.109,.075,fur)
-		m.oval(palm,Vector3(.088,.11,.089),BELT)
-	m.attach(arms)
-	axe=preload("res://scripts/art/hatchet.gd").build().attach(arms)
+	Hero.piece(arms,["arms",paw_fur],Hero.arms.bind(paw_fur,false))
+	if not axe_mesh: axe_mesh=preload("res://scripts/art/hatchet.gd").build().bake()
+	axe=MeshInstance3D.new()
+	axe.mesh=axe_mesh
+	arms.add_child(axe)
 	axe.visible=false
-	equipment=Kit.build(self,colors)
+	equipment=Kit.build(self,uniform)
 	equip(weapon)
+
+func draw_head(m):
+	Hero.head(m,paw_fur)
+	Kit.paint(m,pattern)
+
+func set_costume(node):
+	if costume and costume!=node: costume.hide()
+	costume=node
+	if costume: costume.visible=not equipment.has("Helmet") or not equipment.Helmet.visible
+
+func stow_weapon(value):
+	stowed=value
+	arms.visible=not value
+	if value and not relaxed:
+		relaxed=Hero.piece(body,["relaxed",paw_fur],Hero.arms.bind(paw_fur,true))
+	if relaxed: relaxed.visible=value
+	if is_instance_valid(spare): spare.visible=not value
 
 # Build the raid accessories only for the equipped scout.
 func build_field_kit():
@@ -176,14 +129,14 @@ func build_field_kit():
 func brush(m):
 	var spine=[
 		Vector3.ZERO,Vector3(-.09,.02,.33),Vector3(-.27,.13,.63),
-		Vector3(-.47,.37,.93),Vector3(-.61,.69,1.075),Vector3(-.69,1.04,1.09),
-		Vector3(-.73,1.34,.98),Vector3(-.76,1.57,.75),Vector3(-.78,1.64,.49),
-		Vector3(-.79,1.55,.27),Vector3(-.77,1.34,.12)]
-	var widths=[.092,.137,.217,.308,.365,.39,.375,.316,.235,.125,.008]
+		Vector3(-.46,.37,1.01),Vector3(-.59,.69,1.13),Vector3(-.68,1.04,1.18),
+		Vector3(-.73,1.34,1.12),Vector3(-.77,1.60,.87),Vector3(-.798,1.67,.563),
+		Vector3(-.80,1.50,.296),Vector3(-.80,1.245,.338),Vector3(-.80,1.237,.59)]
+	var widths=[.092,.137,.217,.324,.386,.419,.414,.388,.329,.261,.159,.006]
 	var last=[]
 	var axis=Vector3.RIGHT
 	for i in spine.size():
-		var tangent=(spine[min(i+1,10)]-spine[max(0,i-1)]).normalized()
+		var tangent=(spine[min(i+1,spine.size()-1)]-spine[max(0,i-1)]).normalized()
 		var normal=axis.cross(tangent).normalized()
 		axis=tangent.cross(normal)
 		var ring=[]
@@ -196,7 +149,7 @@ func brush(m):
 				var k=(j+1)%20
 				var streak=.065*sin(37*j)+.105*cos(TAU*j/20)
 				var tone=fur.darkened(.21-.027*i).lightened(streak)
-				if i>=9 or (i==8 and j%3==1): tone=Color(CREAM).darkened(.13-streak)
+				if i>=9 or (i==8 and j%3==1): tone=tip.darkened(.08-streak)
 				if pattern=="Bandit" and i in [4,6,8]: tone=Color("392944").lightened(streak)
 				if pattern=="Blaze" and j%10<3: tone=Color(CREAM).darkened(.13-streak)
 				if pattern=="Freckles" and (i*3+j)%7==0: tone=Color("ffcb60")
@@ -204,20 +157,27 @@ func brush(m):
 				# Unwrap the final column past the seam to avoid a stretched stripe.
 				var origin=Vector2(j,i)
 				m.uv.append_array(PackedVector2Array([origin+Vector2.UP,origin+Vector2(1,-1),origin+Vector2.RIGHT,origin+Vector2.UP,origin+Vector2.RIGHT,origin]))
-				if i<3 or i>9: continue
+				if i<3 or i>10: continue
 				# Layered short locks follow the curve and overlap the next ring.
 				var ridge=(ring[j]+ring[k])*.5-spine[i]
-				var center=spine[i]+ridge*1.105
-				var flow=tangent*widths[i]*(.35+.18*sin(i*11+j*5))
-				var tip=center+flow+ridge*.045
+				var center=spine[i]+ridge*1.076
+				var flow=tangent*widths[i]*(.24+.112*sin(i*11+j*5))
+				var end=center+flow+ridge*.045
 				var edge=(ring[k]-ring[j])*.57
 				var root=(last[j]+last[k])*.5
-				var crown=center+ridge*.075
+				var crown=center+ridge*.061
+				var first=m.normals.size()
 				m.tri(root,center-edge,crown,tone.lightened(.065))
 				m.tri(root,crown,center+edge,tone.darkened(.03))
-				m.tri(center-edge,tip,crown,tone.lightened(.125))
-				m.tri(crown,tip,center+edge,tone)
-				m.tri(crown-edge*.102,crown+edge*.102,tip+ridge*.02,tone.lightened(.24))
+				m.tri(center-edge,end,crown,tone.lightened(.125))
+				m.tri(crown,end,center+edge,tone)
+				m.tri(crown-edge*.102,crown+edge*.102,end+ridge*.02,tone.lightened(.24))
+				# Blend the lock facets outwards along the brush. Both sides of
+				# an overlapping lock should pick up the same rim light.
+				var outward=ridge.normalized()
+				for n in range(first,m.normals.size()):
+					var facet=m.normals[n]
+					m.normals[n]=(outward+facet*signf(facet.dot(outward))*.32).normalized()
 				var mid=origin+Vector2(.5,0)
 				var a=mid+Vector2.UP
 				var b=mid+Vector2.DOWN*.6
@@ -233,6 +193,8 @@ func field_kit(bark,acorns):
 
 func equip(id,gear={}):
 	for key in equipment: equipment[key].visible=gear.has(key)
+	if costume: costume.visible=not equipment.Helmet.visible
+	if backpack: backpack.visible=not equipment.Pack.visible
 	var next=""
 	for item in gear:
 		if item in Catalog.GUNS and item!=id and item!="Sling":
@@ -243,6 +205,7 @@ func equip(id,gear={}):
 		spare_id=next
 		if next:
 			spare=Weapon.mount(body,next,{})
+			spare.visible=not stowed
 			spare.position=Vector3(.28,.42,.59)
 			spare.rotation=Vector3(1.57,0,-.21)
 			spare.scale=Vector3.ONE*.79
@@ -263,11 +226,7 @@ func equip(id,gear={}):
 	flare=Weapon.flare(gun,id)
 
 func beret():
-	var hat=Carve.new()
-	hat.oval(Vector3(0,.39,0),Vector3(.48,.075,.41),"36251c")
-	hat.oval(Vector3(.06,.46,0),Vector3(.51,.14,.43),"942333",14,6,.14)
-	hat.oval(Vector3(-.14,.46,-.399),Vector3(.075,.085,.03),"ffd358")
-	hat.attach(head)
+	set_costume(Hero.piece(head,["hat","Fox",paw_fur,uniform],Hero.headpiece.bind("Fox",paw_fur,uniform)))
 
 func pose(dt,speed=0.0,mode="idle",turn=0.0,pitch=0.0):
 	clock+=dt
