@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/three-levels** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/deep-woods** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -170,3 +170,9 @@ Big Barry sells more bark plates and Captain Beak sells extra grenades. Use **Tr
 3. Explore the bridges from Sky Landing or follow the rails from Burrow Gate. Look for named caches. Guard insects patrol some rooms.
 4. Stand on a green lift and press **E** or tap **Use**. You arrive instantly on the forest floor with your gear and remaining time. Gold lifts go up and blue lifts go down.
 5. To visit the other level, use the neighbouring lift. To escape, stay on the floor, follow a green diamond to a beacon, call the bird and defend the ring for 30 seconds.
+
+## Try the treasure hunt
+
+Start a Full raid on the forest floor. Tap the compass or press M. Find the gold star at Mushroom Grove. The mantis guards two big hanging beehives. Beat it and pick up the Honey pearl where it fell.
+
+Use a gold lift to reach the treetops. Follow the pink star to Crown Market for the Sun plume. Take a green lift back to the forest floor and a blue lift down to Heartstone for the Star crystal. You can do these in any order. Check the map for 3/3 before returning to the forest floor and calling a bird. Look for the extra 180 acorns on the results screen.

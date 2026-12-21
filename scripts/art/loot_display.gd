@@ -3,10 +3,14 @@ extends RefCounted
 # Share the same baked preview between caches. Only the most valuable
 # weapon or gear piece is shown, and only at close range.
 var models={}
+const PRIZES=preload("res://scripts/world/treasures.gd").NAMES
 
 func refresh(entry):
 	var id=""
 	for key in entry.items:
+		if key in PRIZES:
+			id=key
+			break
 		if key not in Catalog.GUNS and key not in ["Helmet","Pack","Vest","Sight","Medkit","Acorn grenade","Bark plate"]: continue
 		if id=="" or Catalog.ITEMS[key][2]>Catalog.ITEMS[id][2]: id=key
 	if entry.get("featured","")==id: return
@@ -65,6 +69,7 @@ func refresh(entry):
 	marker.outline_size=12
 
 func build(id):
+	if id in PRIZES: return preload("res://scripts/art/settlements.gd").prize(PRIZES.find(id)).bake()
 	if id=="Acorn grenade": return preload("res://scripts/art/forest_gear.gd").grenade().bake()
 	if id=="Bark plate": return preload("res://scripts/art/forest_gear.gd").plate().bake()
 	if id in Catalog.GUNS:

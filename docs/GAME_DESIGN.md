@@ -122,3 +122,15 @@ A bark plate takes 1.15 seconds to fit and grants 25 temporary armour. The limit
 The raid owns one timer, inventory and forest. Forest floor, Treetops and Underground are selectable starting points. Each extra level has nine hubs, eleven connections and six return lifts. The graph in `scripts/world/levels.gd` drives both physical routes and the map. The initial supply crate moves to the chosen spawn. Lifts are instant and require deliberate interaction. Bird beacons remain at ground level. The lower tree branches, cellars and ant colony remain part of the original floor map.
 
 New loot stays in the same raid until extraction. Approaching guarded locations activates their defenders once, within the existing population cap. The original floor rivals do not ride lifts.
+
+## Guardian hunt
+
+| Level | Landmark | Guardian | Treasure |
+| --- | --- | --- | --- |
+| Forest floor | Mushroom Grove apiary | Mantis | Honey pearl |
+| Treetops | Crown Market village | Ladybird | Sun plume |
+| Underground | Heartstone ant city | Spider | Star crystal |
+
+Each guardian appears once per raid. A star follows the drop until pickup. Rivals leave the prize alone. Extraction pays 180 additional acorns if all three prizes were recovered this raid and remain in the bag or secure pouch. Death preserves secured treasures under normal pouch rules. An imported set from storage earns no bonus.
+
+Only the target under the sights or the most recent visible victim gets a small health bar. Rapid kills within four seconds build a streak indicator. The counter is visual and grants no extra XP.

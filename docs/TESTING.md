@@ -6,6 +6,7 @@ From the repository root with the standard Godot 4.7.2 executable on PATH, run t
 
 ```sh
 godot --headless --import
+godot --headless --fixed-fps 60 -s tests/deep.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/wardrobe.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/suite.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/momentum.gd -- --test-profile
@@ -168,3 +169,9 @@ Run `godot --headless --fixed-fps 60 -s tests/clear_view.gd -- --test-profile`. 
 | Underground, back against the stone | ![Wall occlusion](images/wall-before.png) | ![View across the rails](images/wall-after.png) |
 
 For a phone check, back up against a trunk and rotate through both shoulders. The view should move in and return smoothly as you turn. At very close range the character hides to keep the crosshair clear. Check the ground beneath your feet and aim directly into the trunk to confirm that solid cover remains visible. Repeat beside a tunnel pillar and under a bridge. Device-specific rendering and performance still need verification.
+
+## Guardian hunt regression
+
+The deep suite visits each landmark, damages and defeats each guardian, checks duplicate hits, inspects the drop model and simulates a full bag before pickup. It banks a set including a secured treasure and tries to reuse the saved set. It also checks a protected rail, walking vault, tap climb and sights with auto-fire disabled and with cover.
+
+On a phone, try walking into a low crate with open ground beyond it, then approach a lift railing. Only the crate should trigger an automatic vault. Check slow aim corrections against a guardian, then swipe quickly to turn away. Check that the health bar disappears behind solid cover and that the three map cards remain readable in landscape.

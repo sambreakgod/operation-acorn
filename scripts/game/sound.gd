@@ -7,7 +7,7 @@ const TONES={
 	"swing":[.22,310,-220,.85],"chop":[.19,156,-114,.38],
 	"thunder":[2.34,74,-46,.59],
 	"boom":[.84,119,-96,.54],
-	"confirm":[.21,829,362,.08],"snap":[.18,214,-147,.55],
+	"ping":[.11,1430,540,.04],"confirm":[.29,829,362,.08],"snap":[.18,214,-147,.55],
 	"Bow":[.27,347,-204,.22],"Launcher":[.51,174,-153,.5],"Blaster":[.29,946,-860,.045],
 	"Tactical":[.1,182,-126,.78],"Precision":[.68,112,-80,.78],"Cannon":[.85,518,-457,.31],
 	"call":[1.42,770,760,.02],"boss":[1.68,98,-60,.28],"step":[.124,92,-44,.73],
@@ -78,9 +78,15 @@ func synth(key,cfg):
 		phase+=TAU*hz/s.mix_rate
 		noise=lerp(noise,randf_range(-1,1),.44 if key=="rain" else (.086 if cfg[0]>3 else .76))
 		var value=lerp(sin(phase)*a,noise*(.8 if cfg[0]>3 else a),cfg[3])
+		if key=="confirm":
+			value=sin(phase)*.52*a+sin(phase*1.5)*sin(PI*f)*.36+noise*exp(-f*38)*.42
 		if key=="thunder":
 			var roll=.63+.26*cos(42*f)+.11*sin(115*f)
 			value=(sin(phase)*.53+noise*.48)*roll*a
+		if key in ["Bow","Sling","Blaster","Cannon"]:
+			var sec=float(i)/s.mix_rate
+			value+=.56*sin(TAU*(99*sec+.38*(1-exp(-sec*80))))*exp(-sec*36)
+			value+=noise*.52*exp(-sec*76)
 		if firearm:
 			# Layer a short crack, resonant body and delayed mechanical clack.
 			var t=float(i)/s.mix_rate

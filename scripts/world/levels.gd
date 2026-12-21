@@ -97,6 +97,7 @@ func ride(raid,gate):
 func update(raid,dt):
 	var p=raid.player.position
 	var level=layer(p)
+	raid.treasures.approach(raid,level)
 	for rotor in animations: rotor.rotate_z(dt*.84)
 	raid.forest.lamp.light_color=Color("ffdc92")
 	if not level: return false
@@ -115,9 +116,9 @@ func update(raid,dt):
 			if site not in raid.explored:
 				raid.explored.append(site)
 				raid.profile.progress("explored",12)
-		if d<27 and i in [1,4,5] and not awakened.has(site) and raid.enemies.size()<raid.AI_LIMIT:
+		if d<27 and i in [1,5] and not awakened.has(site) and raid.enemies.size()<raid.ambient_limit():
 			awakened[site]=true
-			raid.spawn(("Ladybird" if level==1 else "Spider") if i==4 else "Ant",Vector3(c.x-3,HEIGHT[level]+.4,c.y+3))
+			raid.spawn("Ant",Vector3(c.x-3,HEIGHT[level]+.4,c.y+3))
 	return true
 
 func chamber(w,p,level,i):

@@ -42,6 +42,8 @@ var cover=Vector3.ZERO
 var shelter=0.0
 var patrol_end=1
 var elite=false
+var keeper=-1
+var max_hp=0.0
 var segments
 var dart_warning=0.0
 
@@ -55,6 +57,7 @@ func spawn(world,id,p):
 	boss=id=="Queen"
 	cfg=Creatures.TYPES[id]
 	hp=float(cfg[0])
+	max_hp=hp
 	flying=cfg[5]>0
 	collision_layer=2
 	collision_mask=3
@@ -152,6 +155,7 @@ func hurt(amount,source,status=""):
 			var ground=raid.ray(position,position+Vector3.DOWN*80)
 			if not ground.is_empty(): drop=ground.position
 		raid.forest.cache(drop,gear,"Field salvage",true)
+		if keeper>=0: raid.treasures.dropped(raid.forest.caches.back(),keeper)
 		if boss: raid.message("Queen neutralised  •  Golden Nutcracker dropped")
 		var tw=create_tween()
 		tw.tween_property(visual,"rotation:z",1.61,.26)
@@ -276,7 +280,7 @@ func tick(dt):
 			raid.message("Queen shockwave   /   Jump or clear the red ring")
 			raid.sound.play("buzz")
 			return
-		if boss and summon<=0 and raid.enemies.size()<Raid.AI_LIMIT:
+		if boss and summon<=0 and raid.enemies.size()<raid.ambient_limit():
 			summon=10 if hp<570 else 16
 			raid.spawn("Ant",position+Vector3(2,1,0))
 			raid.sound.play("boss")

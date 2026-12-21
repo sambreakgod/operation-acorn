@@ -50,6 +50,8 @@ var leaves=preload("res://scripts/art/leaf_kick.gd").new()
 var camera_probe=PhysicsShapeQueryParameters3D.new()
 var zoom=0.0
 var aiming=false
+var under_sight
+var grab_window=0.0
 var on_target=false
 var lock_time=0.0
 var tracked=null
@@ -228,6 +230,10 @@ func tick(dt,c):
 	var sensitivity=profile.data.options.Sensitivity*.000049
 	aiming=c.aim_held and busy<=0 and not hatchet and not climbing and dodge<=0 and vault<=0 and parkour.roll<=0
 	zoom=move_toward(zoom,float(aiming),dt*5.7)
+	# Slow deliberate thumb corrections over a visible target. A fast swipe
+	# still turns at full speed and lifting the thumb stops rotation.
+	if c.get("simple_touch",false) and aiming and is_instance_valid(under_sight) and not under_sight.dead:
+		sensitivity*=1.0-.5*profile.data.options.Assist*.01*(1.0-smoothstep(150,730,c.look.length()/maxf(dt,.001)))
 	var delta_look=c.look*sensitivity*(1-(.68 if weapon=="Precision" and not hatchet else .44)*zoom)
 	yaw-=delta_look.x
 	pitch=clamp(pitch-delta_look.y,-1.17,1.14)
@@ -363,7 +369,11 @@ func move_scout(dt,c):
 		wall_used=true
 		stamina-=12
 		raid.sound.play("step")
-	var reaching=c.jump_held and dir.length()>.25 and not c.crouch_held
+	var simple=c.get("simple_touch",false)
+	grab_window=maxf(0,grab_window-dt)
+	if simple and c.has("jump") and not was_climbing and is_on_floor(): grab_window=.34
+	if c.move.y>-.32 or aiming or c.crouch_held or was_climbing: grab_window=0
+	var reaching=(c.jump_held or simple and grab_window>0) and dir.length()>.25 and not c.crouch_held
 	var can_climb=not tired and lock<=0 and dodge<=0 and busy<=0 and "Web" not in effects
 	if can_climb and slide_time<=0 and (was_climbing or reaching):
 		wall=grip.find(self,dir)
@@ -465,13 +475,14 @@ func move_scout(dt,c):
 		if ground_grace>0 and dir.z<-.54 and (c.jump_held or jump_buffer>0) and not low and not tired and busy<=0 and dodge<=0 and "Web" not in effects:
 			launch=raid.course.spring_speed(position,8.7*boost)
 			if launch>0: jump_buffer=.14
-		var running=launch==0 and sprint and is_on_floor() and dodge<=0 and lock<=0 and stamina>=8 and "Web" not in effects
+		var auto_step=simple and c.move.y<-.58 and not low and not aiming and busy<=0 and not tired and not c.fire_held and jump_buffer<=0
+		var running=launch==0 and (sprint or auto_step) and is_on_floor() and dodge<=0 and lock<=0 and stamina>=8 and "Web" not in effects
 		if running and jump_buffer<=0 and grip.mantle(self,dir.normalized()):
 			stamina-=8
 			parkour.reset()
 			grip.advance(self,dt,c)
 			return
-		if running and low_barrier(dir.normalized()):
+		if running and low_barrier(dir.normalized(),simple):
 			# Rise along the face, then carry through using swept body motion.
 			dash=dir.normalized()
 			velocity.y=7.95
@@ -522,10 +533,16 @@ func move_scout(dt,c):
 		raid.sound.play("scramble" if climbing else "step",.45 if low else .8)
 
 # Reject slopes, tall walls and low ceilings before starting an automatic vault.
-func low_barrier(dir):
+func low_barrier(dir,safe_only=false):
 	var start=position+Vector3.UP*.49
 	var face=raid.ray(start,start+dir*1.48)
 	if not face or face.normal.dot(dir)>-.68 or abs(face.normal.y)>.28: return false
+	if safe_only:
+		# Never carry a phone player over a canopy rail or into a pit.
+		if not face.collider.is_in_group("climb"): return false
+		var beyond=position+dir*3.4
+		var landing=raid.ray(beyond+Vector3.UP*1.32,beyond-Vector3.UP*.86)
+		if not landing or landing.normal.y<.72: return false
 	var top=position+Vector3.UP*1.27
 	if raid.ray(top,top+dir*1.75): return false
 	if test_move(global_transform,Vector3.UP*1.4): return false
@@ -634,12 +651,15 @@ func muzzle_position():
 
 func update_trigger(dt):
 	var target=null
-	if profile.data.auto_fire and aiming and zoom>.8 and not hatchet and not climbing and dodge<=0 and vault<=0 and rounds(weapon)>0 and wear[weapon]>0 and not Catalog.GUNS[weapon].has("blast"):
+	under_sight=null
+	if aiming and zoom>.65 and not hatchet and not climbing and dodge<=0 and vault<=0:
 		var eye=camera.global_position
 		var sight=raid.ray(eye,eye-camera.global_basis.z*48,3,[get_rid()])
 		if sight and sight.collider is Enemy and not sight.collider.dead:
-			var path=raid.ray(muzzle_position(),sight.collider.center(),3,[get_rid()])
-			if path and path.collider==sight.collider: target=sight.collider
+			under_sight=sight.collider
+			if profile.data.auto_fire and zoom>.8 and rounds(weapon)>0 and wear[weapon]>0 and not Catalog.GUNS[weapon].has("blast"):
+				var path=raid.ray(muzzle_position(),under_sight.center(),3,[get_rid()])
+				if path and path.collider==under_sight: target=under_sight
 	if target!=tracked: lock_time=0
 	tracked=target
 	on_target=target!=null
