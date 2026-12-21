@@ -30,8 +30,11 @@ function clear(s,p,q){
  if(layer(p)!==layer(q))return false;
  if(layer(p))return true;
  const x=q.x-p.x,z=q.z-p.z;
+ const left=Math.min(p.x,q.x),right=Math.max(p.x,q.x);
+ const top=Math.min(p.z,q.z),bottom=Math.max(p.z,q.z);
  // Clip the firing segment against the same trunks and walls used by movement.
  return !s.walls?.some(([a,b,w,h])=>{
+   if(a+w<left||a-w>right||b+(h||w)<top||b-(h||w)>bottom)return false;
    if(!h){
      const t=Math.max(0,Math.min(1,((a-p.x)*x+(b-p.z)*z)/(x*x+z*z||1)));
      return Math.hypot(p.x+x*t-a,p.z+z*t-b)<w-.22;
@@ -51,7 +54,8 @@ function eliminate(s,p){
  if(s.field)p.finds=p.bag.length;
  p.out=true;p.hp=0;p.run=false;p.bleed=0;
  const items=p.bag.concat(p.kit);
- if(items.length)s.drops.push({x:p.x,z:p.z,y:p.y??0,items});
+ const floor=s.field&&s.height&&p.bot&&!layer(p);
+ if(items.length)s.drops.push({x:p.x,z:p.z,y:floor?Field.ground(s,p):(p.y??0),items});
  p.bag=[];p.kit=[];
 }
 function down(s,p){
@@ -83,6 +87,7 @@ function collect(s,p){
  for(const [i,b] of s.boxes.entries()){
    if(b.taken||p.bag.length>=cap||dist(p,b)>=1.9)continue;
    if(s.field&&!p.bot&&Field.gunBox(s,b))continue;
+   if(s.field&&p.bot&&!clear(s,p,b))continue;
    takeBox(s,p,i);
  }
  for(const d of s.drops)if(dist(p,d)<1.9)p.bag.push(...d.items.splice(0,cap-p.bag.length));
@@ -92,13 +97,17 @@ function collect(s,p){
    if(item){p.kit.splice(p.kit.indexOf(item),1);p.hp+=item==="Medkit"?55:30}
  }
 }
-function shoot(s,p,fire){
+function shoot(s,p,fire,focus){
  const [damage,cadence,mag,reload,range]=guns[p.gun];
  if(p.reload&&!--p.reload)p.ammo=mag;
  if(p.delay)p.delay--;
  if(!fire||p.delay||!p.ammo)return;
  let target=null,best=range;
  for(const q of [...s.players,...s.bugs]){
+   // A new contact needs its own reaction time. Don't redirect an
+   // already approved shot to a different rival who just came into view.
+   if(focus&&focus.id!==(q.team===undefined?-q.id:q.id))continue;
+   if(s.field&&(q.airborne||q.out||q.boarded))continue;
    if(!q.hp||q.hp<0||q.team===p.team||s.bots&&q.evading||s.field&&q.hidden&&dist(p,q)>3)continue;
    const d=dist(p,q);
    if(d<best&&clear(s,p,q)){target=q;best=d}
@@ -106,6 +115,7 @@ function shoot(s,p,fire){
  if(!target)return;
  p.yaw=Math.atan2(p.x-target.x,p.z-target.z);p.delay=cadence;p.shots++;
  p.tx=target.x;p.ty=target.y??0;p.tz=target.z;
+ if(s.field)root.OakBots.noise(s,p,p.gun);
  if(!--p.ammo)p.reload=reload;
  if(target.team!==undefined){
    const solo=s.bots&&p.bot&&!target.bot&&!s.players.some(q=>!q.bot&&q!==target);

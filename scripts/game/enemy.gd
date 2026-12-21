@@ -172,6 +172,7 @@ func hurt(amount,source,status=""):
 	visual.sting=1
 	if amount>=25 and not boss and charge<=0:
 		stagger=.16
+		if rival and raid.rescue: tactics.hit_recently=true
 		recoil_push=(position-source).slide(Vector3.UP).normalized()*minf(5,amount*.086)
 	investigate(source)
 	if hp<=0:
@@ -197,11 +198,14 @@ func investigate(point):
 	if not seen and not cargo:
 		goal=point
 		memory=4
+		if rival and raid.rescue: tactics.alert(self)
 
 func choose_target():
 	if cargo: return
+	var previous=target if seen and is_instance_valid(target) else null
 	var closest=cfg[3]*aggression*(1.52 if raid.clock.elapsed>=raid.clock.night and not rival else 1.0)
 	if memory>0: closest*=1.31
+	var sight_limit=closest
 	if kind in ["Fox","Owl"] and not seen and raid.player.sprinting and position.distance_to(raid.player.position)<21*raid.sky.hearing():
 		investigate(raid.player.position)
 	target=null
@@ -216,12 +220,14 @@ func choose_target():
 				if tactics.role=="Guide" and hp>=cfg[0]: continue
 				if tactics.role=="Trickster" and dist>6: continue
 				if tactics.role=="Collector" and dist>9: continue
-				if tactics.role=="Skittish": retreat=2.6
 				if tactics.role=="Opportunist" and agent.hp>55 and dist>6: continue
 			if raid.stealth.unseen(agent,self,dist): continue
 			dist/=raid.sky.visibility_at(agent.position)
 			dist*=1+(.52 if agent.low else 0.0)+(.2 if agent.species=="Black" else 0.0)+agent.profile.data.skills.Survival*.04
 		if rival and agent!=raid.player and dist>4: dist*=1.17
+		# A nearby distraction has to be noticeably closer to pull a
+		# rival off its current target. Never extend the sight radius.
+		if rival and raid.rescue and agent==previous and dist<sight_limit: dist*=.88
 		if dist>=closest: continue
 		if raid.ray(center(),agent.position+Vector3.UP*.74,1).is_empty():
 			target=agent
@@ -234,6 +240,10 @@ func choose_target():
 					other.investigate(target.position)
 		goal=target.position
 		memory=3.6
+		if rival and raid.rescue: tactics.contact(self,previous)
+	elif rival and raid.rescue and memory>0:
+		if previous: tactics.alert(self)
+		tactics.investigate(self)
 	elif memory<=0:
 		if rival:
 			tactics.scavenge(self)
@@ -332,11 +342,16 @@ func tick(dt):
 	if seen and pack.waypoint!=null: destination=pack.waypoint
 	if rival:
 		if shelter>0: destination=cover
+		elif raid.rescue and not seen and (tactics.treated>0 or tactics.reload_left>0):
+			destination=position
 		elif retreat>0 and memory>0 and not seen:
 			destination=position+(position-goal).slide(Vector3.UP).normalized()*4
 		elif memory>0 and not seen:
-			tactics.plan_flank(self)
-			if tactics.flank_time>0: destination=tactics.flank
+			if raid.rescue:
+				if tactics.search_point!=null: destination=tactics.search_point
+			else:
+				tactics.plan_flank(self)
+				if tactics.flank_time>0: destination=tactics.flank
 	var dir=destination-position
 	dir.y=0
 	var distance=dir.length()
@@ -374,9 +389,16 @@ func tick(dt):
 				dir=(-dir).rotated(Vector3.UP,strafe*.46)
 				speed=cfg[1]
 			elif distance<16:
-				tactics.plan_flank(self)
-				if tactics.flank_time>0:
+				var range_goal=tactics.spacing(self) if raid.rescue else 16.0
+				if distance<=range_goal+2: tactics.plan_flank(self)
+				if raid.rescue and distance>range_goal+2:
+					# Close the gap diagonally, especially with a scattergun.
+					dir=dir.rotated(Vector3.UP,strafe*.25)
+				elif tactics.flank_time>0:
 					dir=(tactics.flank-position).slide(Vector3.UP).normalized()
+				elif raid.rescue and distance<range_goal-2:
+					dir=dir.rotated(Vector3.UP,strafe*2.42)
+					speed=cfg[1]*.8
 				else:
 					dir=dir.rotated(Vector3.UP,strafe*(2.24 if distance<5 else 1.58))
 					speed*=.48
