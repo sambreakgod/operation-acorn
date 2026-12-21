@@ -347,6 +347,7 @@ func touch_layout():
 	var labels={"more":"LESS" if pad.expanded else "MORE","grenade":"NUT ×%d"%raid.gear.stock(raid.player),"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SIDE",
 		"aim":"EXIT" if pad.aiming else "AIM","strike":"AXE","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
+	if raid.standing and raid.case_near>=0: labels.use="OPEN"
 	if raid.player.timing.in_window(raid.player): labels.fire="TAP"
 	if raid.player.finisher: labels.strike="SILENT"
 	if raid.hook.ready: labels.jump="HOOK"

@@ -141,9 +141,26 @@ async function run(){
       await p.waitForFunction(()=>{
         const s=JSON.parse(OakSquad.read());
         return s.bots&&s.phase==="standing"&&s.left===7&&s.exit===-1&&s.duration===1800&&s.players.length===14&&s.players.filter(p=>p.bot).length===12&&
-          s.players.filter(p=>p.team===0&&p.z<66&&p.yaw===.57&&p.y===.25).length===2&&s.teams[0]>=1&&s.players.every(p=>p.bot||!p.airborne);
+          s.players.filter(p=>p.team===0&&p.z<66&&p.yaw===.57&&p.y===.25).length===2&&s.players.every(p=>p.bot||!p.airborne);
       });
     }));
+    // The guest must explicitly open the first guaranteed gun case.
+    const guest=pages[1];
+    await guest.evaluate(()=>{
+      clearInterval(window.bot);
+      const box=JSON.parse(OakSquad.read()).boxes[60];
+      OakSquad.scout(box.x,0,box.z,.57,false,0,false);
+    });
+    await guest.waitForFunction(()=>{
+      const s=JSON.parse(OakSquad.read()),box=s.boxes[60],p=s.players.find(u=>u.id===OakSquad.seat());
+      return p.x===box.x&&p.z===box.z&&!box.taken;
+    });
+    await guest.evaluate(()=>OakSquad.command("openGun",60));
+    for(const p of [host,guest])await p.waitForFunction(()=>{
+      const s=JSON.parse(OakSquad.read()),box=s.boxes[60];
+      return box.taken&&s.players.find(u=>u.id===1).bag.includes(box.item);
+    });
+    console.log("Guest opened a gun case and both clients synced");
     await pages[1].evaluate(()=>OakSquad.leave());
     await host.waitForFunction(()=>JSON.parse(OakSquad.read()).players.length===13);
     console.log("Vs AI solo, duo, room cap and partner exit passed",cloud?"cloud":"local");

@@ -129,6 +129,10 @@ for(const mode of ["solo","duo","coop","raid"]){
   assert.equal(scout.x,box.x);
   assert.equal(scout.z,box.z);
   Rivals.collect(world,scout);
+  if(Field.gunBox(world,box)){
+    assert(!box.taken);
+    Field.accept(world,0,["openGun",world.boxes.indexOf(box)]);
+  }
   assert(box.taken);
  }
  Field.accept(world,0,["pose",129,4.3,0,0,true,0,false]);
@@ -136,3 +140,40 @@ for(const mode of ["solo","duo","coop","raid"]){
  assert(Holdout.valid(JSON.parse(Holdout.frame(world))));
 }
 console.log("PASS all outer caches and movement limits for solo, duo, coop and raid");
+
+for(const mode of ["solo","duo","hard","versus","raid","coop"]){
+ const world=create(mode),[a,b]=world.players;
+ assert.equal(world.boxes.length,world.raid?60:84);
+ const cases=world.boxes.slice(60);
+ assert(cases.every(box=>Field.gunBox(world,box)));
+ const box=world.boxes[0];
+ Object.assign(box,{x:5,z:0,y:0,item:7});
+ const near={x:3,z:0,y:0,airborne:false};
+ Object.assign(a,near,{x:5});
+ world.boxes.slice(1).forEach(other=>{if(Rivals.dist(a,other)<2)other.taken=true});
+ if(world.raid){
+  Field.accept(world,a.id,["openGun",0]);assert(!box.taken);
+  Rivals.collect(world,a);assert(box.taken);continue;
+ }
+ Rivals.collect(world,a);assert(!box.taken);
+ for(const change of [{x:-10},{y:54},{airborne:true},{hp:0},{bag:Array(10).fill(1)}]){
+   Object.assign(a,near,{hp:100,bag:[]},change);
+   Field.accept(world,a.id,["openGun",0]);assert(!box.taken);
+ }
+ Object.assign(a,near,{bag:[]});
+ world.walls=[[4,0,.6,1]];
+ Field.accept(world,a.id,["openGun",0]);assert(!box.taken);
+ world.walls=[];
+ for(const i of [-1,1.5,"0",999])Field.accept(world,a.id,["openGun",i]);
+ assert(!box.taken);
+ Field.accept(world,a.id,["openGun",0]);
+ Field.accept(world,a.id,["openGun",0]);
+ assert(box.taken);assert.deepEqual(a.bag,[7]);
+ Object.assign(b,near,{x:5});
+ Field.accept(world,b.id,["openGun",0]);assert.deepEqual(b.bag,[]);
+ const bot=world.players.find(p=>p.bot);
+ Object.assign(bot,near,{x:5});box.taken=false;
+ Rivals.collect(world,bot);assert(box.taken&&bot.gun==="Rifle");
+ assert(Holdout.valid(JSON.parse(Holdout.frame(world))));
+}
+console.log("PASS 24 extra cases, manual gun pickup, range, capacity, cover, contention and bot looting");

@@ -11,7 +11,7 @@ try{
 function saveCabinet(){
   try{localStorage.setItem("oak-lanterns",JSON.stringify(cabinet))}catch{}
 }
-const prefix="oakwood-h5-";
+const prefix="oakwood-h6-";
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n%32]).join("");
 const panel=document.createElement("dialog");
 panel.id="oak-squad";
@@ -298,7 +298,7 @@ function link(s,c){
     if(s!==session||seat<0||typeof raw!=="string")return;
     const now=performance.now();
     if(now-epoch>1000){epoch=now;rate=0}
-    if(++rate>100||raw.length>(s.host?128:22000)){c.close();return}
+    if(++rate>100||raw.length>(s.host?128:26000)){c.close();return}
     last=now;
     if(!s.host&&raw==="full"){fail(s,"Room full or already playing.");return}
     if(raw==="ping")return;

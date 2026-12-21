@@ -857,9 +857,24 @@ func field_crates():
 		var id=FINDS[int(b.item)]
 		var m=Carve.new()
 		Woodland.crate(m,Vector3.ZERO)
+		var gun_case=not state.raid and id in Catalog.GUNS
+		if gun_case:
+			# Gold lid and a contrasting rifle badge on both long faces.
+			m.block(Vector3(0,.81,0),Vector3(1.26,.11,.94),"ffcf34")
+			for face in [-1,1]:
+				var badge=Vector3(0,.43,face*.51)
+				m.block(badge,Vector3(.95,.4,.04),"103b3c")
+				var front=badge+Vector3(0,.04,face*.03)
+				m.block(front,Vector3(.73,.075,.03),"ffdf65")
+				m.block(front+Vector3(-.29,-.04,0),Vector3(.17,.13,.03),"ffdf65")
+				m.block(front+Vector3(-.07,-.09,0),Vector3(.085,.15,.03),"ffdf65")
+				m.block(front+Vector3(.02,.065,0),Vector3(.14,.065,.03),"ffdf65")
 		var node=m.attach(arena)
 		var tint=Catalog.color(id)
 		var title=Catalog.tier(id)+"  •  "+Catalog.title(id)
+		if gun_case:
+			title="GUN BOX  •  "+Catalog.title(id)
+			tint=GOLD
 		if b.get("relic",false):
 			title="Mythic cache   •   "+Catalog.title(id)
 			tint=Color("ff5588")

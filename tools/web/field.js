@@ -59,6 +59,17 @@ function create(ids,duration,mode,roster,map=0){
  for(const [x,z] of trail)s.boxes.push({x,z});
  for(let i=0;i<22;i++)s.boxes.push({x:Math.round(Math.random()*146-73),z:Math.round(Math.random()*146-73)});
  for(const b of s.boxes)Object.assign(b,{taken:false,item:random(raid?[0,1,2,3,4,5,6,7,8,9,10,11,13,14,16,18,21]:[1,4,7,7,8,9,11,13,13,14,16,17,18,19,21])});
+ // One eight-box circuit near the drop line, one in the woods and one outside.
+ if(!raid){
+  for(const [radius,angle] of [[25,.39],[65,0],[101,.39]]){
+   const stock=[7,7,13,13,14,14,8,19];
+   for(let i=0;i<8;i++){
+    const a=angle+i*Math.PI/4;
+    s.boxes.push({x:Math.round(radius*Math.cos(a)),z:Math.round(radius*Math.sin(a)),
+      taken:false,item:stock.splice(Math.floor(Math.random()*stock.length),1)[0]});
+   }
+  }
+ }
  const pool=events.slice();
  for(const when of [.17,.42,.67]){
   const a=Math.random()*6.28,r=(1-when)*88;
@@ -78,8 +89,29 @@ function create(ids,duration,mode,roster,map=0){
  }
  return s;
 }
+function gunBox(s,b){
+ return !!(s.field&&!s.raid&&b&&Object.hasOwn(R.guns,loot[b.item]));
+}
+function placeCases(s,walls){
+ // Move obstructed cases to the closest free patch before the first drop.
+ const clear=q=>!walls.some(([x,z,w,h])=>h?
+   Math.abs(x-q.x)<w+1&&Math.abs(z-q.z)<h+1:flat(q,{x,z})<w+1);
+ for(const b of s.boxes){
+  if(!gunBox(s,b)||R.layer(b)||b.taken)continue;
+  const fits=q=>clear(q)&&!s.boxes.some(o=>o!==b&&!R.layer(o)&&flat(o,q)<3);
+  if(fits(b))continue;
+  search:for(let r=2;r<=20;r+=2)for(let j=0;j<r*4;j++){
+   const a=j*Math.PI/(2*r);
+   const q={x:b.x+Math.round(r*Math.cos(a)),z:b.z+Math.round(r*Math.sin(a))};
+   if(Math.max(Math.abs(q.x),Math.abs(q.z))<=124&&fits(q)){
+    Object.assign(b,q);break search;
+   }
+  }
+ }
+}
 function terrain(s,data){
  for(const key of ["height","pads"])Object.defineProperty(s,key,{value:data[key],configurable:true});
+ if(!s.raid&&data.walls)placeCases(s,data.walls);
  for(const p of [...s.boxes,...s.flights,...s.players,...s.bugs])if(!p.y)p.y=ground(s,p);
 }
 function flight(s,p){
@@ -206,6 +238,11 @@ function accept(s,id,m){
   p.airborne=false;p.glide=1;return;
  }
  if(p.airborne)return;
+ if(op==="openGun"){
+  const box=Number.isInteger(n)&&n>=0?s.boxes[n]:null;
+  if(gunBox(s,box)&&!box.taken&&R.dist(p,box)<=2.8&&R.clear(s,p,box))R.takeBox(s,p,n);
+  return;
+ }
  if(op==="armour"&&Number.isInteger(n)&&n>=0&&n<=140){p.armour=n;return}
  if(op==="break"&&Number.isInteger(n)&&n>=0&&n<hazards.length&&!s.broken.includes(n)){
   const [x,z]=hazards[n];
@@ -423,7 +460,7 @@ function valid(s,unit){
   !list(s.bugs,s.raid?10:0)||!s.bugs.every(b=>unit(b)&&point(b)&&Number.isInteger(b.id)&&b.id>0&&
    [0,1,2,3].includes(b.kind)&&Number.isFinite(b.y)&&Number.isFinite(b.delay)&&Number.isFinite(b.max))||
   !list(s.rounds,6)||s.rounds.length!==6||!s.rounds.every(b=>point(b)&&Number.isFinite(b.r)&&Number.isFinite(b.start)&&Number.isFinite(b.end))||
-  !list(s.boxes,72)||!s.boxes.every(b=>point(b)&&Number.isInteger(b.item)&&loot[b.item])||
+  !list(s.boxes,s.raid?72:96)||!s.boxes.every(b=>point(b)&&Number.isInteger(b.item)&&loot[b.item])||
   !list(s.events,3)||!s.events.every(e=>point(e)&&events.includes(e.name)&&Number.isFinite(e.at))||
   !list(s.pings,14)||!s.pings.every(p=>point(p)&&Number.isInteger(p.kind)&&p.kind>=0&&p.kind<=9)||
   !list(s.feed,3)||!s.feed.every(f=>typeof f.text==="string"&&f.text.length<100)||
@@ -436,5 +473,5 @@ function valid(s,unit){
   new Set(s.players.map(p=>p.id)).size!==s.players.length)return false;
  return R.valid(s);
 }
-root.Field={deck,wound,create,ground,terrain,flight,zone,hit,death,feed,accept,live,off,rescue,call,loot,events,before,resolve,valid,tactic,travel};
+root.Field={gunBox,deck,wound,create,ground,terrain,flight,zone,hit,death,feed,accept,live,off,rescue,call,loot,events,before,resolve,valid,tactic,travel};
 })(globalThis);

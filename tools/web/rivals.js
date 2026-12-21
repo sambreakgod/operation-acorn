@@ -65,9 +65,9 @@ function down(s,p){
  if(s.field&&medic&&p.revive>=2){medic.revives++;delete p.source;delete p.cause;Field.feed(s,medic.name+" revived "+p.name)}
  if(p.revive>=2){p.hp=55;p.revive=0;p.bleed=0;delete p.helper;delete p.helpUntil}
 }
-function collect(s,p){
- const cap=p.kit.includes("Pack")?20:10;
- for(const [i,b] of s.boxes.entries())if(!b.taken&&dist(p,b)<1.9&&p.bag.length<cap){
+function takeBox(s,p,i){
+   const b=s.boxes[i];
+   if(!b||b.taken||p.bag.length>=(p.kit.includes("Pack")?20:10))return;
    b.taken=true;p.bag.push(b.item??i);s.teams[p.team]++;
    if(!s.field)p.hp=Math.min(100,p.hp+25);
    else if(p.bot){
@@ -76,6 +76,13 @@ function collect(s,p){
      if(item==="Vest"||item==="Helmet")p.armour=Math.min(65,p.armour+30);
      if(item==="Medkit")p.hp=Math.min(100,p.hp+50);
    }
+}
+function collect(s,p){
+ const cap=p.kit.includes("Pack")?20:10;
+ for(const [i,b] of s.boxes.entries()){
+   if(b.taken||p.bag.length>=cap||dist(p,b)>=1.9)continue;
+   if(s.field&&!p.bot&&Field.gunBox(s,b))continue;
+   takeBox(s,p,i);
  }
  for(const d of s.drops)if(dist(p,d)<1.9)p.bag.push(...d.items.splice(0,cap-p.bag.length));
  s.drops=s.drops.filter(d=>d.items.length);
@@ -123,5 +130,5 @@ function valid(s){
  typeof p.gun==="string"&&Object.hasOwn(guns,p.gun)&&typeof p.out==="boolean"&&
  [p.bleed,p.frags,p.mag,p.armour].every(v=>Number.isInteger(v)&&v>=0&&v<=600));
 }
-root.Rivals={dist,layer,guns,create,clear,collect,shoot,down,hurt,eliminate,valid,validKit};
+root.Rivals={dist,layer,guns,create,clear,takeBox,collect,shoot,down,hurt,eliminate,valid,validKit};
 })(globalThis);

@@ -60,6 +60,34 @@ func run():
 			assert(r.drop_bird.position.y>r.player.position.y+3)
 			for frame in 72: await physics_frame
 			assert(not is_instance_valid(r.drop_bird) and r.player.gliding)
+		if not s.raid:
+			var index=s.boxes.size()-1
+			var box=sq.state.boxes[index]
+			r.player.position=sq.pos(box)
+			r.contextual()
+			assert(r.case_near==index and not r.auto_pickup() and r.prompt.contains("Open gun box"))
+			room.orders.clear()
+			pad.mobile=true
+			game.hud.prepare_touch()
+			assert(pad.buttons.has("use"))
+			var tap=InputEventScreenTouch.new()
+			tap.pressed=true
+			tap.position=pad.buttons.use
+			game.raid_input(tap)
+			assert(pad.sample(.016).has("use"))
+			pad.reset()
+			pad.mobile=false
+			var key=InputEventKey.new()
+			key.pressed=true
+			key.physical_keycode=KEY_E
+			key.keycode=KEY_E
+			game.raid_input(key)
+			assert(pad.sample(.016).has("use"))
+			r.interact()
+			assert(room.orders==[["openGun",index]])
+			box.taken=true
+			r.contextual()
+			assert(r.case_near!=index)
 		s.broken=[5,12,14]
 		s.cones=[{"id":14,"x":-34,"z":-22,"y":0}]
 		s.players[0].airborne=false

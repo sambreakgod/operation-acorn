@@ -15,6 +15,7 @@ var release_time=0.0
 var drop_bird
 var riding=false
 var landing=false
+var case_near=-1
 var exit_near=-1
 var aid_near=-1
 var last_armour=0
@@ -359,11 +360,26 @@ func contextual():
 	super.contextual()
 	if not field: return
 	exit_near=-1
+	case_near=-1
 	aid_near=-1
 	if player.position.distance_to(world.cart.position)<2.3:
 		prompt="Ride ore cart"
 		return
-	if not evacuation or gate: return
+	if gate: return
+	if not evacuation:
+		var best=2.4
+		for i in squad.state.boxes.size():
+			var box=squad.state.boxes[i]
+			if box.taken or squad.FINDS[int(box.item)] not in Catalog.GUNS: continue
+			var distance=player.position.distance_to(squad.pos(box))
+			if distance>best: continue
+			case_near=i
+			best=distance
+		if case_near>=0:
+			var id=squad.FINDS[int(squad.state.boxes[case_near].item)]
+			prompt="Open gun box  •  "+Catalog.title(id)
+			if squad.my_unit.bag.size()>=10: prompt="Gun box  •  Bag full"
+		return
 	for other in squad.state.players:
 		if other.hp or other.out or other.get("boarded",false) or player.position.distance_to(squad.pos(other))>=2.4: continue
 		aid_near=int(other.id)
@@ -388,6 +404,9 @@ func interact():
 	if field and player.position.distance_to(world.cart.position)<2.3:
 		world.passenger=true
 		world.cart_from=clock.elapsed
+		return
+	if field and case_near>=0:
+		if squad.my_unit.bag.size()<10: squad.bridge.command("openGun",case_near)
 		return
 	if field and aid_near>=0:
 		squad.bridge.command("aid",aid_near)
