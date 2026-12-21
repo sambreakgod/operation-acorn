@@ -1,6 +1,6 @@
 extends Node3D
 
-const NAMES=["Loadout","Traders","Missions","Upgrades","Practice","Oakwood"]
+const NAMES=["Gear room","Traders","Missions","Upgrades","Practice","Oakwood"]
 const PAGES=["Storage","Trading post","Contracts","Construction","Practice","Deploy"]
 const COLORS=["24c7b9","fa6344","ffc22e","7487f6","ec5474","15c392"]
 const WOOD="824338"
@@ -55,12 +55,18 @@ func build(rooms):
 			m.beam(p+Vector3(0,.052,2.12),p+Vector3(side*.29,.052,2.33),.048,.046,"fff7c6")
 		match i:
 			0:
-				for j in 3:
-					Woodland.crate(m,p+Vector3((j-1)*.65,.77 if j==1 else 0,0))
-				for j in 3:
-					var base=p+Vector3(-.43+j*.42,1.55,0)
-					m.beam(base,base+Vector3.UP*.4,.095,.095,"394661")
-					m.beam(base+Vector3.UP*.34,base+Vector3.UP*.49,.097,.096,RIM)
+				# Recessed timber locker with a hanging rifle and armoured chest.
+				for j in 7:
+					m.block(p+Vector3((j-3)*.36,1.22,-.55),Vector3(.35,2.44,.18),WOOD if j%2 else "984c2b")
+				for s in [-1,1]:
+					m.block(p+Vector3(1.19*s,1.22,0),Vector3(.17,2.44,1.29),WOOD)
+					Woodland.crate(m,p+Vector3(s*.55,0,.21))
+				m.block(p+Vector3(0,2.48,0),Vector3(2.74,.17,1.49),color)
+				m.block(p+Vector3(0,.82,0),Vector3(2.47,.13,1.24),RIM)
+				var rack=preload("res://scripts/art/weapon.gd").build("Rifle",{}).attach(self,p+Vector3(.54,1.58,.07))
+				rack.rotation.y=PI*.5
+				rack.scale=Vector3.ONE*1.37
+				preload("res://scripts/art/forest_gear.gd").grenade().attach(self,p+Vector3(.75,1.15,.34))
 			1:
 				for side in [-1,1]:
 					var post=p+Vector3(1.18*side,0,-.34)

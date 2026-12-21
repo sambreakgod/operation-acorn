@@ -15,6 +15,8 @@
 | Quick weapon swap | X | Third paddle if available |
 | Swap shoulder | Q | D-pad right |
 | Medical quick use | H | D-pad up |
+| Fit bark plate | Z or Pack → Fit | Fourth paddle if available |
+| Throw acorn grenade | B | First paddle if available |
 | Throw decoy | G with a decoy | D-pad down |
 | Pack, map | Tab, M | Back, D-pad left |
 | Pause | Esc | Start |
@@ -74,9 +76,10 @@ The minimap turns with the camera. The arrow points ahead, gold N marks north, g
 - Press Alt or tap Dive to launch in your movement direction. Dive costs 23 stamina and briefly lowers your hitbox. You can still take damage.
 - Sprint and crouch (Shift + Ctrl or push the stick past the arrows and tap Duck) to slide. Firing works during the slide. Stand up to reset.
 - Crouch against low logs, then aim to peek and steady your weapon. Release aim to duck. Your head is exposed during a peek. Short bursts let the reticle settle.
-- B or Bomb throws a bouncing acorn grenade. Aim higher for distance. It detonates on enemy contact or after 1.65 seconds. Hard cover shields against blast damage. Stay outside the 5.2 m blast.
+- B or **More → acorn icon** throws a bouncing acorn grenade. Aim higher for distance. It detonates on enemy contact or after 1.65 seconds. Hard cover shields against blast damage. Stay outside the 5.2 m blast.
 - T or Trap places a root snare at your feet. It arms in just over half a second and catches one ground enemy. The Queen breaks free early.
-- Each raid issues two grenades and one snare. These are separate from the tradeable decoy. Controllers with extra paddles can use paddles 1 and 2.
+- Tap **Fit** beside health to add a bark plate. Fitting takes 1.15 seconds and adds 25 armour, up to 75.
+- Each raid issues two grenades and one snare. You spend issued grenades before packed grenades. These are separate from the tradeable decoy. Controllers with extra paddles can use paddles 1 and 2.
 
 ### Oak hatchet
 

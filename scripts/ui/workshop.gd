@@ -29,7 +29,7 @@ static func draw_page(ui):
 		var ready=true
 		for item in rule.cost:
 			var count=d.stash.get(item,0)
-			materials.append("%s %d/%d"%[item,count,rule.cost[item]])
+			materials.append("%s %d/%d"%[Catalog.title(item),count,rule.cost[item]])
 			if count<rule.cost[item]: ready=false
 		ui.panel(510,y,685,74,Color("135a69") if packed else Color("154869"))
 		ui.label(part+"   ×"+str(amount),526,y+7,256,20,ui.GOLD if not packed else MINT,ui.heavy)
@@ -41,7 +41,7 @@ static func draw_page(ui):
 		ui.label(values,790,y+40,185,16,MINT if packed else ui.FAINT)
 		ui.button("Craft",962,y+12,92,ui.modify.bind(part,"craft"),ready)
 		ui.button("Remove" if packed else "Fit",1064,y+12,119,ui.modify.bind(part,"remove" if packed else "pack"),not packed and amount>0)
-	ui.button("Loadout",837,606,164,ui.change.bind("Storage"))
+	ui.button("Gear room",837,606,164,ui.change.bind("Storage"))
 	ui.button("Traders",1014,606,176,ui.materials_shop)
 	if ui.feedback=="":
 		ui.label("Craft to storage. Fit to risk a part in your next raid.",244,618,576,17,ui.PAPER)
@@ -59,18 +59,18 @@ static func plans(ui):
 		for material in spec.cost:
 			var amount=stash.get(material,0)
 			if amount<spec.cost[material]: ready=false
-			bill.append("%s %d/%d"%[material,amount,spec.cost[material]])
+			bill.append("%s %d/%d"%[Catalog.title(material),amount,spec.cost[material]])
 		ui.panel(81,y,1115,114,Color("125769") if owned else Color("16456a"))
 		var gun=Catalog.GUNS[spec.gun]
 		ui.label(gun.name,103,y+17,403,21,Catalog.color(spec.gun),ui.heavy)
 		ui.label("In storage" if owned else "Recover at "+spec.site,103,y+62,400,17,MINT if owned else ui.FAINT)
-		ui.label("%d damage    •    %d %s"%[gun.damage,gun.mag,gun.ammo],506,y+18,463,19,ui.PAPER,ui.heavy)
+		ui.label("%d damage    •    %d %s"%[gun.damage,gun.mag,Catalog.title(gun.ammo)],506,y+18,463,19,ui.PAPER,ui.heavy)
 		ui.label("    ".join(bill),506,y+63,474,17,MINT if ready else ui.FAINT)
 		if owned:
 			ui.button("Build",992,y+28,177,ui.modify.bind(id,"craft"),ready,56)
 		else:
 			ui.label("PLAN MISSING",991,y+43,177,16,ui.GOLD,ui.heavy,1)
-	ui.button("Loadout",983,606,207,ui.change.bind("Storage"))
+	ui.button("Gear room",983,606,207,ui.change.bind("Storage"))
 
 static func preview(ui,id,kit):
 	var pane=SubViewportContainer.new()

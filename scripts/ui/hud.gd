@@ -178,6 +178,14 @@ func _draw():
 	text_at(Vector2(left+198,base-60),"STA   %d"%player.stamina,GOLD,14)
 	bar(Vector2(left+15,base-43),258,player.hp/player.traits[4],MINT if player.hp>32 else RED)
 	bar(Vector2(left+15,base-24),258,player.stamina/player.traits[3],GOLD)
+	for i in Catalog.PLATE_LIMIT:
+		var fill=clampf(player.bark/Catalog.PLATE_HP-i,0,1)
+		bar(Vector2(left+102+i*25,base-55),22,fill,Color("ffbf52"))
+	if player.can_plate() and player.busy<=0:
+		var slot=Vector2(left+298,base-89)
+		plate(slot,Vector2(100,89),Color("734123f8"))
+		text_at(slot+Vector2(50,32),"BARK ×%d"%raid.profile.bag["Bark plate"],GOLD,17,true)
+		text_at(slot+Vector2(50,65),"FIT" if controls.mobile else "Z   FIT",CREAM,20,true)
 	var status=player.effects.keys()
 	if player.recovering(): status.append("Recovering")
 	if player.gliding: status.append("Gliding")
@@ -202,11 +210,11 @@ func _draw():
 		var w=Catalog.GUNS[player.weapon]
 		text_at(Vector2(right-265,base-60),w.name.to_upper(),Catalog.color(player.weapon),13 if w.name.length()>22 else 17)
 		text_at(Vector2(right-265,base-21),"%02d"%min(player.loaded[player.weapon],player.rounds(player.weapon)),CREAM,31)
-		text_at(Vector2(right-208,base-22),"/  %d   %s"%[max(0,player.rounds(player.weapon)-player.loaded[player.weapon]),w.ammo],CREAM,16)
+		text_at(Vector2(right-208,base-22),"/  %d   %s"%[max(0,player.rounds(player.weapon)-player.loaded[player.weapon]),Catalog.title(w.ammo)],CREAM,16)
 		text_at(Vector2(right-68,base-22),"%d%%"%player.wear[player.weapon],GOLD,14)
 	if controls.mobile: touch_layout()
 	else:
-		text_at(Vector2(x,base-60),"B   Grenade ×%d      T   Snare ×%d"%[raid.gear.grenades,raid.gear.traps],GOLD,16,true)
+		text_at(Vector2(x,base-60),"B   Acorn ×%d      T   Snare ×%d"%[raid.gear.stock(raid.player),raid.gear.traps],GOLD,16,true)
 		var meds=0
 		for item in Catalog.MEDS: meds+=raid.profile.bag.get(item,0)
 		plate(Vector2(x-190,base-48),Vector2(380,45))
@@ -231,6 +239,9 @@ func prepare_touch():
 	layout.arrange(size,inset)
 	pad.rest=layout.positions.stick
 	pad.weapon_panel=Rect2(w-314,h-113,284,89)
+	pad.plate_panel=Rect2()
+	if not layout.editing and raid.player.can_plate() and raid.player.busy<=0:
+		pad.plate_panel=Rect2(inset.x+328,h-113,100,89)
 	pad.swap_panel=Rect2()
 	if not layout.editing and raid.player.swap_weapon!="" and not raid.player.hatchet:
 		pad.swap_panel=Rect2(w-314,h-150,194,126)
@@ -242,7 +253,7 @@ func prepare_touch():
 		if not raid.profile.bag.has("Decoy"): pad.buttons.erase("gadget")
 		if raid.prompt=="": pad.buttons.erase("use")
 		else: pad.use_panel=Rect2(size*.5+Vector2(-162,86),Vector2(324,44))
-		if raid.gear.grenades==0: pad.buttons.erase("grenade")
+		if raid.gear.stock(raid.player)==0: pad.buttons.erase("grenade")
 		if raid.gear.traps==0: pad.buttons.erase("trap")
 		if layout.simple:
 			var player=raid.player
@@ -265,7 +276,7 @@ func touch_layout():
 	var pad=controls
 	var w=size.x-inset.x
 	var h=size.y-inset.y
-	var labels={"more":"LESS" if pad.expanded else "MORE","grenade":"BOMB ×%d"%raid.gear.grenades,"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SIDE",
+	var labels={"more":"LESS" if pad.expanded else "MORE","grenade":"NUT ×%d"%raid.gear.stock(raid.player),"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SIDE",
 		"aim":"EXIT" if pad.aiming else "AIM","strike":"AXE","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
 	if not layout.editing and raid.player.hatchet:
@@ -283,7 +294,12 @@ func touch_layout():
 		if active or layout.drag==key: accent=MINT
 		draw_circle(pos,radius,Color("037e9ee8") if active else Color("103354bc"))
 		draw_arc(pos,radius,0,TAU,48,accent,4 if active or key=="fire" else 2,true)
-		if key=="fire" and not labels.has("fire"):
+		if key=="grenade":
+			draw_circle(pos+Vector2(0,-6),12,Color("ed8734"))
+			draw_line(pos+Vector2(-13,-12),pos+Vector2(13,-12),Color("a56233"),9)
+			draw_line(pos+Vector2(0,-14),pos+Vector2(6,-24),MINT,4)
+			text_at(pos+Vector2(0,26),"×%d"%raid.gear.stock(raid.player),GOLD,17,true)
+		elif key=="fire" and not labels.has("fire"):
 			draw_arc(pos,32,0,TAU,36,accent,3,true)
 			draw_circle(pos,6,accent)
 			for i in 4:
@@ -308,7 +324,7 @@ func touch_layout():
 		if pad.swap_panel.has_area():
 			draw_line(Vector2(w-120,h-106),Vector2(w-120,h-74),Color("ffffff66"),2)
 			plate(Vector2(w-314,h-150),Vector2(194,37),Color("095d65f8"))
-			text_at(Vector2(w-217,h-125),"SWAP  ›  "+raid.player.swap_weapon,GOLD,19,true)
+			text_at(Vector2(w-217,h-125),"SWAP  ›  "+Catalog.title(raid.player.swap_weapon).split(" ")[-1],GOLD,17,true)
 		text_at(Vector2(w-78,h-83),"NEXT",GOLD,14,true)
 
 func draw_map():

@@ -3,7 +3,7 @@
 ## Open the game
 
 1. Get **Godot 4.7.2 standard** from [Godot](https://godotengine.org/download/). The standard edition runs the game without installing .NET.
-2. If you're looking at the pull request, open the **dev/oakwood-alive** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
+2. If you're looking at the pull request, open the **dev/woodland-arsenal** branch on GitHub. Choose **Code → Download ZIP** and unzip the whole folder. Keep the folders together.
 3. Start Godot and choose **Import**. Select the file called **project.godot** in the unzipped folder. Confirm and let it finish opening.
 4. Press **F5** or the play triangle at the top right. The woods are built when you press Play. An empty-looking editor view before then is normal.
 
@@ -32,7 +32,7 @@ You take half damage from attacks and start recovering after five seconds withou
 
 On a phone, turn the screen sideways. Pick **How to play → Parkour & loot** or go straight to **Play Oakwood**. Look to the right for **Goldleaf**. Walk under the first branch, face the trunk and hold **Jump** while pushing towards it. After pulling up, release Jump. Face north along the gold arrows and tap Jump as you run over them. The second branch has a supply case.
 
-Open the map and head for a red **!**. The western one is Honeybell. Walk down the ramp from the village to find a tactical rifle plan. The eastern one at Clover End holds a precision rifle plan. Opening a lockbox alerts enemies. Plans are lost on death, so leave room in your pack and find a bird. Once home, look under **Workshop → Weapon blueprints** to see which materials you need. Plans stay in storage when you build a weapon.
+Open the map and head for a red **!**. The western one is Honeybell. Walk down the ramp from the village to find the Briar carbine plan. The eastern one at Clover End holds the Yew longrifle plan. Opening a lockbox alerts enemies. Plans are lost on death, so leave room in your pack and find a bird. Once home, look under **Workshop → Weapon blueprints** to see which materials you need. Plans stay in storage when you build a weapon.
 
 In the treehouse, tap **Deck buddy** to cycle between a rabbit, hedgehog, robin and frog. Choose **Walk deck** to take your buddy for a stroll.
 
@@ -42,12 +42,12 @@ For the quickest start, choose **Play Oakwood**. If your raid bag is empty, you 
 
 ![Treehouse lobby](images/home.png)
 
-1. Select **Treehouse** to visit the lobby. Drag your squirrel to turn it around. Open **Loadout**. The left column stays safe. Tap the pistol and a stack of seeds to pack them, or go in for free. You always get a slingshot, thirty pebbles, a basic pack and a dressing.
+1. Select **Treehouse** to visit the lobby. Drag your squirrel to turn it around. Open **Gear room**. The left column stays safe. Tap the pistol and then **Add ammo** to pack them, or go in for free. You always get a slingshot, thirty pebbles, a basic pack and a dressing.
 2. Select **Prepare Raid**, then **Deploy**. The first case is six metres straight ahead. Walk towards its gold diamond with **W**, then press **E**. Press **V** until you see the pinecone shotgun.
 3. Aim with the right mouse button and fire with the left. **R** reloads. **H** treats injuries. If you want a fight, continue north towards the log.
 4. Open **M** to see the map. Your position is white. Kestrel is the green diamond north-east of your starting point. Close the map with **M**. Follow the green compass marker to the flag and yellow stakes.
 5. Press **E** when the bird prompt appears. Ants respond to the call. You can move around while defending yourself. Get back inside the stakes before the 30 seconds run out. A living squirrel in the ring gets a lift home.
-6. Select **Return to treehouse** and open storage. Look for the shotgun, your remaining ammunition and your acorn balance. The free kit vanishes after each run. Visit the mission board to collect your first-flight reward.
+6. Select **Gear room** on the results screen. Look for the shotgun, your remaining ammunition and your acorn balance. The free kit vanishes after each run. Visit the mission board to collect your first-flight reward.
 
 ![Kestrel approaching a called beacon](images/bird.png)
 
@@ -105,7 +105,7 @@ Extract with three scrap or buy them from Rusty Red. Choose **Treehouse → Work
 
 Open **Treehouse → Wardrobe**. Pick a fur colour, markings and a field outfit. Drag the squirrel or tap **Turn around** to see the backpack. Choose **Save look** to keep it, or **Cancel** to undo the preview. If you see **Preview only**, the panel shows how to unlock that outfit. Select Pathfinder or Sunburst to save your colours straight away.
 
-Use Storage to pack armour and weapons. Those items can be lost in a raid. Your saved colours and outfits stay with you.
+Use **Gear room** to pack armour and weapons. Those items can be lost in a raid. Your saved colours and outfits stay with you.
 
 ## Try the oak hatchet
 
@@ -151,3 +151,14 @@ Try the slingshot first, then pick up the shotgun from the starting crate. The p
 - Follow the red star for a crowned hunt. Watch for a mantis raising its arms before a lunge. A hornet pauses before firing a dart.
 - In Quick raid the second supply bird can land around **5 minutes 36 seconds after deployment**. Look for a gold square. The Golden Nutcracker can hit a second enemy nearby. The energy cannon stops enemies in the blast. Rivals can take the loot first.
 - Heavy rain can turn into a thunderstorm. Take shelter underground. Turn **Shake** off in Settings to suppress lightning flashes. Mist drifts in after rain.
+
+## Try the Gear Room and bark armour
+
+1. From **Treehouse**, select **Gear room**. On the deck, tap the green Gear room sign to open it immediately. Tap the stall below it to walk over.
+2. The left side is safe at home. The tabs filter that side. Tap an item to put it in the raid kit on the right. Tap a packed item to send its whole stack home. You can also drag items between sides.
+3. **Add ammo** takes up to two magazines per packed weapon from your supplies. **Store all** puts the entire kit away, including your backpack. You can still play with the free kit.
+4. Choose **Prepare raid**. Open the first crate. Once you have a bark plate, tap **Fit** beside your health or press **Z**. Stay in cover while the squirrel straps it on. Repeat for another 25 armour, up to 75.
+5. Open **More** and tap the acorn icon, or press **B**. Keep your distance from the blast. You have two free grenades plus one in the first crate.
+6. Extract. Open **Gear room** directly from the results. Unused loot is already on the left. Fitted plates and free grenades only last for that raid.
+
+Big Barry sells more bark plates and Captain Beak sells extra grenades. Use **Traders** and **Gear room** to switch between shopping and packing.

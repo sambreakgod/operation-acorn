@@ -23,7 +23,15 @@ func _draw():
 	var p=Vector2(22,size.y*.5)
 	var tint=Catalog.color(item)
 	draw_rect(Rect2(0,2,3,size.y-4),tint)
-	if item in Catalog.MEDS:
+	if item=="Bark plate":
+		for i in 3:
+			draw_rect(Rect2(p+Vector2(-9,-9+6*i),Vector2(18,5)),Color("c77638"))
+		for s in [-1,1]: draw_line(p+Vector2(5*s,-10),p+Vector2(5*s,9),tint,2)
+	elif item=="Acorn grenade":
+		draw_circle(p+Vector2(0,2),8,Color("ed8734"))
+		draw_line(p+Vector2(-9,-4),p+Vector2(9,-4),Color("96522b"),6)
+		draw_line(p+Vector2(0,-5),p+Vector2(5,-11),tint,3)
+	elif item in Catalog.MEDS:
 		for d in [Vector2(18,6),Vector2(6,18)]: draw_rect(Rect2(p-d*.5,d),tint)
 	elif item in Catalog.PLANS:
 		draw_rect(Rect2(p-Vector2(8,10),Vector2(16,20)),tint,false,2)

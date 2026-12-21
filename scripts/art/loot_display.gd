@@ -7,7 +7,7 @@ var models={}
 func refresh(entry):
 	var id=""
 	for key in entry.items:
-		if key not in Catalog.GUNS and key not in ["Helmet","Pack","Vest","Sight","Medkit"]: continue
+		if key not in Catalog.GUNS and key not in ["Helmet","Pack","Vest","Sight","Medkit","Acorn grenade","Bark plate"]: continue
 		if id=="" or Catalog.ITEMS[key][2]>Catalog.ITEMS[id][2]: id=key
 	if entry.get("featured","")==id: return
 	entry.featured=id
@@ -65,6 +65,8 @@ func refresh(entry):
 	marker.outline_size=12
 
 func build(id):
+	if id=="Acorn grenade": return preload("res://scripts/art/forest_gear.gd").grenade().bake()
+	if id=="Bark plate": return preload("res://scripts/art/forest_gear.gd").plate().bake()
 	if id in Catalog.GUNS:
 		return preload("res://scripts/art/weapon.gd").build(id,{}).bake()
 	var m=Carve.new()
