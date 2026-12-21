@@ -1,4 +1,4 @@
-name: Deploy Squirrels Gone Nuts
+name: Deploy Acorn Outlaws
 on:
   push:
     branches: [main]
@@ -42,9 +42,9 @@ jobs:
         run: |
           python3 tools/web/build.py
           cd build/web
-          for file in index.html index.js squirrels-gone-nuts.webp engine.bin oakwood-*.pck; do test -s "$file"; done
+          for file in index.html index.js acorn-outlaws.webp engine.bin oakwood-*.pck; do test -s "$file"; done
           gzip -t engine.bin
-          grep -Fq 'Squirrels Gone Nuts' index.html
+          grep -Fq 'Acorn Outlaws' index.html
       - name: Check squad extraction and browser connections
         run: |
           node tools/web/test-squad.cjs

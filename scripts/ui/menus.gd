@@ -171,7 +171,7 @@ func refresh():
 	if state=="Splash":
 		panel(-frame.position.x,-frame.position.y,size.x,size.y,Color("091e2b"))
 		var cover=TextureRect.new()
-		cover.texture=preload("res://assets/squirrels-gone-nuts.webp")
+		cover.texture=preload("res://assets/acorn-outlaws.webp")
 		cover.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		cover.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		cover.mouse_filter=Control.MOUSE_FILTER_IGNORE

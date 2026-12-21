@@ -1,6 +1,6 @@
 extends RefCounted
 
-const TITLES=["First Nuts","Missing in Action","Bugger Off","The Great Nut Robbery","Going Underground","Nightfall","Squirrels Gone Nuts"]
+const TITLES=["First Nuts","Missing in Action","Bugger Off","The Great Nut Robbery","Going Underground","Nightfall","Acorn Outlaws"]
 const BRIEFS=[
 	["GEN. CHESTNUT","Every winter store in Oakwood is empty.","Grab the forward crate and clear the path.","Even the emergency biscuits are gone."],
 	["PIP   /   SIGNALS","The last patrol never made it home.","Trace their radio to Mushroom Grove,","then find their field notes at the fallen log."],

@@ -1,4 +1,4 @@
-# Operation Acorn · Oakwood
+# Acorn Outlaws · Oakwood
 
 BreakGod Studios is building a woodland extraction shooter. This milestone is a solo, locally simulated PvE game. One player and three armed rival scavengers deploy at separated fixed perimeter positions. The player starts in the south. The camera, compass and distance indicators use metres.
 

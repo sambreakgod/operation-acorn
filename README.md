@@ -1,4 +1,4 @@
-# Squirrels Gone Nuts
+# Acorn Outlaws
 
 **BreakGod Studios · Godot 4 · [Play in your browser](https://sambreakgod.github.io/operation-acorn/)**
 
@@ -8,7 +8,7 @@ After the splash, choose **Last Team Standing** on the sunny left side or **Extr
 
 See the [mode guide and test instructions](docs/BOTH_MODES.md) for controls, queue rules, pickup times and optional private voice. [Acorn Adventures](https://sambreakgod.github.io/operation-acorn/?adventures) opens the family menu.
 
-![Squirrels Gone Nuts — the Ant Queen charges through Oakwood](assets/squirrels-gone-nuts.webp)
+![Acorn Outlaws — the Ant Queen charges through Oakwood](assets/acorn-outlaws.webp)
 
 Recover supplies from Oakwood as a tactical squirrel. Use the trees to reach high-value caches, pick your fights, and call a rescue bird before the forest goes dark. Stay late to hunt the Ant Queen for her Royal jelly.
 
