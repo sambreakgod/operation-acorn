@@ -80,9 +80,10 @@ func _init():
 func steer(point):
 	var delta=point-origin
 	var distance=delta.length()
-	# Follow long swipes so a reversal doesn't require crossing the full screen.
-	if distance>STICK_RADIUS*1.35:
-		origin=point-delta.normalized()*STICK_RADIUS*1.35
+	# Keep the floating origin one radius behind the thumb. Excess travel
+	# shouldn't create a long dead journey when reversing direction.
+	if distance>STICK_RADIUS*1.06:
+		origin=point-delta.normalized()*STICK_RADIUS*1.06
 	var strength=clampf((distance-9)/(STICK_RADIUS-9),0,1)
 	# Ease away from centre, then reach a full run before the sprint gate.
 	strength=lerpf(strength,smoothstep(0,1,strength),.48)
@@ -256,7 +257,9 @@ func sample(dt):
 	cmd.fresh_fire=taps.has("fire") or (has_pad and Input.is_action_just_pressed("fire"))
 	cmd.move=movement
 	cmd.looking="look" in fingers.values() and tap_id<0
-	cmd.move_id=move_id if stick.length()>.01 else -1
+	# A thumb can pass through neutral without leaving the stick. Preserve its
+	# manual-look ownership until it is actually lifted.
+	cmd.move_id=move_id if "move" in fingers.values() else -1
 	cmd.look=look
 	# ADS slowdown must use the same time base as the touch acceleration.
 	if swipe_elapsed>0: cmd.look_speed=look.length()/swipe_elapsed

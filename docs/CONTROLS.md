@@ -40,7 +40,7 @@ The map, pack and pause menu suspend the offline simulation. Click or tap to clo
 
 During a raid, tap **Ⅱ → Edit touch layout**. Drag one control at a time. The editor shows even the conditional buttons for a lure and nearby loot. Keep the stick on the left, leave room around the crosshair and avoid overlapping controls. Tap **Save** to keep your changes on this device, then **Resume**. **Reset** previews the default layout. Save to keep it or cancel to discard the edits. A layout that no longer fits a resized screen falls back to the defaults.
 
-Hold the stick to run and swipe with a second thumb to look. Either finger can touch first. Dragging on the trigger also aims while firing. Releasing the movement stick and pushing again restores automatic camera follow.
+Hold the stick to run and swipe with a second thumb to look. Long swipes move the floating stick origin so you can reverse with less thumb travel. Passing through the centre without lifting keeps your manual camera control. Either finger can touch first. Dragging on the trigger also aims while firing. Releasing the movement stick and pushing again restores automatic camera follow.
 
 ## Treehouse deck
 
@@ -56,14 +56,14 @@ Follow the pink line on the map from the mint flags by the starting supply case 
 
 ## Traversal in Oakwood
 
-- Sprint along a branch to steady your line. Steer sharply to leave it. Point at a nearby branch and jump for landing assistance. Pull back or crouch to cancel assistance.
+- Sprint along a branch to steady your line. Steer sharply to leave it. Point at a nearby branch and jump for landing assistance. Pull back, steer sharply sideways or crouch to cancel assistance.
 - Sprint parallel to a wall and jump close to it. Keep sprinting to run along its side. Tap Jump again to push away. Holding Jump directly into a wall grips it.
-- Move downhill and crouch to slide. On touch, tap Duck again to stand up. Keep moving through a long drop to roll on landing.
+- Move downhill and crouch to slide. On touch, tap Duck again to stand up. Keep moving through a long drop to roll on landing. Airborne movement preserves some takeoff momentum but allows steering; wall kicks cannot be instantly reversed. You stay crouched if part of a branch or roof obstructs standing height.
 - Find a red **!** on the map and enter from the south. Opening the lockbox calls guards. Extract the plan in your pack to craft weapons. It cannot go into the pouch.
 
 ## Compass and camera
 
-Tap **More → View** in Simple mode, tap **View** in Full mode or press **C** to cycle through Standard, Close and Wide. Controllers with a Misc1 button can use it as well. All three views switch to the same first-person sights when you aim. The camera moves inward near obstacles and returns to your chosen distance in open space. Your selection saves with your profile when the raid ends.
+Tap **More → View** in Simple mode, tap **View** in Full mode or press **C** to cycle through Standard, Close and Wide. Controllers with a Misc1 button can use it as well. All three views switch to the same first-person sights when you aim. The camera moves inward near obstacles and returns to your chosen distance in open space. Your selection saves with your profile when the raid ends. In Last Team Standing, the eagle-drop camera also avoids scenery; looking or aiming takes you straight back to your normal view.
 
 The minimap turns with the camera. The arrow points ahead, gold N marks north, green circles show trunks, gold dots mark landmarks and red exclamation marks show alarm lockboxes. Mint diamonds point to extraction beacons, including those beyond the edge of the map. Once a bird is called, only the active beacon remains. Use **MAP** or **M** to see all of Oakwood.
 

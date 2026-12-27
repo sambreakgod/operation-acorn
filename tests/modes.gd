@@ -21,6 +21,42 @@ func _initialize():
 		return
 	run.call_deferred()
 
+func check_dive_heading(r):
+	# Keep the movement thumb down while the other thumb double-taps.
+	# A flat platform isolates the steering from branches and uneven ground.
+	var pad=Controls.new()
+	var canvas=Vector2(1280,720)
+	var dt=1.0/60
+	var p=r.player
+	r.forest.solid(Vector3(0,79.9,0),Vector3(64,.2,64),false)
+	await physics_frame
+	for stick in [Vector2.RIGHT,Vector2(1,-1).normalized(),Vector2.UP]:
+		pad.reset()
+		p.reset_traversal()
+		p.position=Vector3(0,80.04,0)
+		p.yaw=0
+		p.stamina=p.traits[3]
+		for i in 10: p.tick(dt,pad.sample(dt))
+		var end=Vector2(.15,.6)+stick*120/canvas
+		pad.handle(pad.web_event(["down",0,.15,.6],canvas),canvas.x)
+		pad.handle(pad.web_event(["move",0,end.x,end.y],canvas),canvas.x)
+		for i in 48: p.tick(dt,pad.sample(dt))
+		var heading=p.yaw
+		var expected=Vector3(stick.x,0,stick.y)
+		if p.velocity.slide(Vector3.UP).normalized().dot(expected)<=.999: return false
+		for tap in 2:
+			pad.handle(pad.web_event(["down",1,.7,.5],canvas),canvas.x)
+			pad.handle(pad.web_event(["up",1,.7,.5],canvas),canvas.x)
+			p.tick(dt,pad.sample(dt))
+		if p.dodge<=0: return false
+		for i in 72:
+			p.tick(dt,pad.sample(dt))
+			if absf(angle_difference(heading,p.yaw))>=.01: return false
+		if p.dodge>0 or not p.is_on_floor(): return false
+		if p.velocity.slide(Vector3.UP).normalized().dot(expected)<=.999: return false
+	print("PASS held right, diagonal and forward through dive recovery")
+	return true
+
 func run():
 	var game=load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
@@ -70,6 +106,12 @@ func run():
 			for frame in 5: await physics_frame
 			assert(not r.riding and r.release_time>0 and r.player.gliding)
 			assert(r.drop_bird.position.y>r.player.position.y+3)
+			assert(r.player.entry_view>0 and r.drop_cinematic)
+			if kind=="solo":
+				pad.look=Vector2(16,0)
+				await physics_frame
+				await physics_frame
+				assert(r.player.entry_view==0 and not r.drop_cinematic)
 			for frame in 72: await physics_frame
 			assert(not is_instance_valid(r.drop_bird) and r.player.gliding and r.player.position.y<30)
 			assert(r.visible and r.player.collision_mask==1)
@@ -180,6 +222,12 @@ func run():
 			for n in 3: await physics_frame
 			assert(r.feedback.marker=="kill" and r.feedback.numbers.back().total==bug.hp)
 			assert(r.insects.size()==4 and r.units[int(fallen.id)].collision_layer==2)
+		if kind in ["solo","raid"]:
+			var stable=await check_dive_heading(r)
+			if not stable:
+				printerr("FAIL held thumb through dive recovery in ",kind)
+				quit(1)
+				return
 		s.players[0].place=1
 		s.players[0].boarded=s.raid
 		s.phase="won"
