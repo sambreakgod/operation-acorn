@@ -208,19 +208,34 @@ func melee():
 	damage(unit,(86 if player.species=="Fox" else 43)*player.timing.empower(player),player.position,true)
 
 func correct_aim(point,strength,speed):
-	if strength<=0: return point
+	var amount=clampf(strength*.01,0,1)
+	if amount<=0: return point
 	var camera=player.camera
-	var best=(.244 if easy else .103)*strength/100
+	var eye=camera.global_position
+	var forward=-camera.global_basis.z
+	# A near miss can move partway across the target plane. Never turn the
+	# camera or interpolate against a distant background hit.
+	var cone=deg_to_rad((5.0 if easy else 2.6)*sqrt(amount))
+	var limit=forward.dot(point-eye)+.1
+	var best=cone
+	var result=point
+	var muzzle=player.muzzle_position()
 	for unit in enemies:
-		if not is_instance_valid(unit) or unit.dead: continue
-		var delta=unit.center()-camera.global_position
-		if delta.length_squared()>48*48: continue
-		var angle=(-camera.global_basis.z).angle_to(delta)
-		if angle<best and not blocked(camera.global_position,unit.center()):
-			var lead=unit.velocity*minf(delta.length()/speed,.27)*strength*.01
-			point=unit.center()+Vector3(lead.x,0,lead.z)
-			best=angle
-	return point
+		if not is_instance_valid(unit) or unit.dead or not unit.is_visible_in_tree(): continue
+		var center=unit.center()
+		var delta=center-eye
+		var depth=forward.dot(delta)
+		if depth<=0 or depth>limit or delta.length_squared()>48*48: continue
+		var angle=forward.angle_to(delta)
+		if angle>=best or blocked(eye,center) or blocked(muzzle,center): continue
+		var lead=unit.velocity.slide(Vector3.UP)*minf(depth/maxf(speed,1),.18)*amount
+		var aim=eye+forward*depth
+		var weight=amount*(1.15 if easy else .88)*(1.0-smoothstep(.65,1.0,angle/cone))
+		var corrected=aim.lerp(center+lead.limit_length(depth*.008),minf(weight,.85))
+		if blocked(muzzle,corrected): continue
+		result=corrected
+		best=angle
+	return result
 
 func tracer(p,dir,size):
 	var node

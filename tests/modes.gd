@@ -167,9 +167,15 @@ func run():
 		s.players[0].hp=90
 		s.players[0].x=1
 		s.players[0].z=63
+		s.players[0].source=s.players.back().id
+		s.players[0].hurtAt=s.step+1
 		s.step+=1
 		for n in 6: await physics_frame
 		assert(r.world.rolling.has(14))
+		assert(r.feedback.warnings.size()==1)
+		var attacker=s.players.back()
+		var offset=Vector2(attacker.x-1,attacker.z-63)
+		assert(absf(angle_difference(r.feedback.warnings[0].bearing,offset.angle()))<.001)
 		if kind=="hard":
 			r.player.position=r.world.cart.position
 			r.interact()
