@@ -12,6 +12,9 @@ var field=false
 var evacuation=false
 var drop_map=preload("res://scripts/ui/eagle_map.gd").new()
 var release_time=0.0
+var drop_cinematic=false
+var watch_subject=-1
+var watch_yaw=0.0
 var drop_bird
 var riding=false
 var landing=false
@@ -191,11 +194,15 @@ func sync_frame(snapshot):
 		sound.play("hurt",.5)
 	if hp<=0 and previous_hp>0:
 		squad.main.controls.reset()
+		player.reset_traversal()
+		drop_cinematic=false
 		player.model.pose(.1,0,"dead")
 	if hp>0 and previous_hp<=0:
 		squad.main.controls.reset()
 		if field:
+			player.reset_traversal()
 			player.position=squad.pos(mine)
+			player.leave_sights()
 			player.reset_physics_interpolation()
 		player.camera.current=true
 	player.hp=hp
@@ -427,12 +434,18 @@ func interpolate(dt):
 		var live=squad.state.players.filter(func(u): return u.hp>0 and u.id!=squad.me)
 		if live.is_empty(): return
 		var friends=live.filter(func(u): return u.team==squad.my_unit.team)
-		var subject=units[int((friends[0] if friends else live[witness%live.size()]).id)]
+		var id=int((friends[0] if friends else live[witness%live.size()]).id)
+		var subject=units[id]
 		var focus=subject.position+Vector3.UP
-		var old_camera=watch_camera.position
-		watch_camera.position=focus+Vector3(0,2,4).rotated(Vector3.UP,subject.rotation.y)
+		var fresh=id!=watch_subject or watch_camera.position.distance_squared_to(focus)>100
+		watch_subject=id
+		watch_yaw=subject.rotation.y if fresh else lerp_angle(watch_yaw,subject.rotation.y,1-exp(-8*dt))
+		var arm=Vector3(0,2,4).rotated(Vector3.UP,watch_yaw)
+		var hit=ray(focus,focus+arm)
+		var room=clampf((focus.distance_to(hit.position)-.24)/arm.length(),.015,1) if hit else 1.0
+		watch_camera.position=focus+arm*room
 		watch_camera.look_at(focus)
-		if old_camera.distance_squared_to(watch_camera.position)>64: watch_camera.reset_physics_interpolation()
+		if fresh: watch_camera.reset_physics_interpolation()
 	for t in squad.traces: t[2]-=dt
 	squad.traces=squad.traces.filter(func(t): return t[2]>0)
 
@@ -464,12 +477,17 @@ func field_frame(s,mine):
 			# Simultaneous jumpers must glide past each other without
 			# becoming moving platforms. World collisions stay enabled.
 			player.set_collision_mask_value(2,false)
+			player.reset_traversal()
 			release_time=1.15
+			drop_cinematic=true
+			player.entry_view=1.0
 			drop_bird.reset_physics_interpolation()
 			squad.main.controls.reset()
 			if not squad.main.controls.mobile and squad.main.menus.state=="":
 				Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 			player.velocity=Vector3(s.flight.x,-2,s.flight.z)*4
+			player.view(0)
+			player.reset_physics_interpolation()
 			sound.play("rush")
 	if mine.get("hurtAt",-1)>previous_hits:
 		previous_hits=mine.hurtAt
@@ -538,19 +556,24 @@ func tick(dt,c):
 		else:
 			c.jump_held=true
 			player.stamina=player.traits[3]
-	if field and squad.my_unit.get("snared",0)>squad.state.step: c.move=Vector2.ZERO
+	if field and squad.my_unit.get("snared",0)>squad.state.step:
+		c.move=Vector2.ZERO
+		c.snared=true
+	# The opening camera uses the same lens collision as ordinary movement.
+	# Manual look or combat immediately gives the player camera ownership.
+	if release_time>0:
+		if not landing or c.get("looking",false) or c.look.length_squared()>0 or c.aim_held or c.fire_held or c.has("fire"):
+			drop_cinematic=false
+		player.entry_view=smoothstep(0,1.15,release_time) if drop_cinematic else 0.0
 	super.tick(dt,c)
 	if release_time>0:
-		# Follow the real descent while the eagle carries on along its route.
-		var first_frame=release_time==1.15
 		release_time=maxf(0,release_time-dt)
 		drop_bird.flap(dt)
 		drop_bird.position-=drop_bird.basis.z*14.25*dt
-		var weight=smoothstep(0,1.15,release_time)
-		player.camera.position=player.camera.position.lerp(Vector3(3.4,3.1,7.7),weight)
-		player.camera.rotation=player.camera.rotation.lerp(Vector3(-.19,.39,0),weight)
-		if first_frame: player.reset_physics_interpolation()
-		if release_time==0: drop_bird.queue_free()
+		if release_time==0:
+			player.entry_view=0
+			drop_cinematic=false
+			drop_bird.queue_free()
 	if field:
 		world.bounce(self)
 		location=world.MAPS[int(squad.state.map)]

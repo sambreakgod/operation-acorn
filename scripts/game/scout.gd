@@ -58,6 +58,12 @@ var sprinting=false
 var dive_buffer=0.0
 var leaves=preload("res://scripts/art/leaf_kick.gd").new()
 var camera_probe=PhysicsShapeQueryParameters3D.new()
+var headroom_probe=PhysicsShapeQueryParameters3D.new()
+var entry_view=0.0
+var glide_bank=0.0
+const WALK_SPEED=5.4
+const SPRINT_SPEED=8.9
+const CAREFUL_SPEED=2.65
 var zoom=0.0
 var aiming=false
 var under_sight
@@ -171,6 +177,9 @@ func init(owner_raid,save_data):
 	ball.radius=.29
 	camera_probe.shape=ball
 	camera_probe.collision_mask=1
+	headroom_probe.shape=CapsuleShape3D.new()
+	headroom_probe.collision_mask=1
+	headroom_probe.exclude=[get_rid()]
 	view(0.0)
 	camera.current=true
 	camera.near=.028
@@ -395,7 +404,9 @@ func tick(dt,c):
 	axe_near=c.get("simple_touch",false) and not hatchet and not climbing and raid.axe_target()!=null
 	sail.visible=gliding
 	model.glide(gliding,dt)
-	if gliding: sail.rotation.z=clampf(-local_speed.x*.05,-.35,.35)
+	# Ease the banking motion rather than resetting it on every thumb correction.
+	glide_bank=lerpf(glide_bank,clampf(-local_speed.x*.05,-.35,.35) if gliding else 0.,1-exp(-12*dt))
+	sail.rotation.z=glide_bank
 	model.axe_ready=hatchet
 	if activity=="strike":
 		mode="strike"
@@ -441,14 +452,58 @@ func ground_velocity(current:Vector3,target:Vector3,dt:float)->Vector3:
 	if gap<.025: return target
 	var stopping=target.is_zero_approx()
 	var braking=current.dot(target-current)<0
-	var rate=100.0 if stopping else (88.0 if braking else 68.0)
-	var tail=1.2 if stopping else 2.25
+	var rate=110.0 if stopping else (102.0 if braking else 74.0)
+	var tail=1.4 if stopping else 2.25
 	var linear_time=maxf(0,(gap-tail)/rate)
 	if dt<=linear_time: return current.move_toward(target,rate*dt)
 	var left=minf(gap,tail)*exp(-(dt-linear_time)*rate/tail)
 	return target if left<.025 else target.lerp(current,left/gap)
 
+func air_velocity(current:Vector3,target:Vector3,dt:float,protected_launch:bool,leaf_open:bool)->Vector3:
+	# In the air you retain some takeoff speed. A deliberate steering input
+	# still has authority and a wall kick cannot be cancelled in one tick.
+	var acceleration=22.0 if leaf_open else 19.0
+	if target.length_squared()<.01: acceleration=10.0 if leaf_open else 7.0
+	if protected_launch: acceleration=3.5
+	return current.move_toward(target,acceleration*dt)
+
+func can_stand():
+	# Test the volume swept by the upper cap while the capsule grows.
+	# A centre ray alone misses offset boughs, rail edges and low roofs.
+	var radius=shape.shape.radius-.025
+	var lower=shape.shape.height-shape.shape.radius
+	var upper=1.75-shape.shape.radius
+	if upper<=lower: return true
+	headroom_probe.shape.radius=radius
+	headroom_probe.shape.height=upper-lower+radius*2
+	headroom_probe.transform=Transform3D(Basis.IDENTITY,global_position+Vector3.UP*(lower+upper)*.5)
+	return get_world_3d().direct_space_state.intersect_shape(headroom_probe,1).is_empty()
+
+func reset_traversal():
+	# Used after a lift, respawn or forced reposition. No buffered leap,
+	# old wall grip or sideways momentum should survive the relocation.
+	if raid.hook.active: raid.hook.release(self,false)
+	raid.hook.ready=false
+	if raid.vines.active: raid.vines.release(self,false)
+	grip.stop(self)
+	parkour.reset()
+	parkour.wall_time=0.
+	for timer in ["jump_buffer","ground_grace","dive_buffer","grab_window","catch_window","vault","kick_time","brace","spring","climb_speed","lock","dodge","slide_time","land","landing_dip","step_offset","glide_bank","entry_view","pitch_delay"]:
+		set(timer,0.)
+	wall_used=false
+	slide_ready=true
+	gliding=false
+	sprinting=false
+	was_grounded=false
+	dash=Vector3.ZERO
+	stick_id=-1
+	manual_view=false
+	travel_bias=0.
+	velocity=Vector3.ZERO
+	sail.visible=false
+
 func move_scout(dt,c):
+	var leaf_open=gliding
 	gliding=false
 	sprinting=false
 	dive_buffer=.14 if c.has("dodge") else maxf(0,dive_buffer-dt)
@@ -462,7 +517,7 @@ func move_scout(dt,c):
 		parkour.reset()
 		grip.advance(self,dt,c)
 		return
-	var dir=transform.basis*Vector3(c.move.x,0,c.move.y)
+	var dir=transform.basis*Vector3(c.move.x,0,c.move.y).limit_length()
 	if raid.hook.update(self,dt,c,dir): return
 	if raid.vines.update(self,dt,c,dir): return
 	var effort=1.0+Catalog.mass(profile.bag)*.007
@@ -508,7 +563,7 @@ func move_scout(dt,c):
 	if not c.crouch_held: slide_ready=true
 	# Leave a slide early with a jump only if there is standing room.
 	if slide_time>0 and jump_buffer>0 and ground_grace>0 and stamina>9 and can_climb:
-		if not raid.ray(position+Vector3.UP,position+Vector3.UP*1.85):
+		if can_stand():
 			slide_time=0
 			velocity=dash*maxf(8.9,velocity.slide(Vector3.UP).length())
 			kick_time=.16
@@ -546,7 +601,7 @@ func move_scout(dt,c):
 	peeking=aiming and c.crouch_held and cover_ready
 	low=(c.crouch_held or dodge>0 or slide_time>0) and not climbing and not peeking
 	if not low and shape.shape.height<1.6:
-		low=not raid.ray(position+Vector3.UP,position+Vector3.UP*1.84,1).is_empty()
+		low=not can_stand()
 	if low: peeking=false
 	var body_height=1.18 if low else 1.75
 	if not is_equal_approx(shape.shape.height,body_height):
@@ -555,7 +610,7 @@ func move_scout(dt,c):
 	var sprint=c.sprint_held and not tired and not aiming and not low and dir.length()>.3 and busy<=0
 	sprinting=sprint and not climbing and not effects.has("Web")
 	if slide_time>0 and c.move.y>.48: slide_time=0
-	var speed=(8.9 if sprint else (2.65 if aiming or low or busy>0 else 5.4))*traits[1]/effort
+	var speed=(SPRINT_SPEED if sprint else (CAREFUL_SPEED if aiming or low or busy>0 else WALK_SPEED))*traits[1]/effort
 	if "Web" in effects: speed*=.22
 	elif "Slow" in effects: speed*=.68
 	var drain=0.0
@@ -607,7 +662,7 @@ func move_scout(dt,c):
 		if is_on_floor():
 			planar=ground_velocity(planar,dir*speed,dt)
 		else:
-			planar=planar.move_toward(dir*speed,dt*(2.0 if kick_time>0 else 15.0))
+			planar=planar.move_toward(dir*speed,15*dt) if c.get("snared",false) else air_velocity(planar,dir*speed,dt,kick_time>0,leaf_open)
 		velocity.x=planar.x
 		velocity.z=planar.z
 		velocity.y-=dt*23
@@ -659,7 +714,9 @@ func move_scout(dt,c):
 			var flying=species=="Flying"
 			if (flying or profile.data.quick or raid.standing) and velocity.y<(-2 if flying else -3.8) and not raid.ray(position,position+Vector3.DOWN*1.3):
 				gliding=true
-				velocity.y=-2 if flying else -3.8
+				# Fast drops decelerate over a few ticks instead of snapping
+				# immediately to the terminal glide speed.
+				velocity.y=move_toward(velocity.y,-2.0 if flying else -3.8,dt*180.)
 				drain=9 if flying else 22
 		if dir.z>-.35 or kick_time>0 or "Web" in effects: spring=0
 		if spring>0: velocity.z=-spring
@@ -715,10 +772,16 @@ func follow_heading(dt,c):
 	if c.get("looking",false) or c.look.length_squared()>0 or c.aim_held or c.fire_held or c.has("fire"):
 		pitch_delay=1.25
 		manual_view=true
-	if id<0 or raid.hook.active or climbing or dodge>0 or slide_time>0: return
+	if id<0: return
+	if c.move.length_squared()<.0001 or climbing: return
 	if manual_view:
 		# Ease out of auto-follow without abruptly rotating the travel vector.
 		travel_bias=lerp_angle(travel_bias,0,1-exp(-11*dt))
+		c.move=c.move.rotated(travel_bias)
+		return
+	if raid.hook.active or raid.vines.active or dodge>0 or slide_time>0 or vault>0 or parkour.roll>0:
+		# Freeze follow while the manoeuvre owns the camera. Keep the original
+		# world heading so the held angle isn't applied again on recovery.
 		c.move=c.move.rotated(travel_bias)
 		return
 	# A pull straight back is a retreat. Fade the turn through rear diagonals
@@ -763,10 +826,14 @@ func view(dt):
 	grip_view=lerpf(grip_view,1.0 if climbing and not aiming else 0.0,1-exp(-12*dt))
 	hook_view=lerpf(hook_view,float(raid.hook.active),1-exp(-9*dt))
 	camera.rotation=Vector3(pitch+recoil+.23*grip_view-.21*hook_view,lateral_kick,shake*.14)
+	# Eagle entry is part of the same collision-tested camera rig.
+	# Aiming always uses the ordinary eye position and sight ray.
+	var entry=entry_view*(1-zoom)
+	camera.rotation=camera.rotation.lerp(Vector3(-.19,.22,0),entry)
 	ads=smoothstep(0,1,zoom)
 	var height=lerpf(.84 if low else 1.36,1.0 if low else 1.53,ads)
 	if raid.course.progress>=0 and not aiming: height+=.52
-	pivot_height=lerpf(pivot_height,height,1-exp(-22*dt))
+	pivot_height=height if dt<=0 else lerpf(pivot_height,height,1-exp(-22*dt))
 	# Absorb ground-snap seams only, preserving airborne motion and eye aim.
 	var rise=global_position.y-previous_floor_y
 	previous_floor_y=global_position.y
@@ -775,7 +842,8 @@ func view(dt):
 		step_offset=clampf(step_offset-rise,-.14,.14)
 	step_offset*=exp(-20*dt)
 	var pivot=Vector3.UP*(pivot_height-.24*grip_view+step_offset*(1-ads)-landing_dip*profile.data.options.Shake*(1-zoom))
-	offset=lerpf(offset,shoulder*(.32+.96*hook_view),1-exp(-12*dt))
+	var target_offset=shoulder*(.32+.96*hook_view)
+	offset=target_offset if dt<=0 else lerpf(offset,target_offset,1-exp(-12*dt))
 	var target_distance=DISTANCES[profile.data.camera]
 	view_distance=target_distance if dt==0 else lerpf(view_distance,target_distance,1-exp(-10*dt))
 	var length=view_distance+.75*grip_view
@@ -783,8 +851,9 @@ func view(dt):
 	var side=camera.basis.x*offset
 	var wall=raid.ray(to_global(pivot),to_global(pivot+side*1.5)) if ads<1 else {}
 	var room=clampf((wall.position.distance_to(to_global(pivot))-.22)/maxf(.01,absf(offset)),0,1) if wall else 1.0
-	shoulder_room=minf(room,lerpf(shoulder_room,room,1-exp(-10*dt)))
+	shoulder_room=room if dt<=0 else minf(room,lerpf(shoulder_room,room,1-exp(-10*dt)))
 	var arm=camera.basis*Vector3(offset*shoulder_room,.68-.62*grip_view,length)*(1-ads)
+	arm=arm.lerp(Vector3(3.4,3.1,7.7)-pivot,entry)
 	camera_probe.transform=Transform3D(Basis.IDENTITY,to_global(pivot))
 	camera_probe.motion=global_basis*arm
 	var limit=1.0

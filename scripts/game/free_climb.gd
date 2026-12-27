@@ -126,21 +126,26 @@ func advance(p,dt,c):
 	if c.crouch_held or not is_instance_valid(anchor) or "Web" in p.effects:
 		stop(p)
 		return
-	var target=path.front()
-	var move=p.position.move_toward(target,dt*9.6)-p.position
-	if move.length_squared()>.000001 and p.move_and_collide(move):
-		stop(p)
-		return
-	if p.position.distance_squared_to(target)<.0001:
-		path.pop_front()
-		if path.is_empty():
+	# Carry unused travel through a corner of the mantle. Still sweep
+	# each leg separately so neither a roof nor a moving rival is bypassed.
+	var budget=dt*9.6
+	while budget>.0001 and not path.is_empty():
+		var target=path.front()
+		var move=p.position.move_toward(target,budget)-p.position
+		if move.length_squared()>.000001 and p.move_and_collide(move):
 			stop(p)
-			if reverse: p.brace=.4
-			p.land=.13
-			p.raid.sound.play("step",.7)
-			p.apply_floor_snap()
-			if not reverse and c.move.y<-.4 and not c.crouch_held:
-				p.velocity=-normal*(5.8 if c.sprint_held else 3.5)
+			return
+		budget-=move.length()
+		if p.position.distance_squared_to(target)>=.0001: break
+		path.pop_front()
+	if path.is_empty():
+		stop(p)
+		if reverse: p.brace=.4
+		p.land=.13
+		p.raid.sound.play("step",.7)
+		p.apply_floor_snap()
+		if not reverse and c.move.y<-.4 and not c.crouch_held:
+			p.velocity=-normal*(5.8 if c.sprint_held else 3.5)
 
 func stop(p):
 	path.clear()

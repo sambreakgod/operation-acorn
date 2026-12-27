@@ -61,6 +61,12 @@ func run():
 	await physics_frame
 	p.view(dt)
 	check(p.camera.position.z<1.65,"solid wall retracts lens immediately")
+	p.entry_view=1
+	p.view(0)
+	check(p.camera.position.z<1.65,"eagle-entry camera also retracts against scenery")
+	p.entry_view=0
+	p.view(0)
+	p.view(dt)
 	var tight=p.camera.position.z
 	wall.queue_free()
 	await physics_frame
@@ -79,5 +85,23 @@ func run():
 	check(p.camera.fov==25 and p.camera.global_position==p.muzzle_position(),"scope settles at eye")
 	p.follow_heading(dt,{"move_id":12,"look":Vector2.ZERO,"aim_held":false,"fire_held":false,"move":Vector2(.10,0)})
 	check(absf(p.yaw)<.002,"thumb drift does not jerk view")
+	# The look thumb must retain ownership when the movement thumb crosses
+	# through neutral without lifting.
+	var pad=game.controls
+	pad.fingers[4]="move"
+	pad.move_id=13
+	pad.stick=Vector2.ZERO
+	var cmd=pad.sample(dt)
+	check(cmd.move_id==13,"neutral stick retains gesture identity")
+	p.follow_heading(dt,cmd)
+	cmd.look=Vector2(100,0)
+	p.follow_heading(dt,cmd)
+	check(p.manual_view,"look claims camera during neutral")
+	pad.stick=Vector2.RIGHT
+	p.follow_heading(dt,pad.sample(dt))
+	check(p.manual_view and p.stick_id==13,"manual view persists through neutral")
+	pad.reset()
+	p.follow_heading(dt,pad.sample(dt))
+	check(not p.manual_view,"release restores auto follow")
 	print(checks," camera checks / ",failures," failures")
 	quit(failures)

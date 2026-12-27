@@ -85,7 +85,8 @@ func move(p,dt,c,dir,sprint):
 	roll=0
 	if landing!=null:
 		var gap=(landing-p.position).slide(Vector3.UP)
-		if flight<=0 or c.crouch_held or dir.dot(gap.normalized())<-.2 or p.is_on_wall():
+		var steer_away=dir.length()>.65 and dir.normalized().dot(gap.normalized())<.35
+		if flight<=0 or c.crouch_held or steer_away or dir.dot(gap.normalized())<-.2 or p.is_on_wall():
 			landing=null
 		else:
 			var aim=(gap/maxf(.06,flight)).limit_length(10.9)
