@@ -97,6 +97,8 @@ func start():
 		event.pressed=false
 		controls.handle(event,1280)
 	feedback_checks(r,p,base)
+	game.set_physics_process(false)
+	await handling_checks(r,p)
 	print(passed," passed / ",errors," failed")
 	quit(errors)
 
@@ -135,3 +137,41 @@ func feedback_checks(r,p,base):
 	check(cues.heard.back()=="kill" and fx.numbers.back().total==3+remaining,"overkill excluded")
 	fx.tick(.6)
 	check(fx.numbers.is_empty(),"expired damage cleared")
+
+func handling_checks(r,p):
+	check(p.HANDLING.has_all(Catalog.GUNS.keys()),"every weapon has a handling profile")
+	check(p.aim_friction(90,40)>.8 and p.aim_friction(90,40)<1,"gentle fine aim")
+	check(p.aim_friction(900,100)==1 and p.aim_friction(30,0)==1,"fast swipes and assist off")
+	var fx=r.feedback
+	fx.tick(1)
+	fx.incoming(Vector2.ZERO)
+	check(fx.warnings.is_empty(),"no invented bearing for environmental damage")
+	fx.incoming(Vector2.UP)
+	fx.incoming(Vector2(.01,-1))
+	fx.incoming(Vector2.RIGHT)
+	check(fx.warnings.size()==2,"repeated hits merge and distinct bearings persist")
+	fx.tick(1)
+	check(fx.warnings.is_empty(),"direction warning expires")
+	p.position=Vector3(0,80,0)
+	p.yaw=0
+	p.pitch=0
+	p.view(0)
+	r.easy=false
+	var eye=p.camera.global_position
+	var forward=-p.camera.global_basis.z
+	var right=p.camera.global_basis.x
+	var plane=eye+forward*25
+	var miss=eye+forward*110
+	var target=r.spawn("Ant",plane)
+	target.position=plane+right*.55-Vector3.UP*target.mid
+	check(r.correct_aim(miss,0,90)==miss,"assist disabled")
+	var corrected=r.correct_aim(miss,40,90)
+	var shift=(corrected-plane).dot(right)
+	check(shift>.05 and shift<.25,"near miss nudges partway without snapping")
+	check(r.correct_aim(eye+forward*5,40,90)==eye+forward*5,"nearby wall takes precedence")
+	target.position+=right*3
+	check(r.correct_aim(miss,40,90)==miss,"outside the cone")
+	target.position-=right*3
+	r.forest.solid(eye+forward*12,Vector3(6,6,.5))
+	await physics_frame
+	check(r.correct_aim(miss,40,90)==miss,"no assist through cover")

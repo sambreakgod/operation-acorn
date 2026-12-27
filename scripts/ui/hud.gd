@@ -133,8 +133,8 @@ func _draw():
 	if player.pain>0 or "Venom" in player.effects:
 		var a=player.pain*.38+.045
 		draw_rect(Rect2(Vector2.ZERO,size),Color(.88,.13,.08,a))
-		if player.pain>0:
-			draw_arc(mid,112,player.direction-1.38,player.direction-1.79,14,RED,7)
+	if player.hp>0:
+		Encounters.threats(self,raid,mid)
 	minimap(player,clock)
 	var info=left+213
 	if clock.beacon==-1:

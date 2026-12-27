@@ -2,6 +2,23 @@ extends RefCounted
 
 const CYAN=Color("70edff")
 
+static func threats(hud,raid,mid):
+	for mark in raid.feedback.warnings:
+		var angle=mark.bearing+raid.player.camera.global_rotation.y
+		var fade=smoothstep(0,.45,mark.life)
+		var edge=Color(hud.INK,fade)
+		var tint=Color(hud.RED,fade)
+		var radius=106+8*smoothstep(.68,.85,mark.life)
+		var axis=Vector2.RIGHT.rotated(angle)
+		var tip=mid+axis*(radius+12)
+		var base=mid+axis*(radius-1)
+		var wing=axis.orthogonal()*10
+		hud.draw_arc(mid,radius,angle-.21,angle+.21,16,edge,10,true)
+		hud.draw_arc(mid,radius,angle-.21,angle+.21,16,tint,6,true)
+		var arrow=PackedVector2Array([base-wing,tip,base+wing])
+		hud.draw_polyline(arrow,edge,9,true)
+		hud.draw_polyline(arrow,Color(hud.CREAM,fade),4,true)
+
 static func impact(hud,raid,mid):
 	var feedback=raid.feedback
 	var cue=feedback.marker
@@ -14,6 +31,11 @@ static func impact(hud,raid,mid):
 	var fade=smoothstep(0,.42,t)
 	var edge=Color(hud.INK,fade)
 	col.a=fade
+	if cue in ["armour","break","headshot","kill"]:
+		var radius=lerpf(13,32,1-t)
+		var ring=Color(col,fade*t*.78)
+		for side in [0,PI]:
+			hud.draw_arc(mid,radius,side-.48,side+.48,10,ring,3,true)
 	var gap=7+5*t*t
 	var length=14 if cue in ["break","kill"] else 9
 	for i in 4:

@@ -6,6 +6,8 @@ const PRIORITY={"":0,"hit":1,"armour":2,"headshot":3,"break":4,"down":5,"kill":6
 const LIFETIME=.58
 const GROUP_WINDOW=.22
 const MARK_TIME=.18
+const WARNING_TIME=.85
+var warnings=[]
 var numbers=[]
 var marker=""
 var marker_time=0.0
@@ -13,7 +15,19 @@ var pending=""
 var last_played=""
 var cooldown=0.0
 
+func incoming(offset):
+	if offset.length_squared()<.01: return
+	var bearing=offset.angle()
+	for i in range(warnings.size()-1,-1,-1):
+		if absf(angle_difference(warnings[i].bearing,bearing))<.44:
+			warnings.remove_at(i)
+	warnings.append({"bearing":bearing,"life":WARNING_TIME})
+	if warnings.size()>3: warnings.pop_front()
+
 func tick(dt):
+	for i in range(warnings.size()-1,-1,-1):
+		warnings[i].life-=dt
+		if warnings[i].life<=0: warnings.remove_at(i)
 	cooldown-=dt
 	marker_time-=dt
 	for i in range(numbers.size()-1,-1,-1):

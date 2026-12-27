@@ -36,6 +36,7 @@ var hook_view=0.0
 var finisher=false
 var sequence=0
 var recoil_speed=0.0
+var recoil_rate=20.0
 var muzzle_time=0.0
 var swap_weapon=""
 var climb_speed=0.0
@@ -107,7 +108,23 @@ var activity=""
 var med=""
 var hit=0.0
 var pain=0.0
-var direction=0.0
+# Recovery rate, spread per shot, spring frequency and sideways recoil.
+const HANDLING={
+	"Pistol":Vector4(2.35,.28,24,.10),
+	"Tactical":Vector4(1.85,.21,23,.24),
+	"Rifle":Vector4(1.65,.25,20,.38),
+	"Precision":Vector4(1.20,.42,16,.06),
+	"Scatter":Vector4(1.4,.46,17,.12),
+	"Cannon":Vector4(1.1,.52,15,.09),
+	"Launcher":Vector4(1.25,.44,16,.10),
+	"Royal":Vector4(1.55,.38,18,.08),
+	"Bow":Vector4(2.4,.15,26,.02),
+	"Sling":Vector4(2.1,.22,23,.05),
+	"Thorn":Vector4(1.7,.34,19,.08),
+	"Blaster":Vector4(2.25,.24,24,.04)
+}
+const DEFAULT_HANDLING=Vector4(1.65,.32,20,.12)
+
 var recoil=0.0
 var recovery_delay=0.0
 var dead=false
@@ -238,13 +255,19 @@ func rounds(id):
 func fill(id):
 	loaded[id]=min(Catalog.GUNS[id].mag,rounds(id))
 
+func aim_friction(speed,strength):
+	return 1.0-.45*clampf(strength*.01,0,1)*(1.0-smoothstep(150,730,speed))
+
 func select(id):
 	if id not in slots or (busy>0 and activity!="reload"): return
 	if activity=="reload":
 		busy=0
 		activity=""
 	hatchet=false
-	if weapon!=id: swap_weapon=weapon
+	if weapon!=id:
+		swap_weapon=weapon
+		bloom=0.0
+		sequence=0
 	weapon=id
 	loaded[id]=min(loaded[id],rounds(id))
 	model.equip(id,worn())
@@ -270,7 +293,7 @@ func hurt(amount,from,status=""):
 	var saved=last_chance()
 	if not saved and status!="": effects[status]=3.0 if status=="Web" else 7.0
 	pain=.51
-	direction=Vector2(from.x-position.x,from.z-position.z).angle()+PI*.5+yaw
+	if amount>0: raid.feedback.incoming(Vector2(from.x-position.x,from.z-position.z))
 	model.sting=1
 	raid.sound.play("hurt")
 
@@ -301,7 +324,7 @@ func tick(dt,c):
 			if last_chance(): break
 	if hp<=0: return
 	muzzle_time=maxf(0,muzzle_time-dt)
-	bloom=move_toward(bloom,0,dt*1.65)
+	bloom=move_toward(bloom,0,dt*HANDLING.get(weapon,DEFAULT_HANDLING).x)
 	for timer in ["pain","hit","lock","cooldown","land","dodge","footstep","vault","kick_time","brace","slide_time"]:
 		set(timer,max(0,get(timer)-dt))
 	var sensitivity=profile.data.options.Sensitivity*.000049
@@ -309,9 +332,9 @@ func tick(dt,c):
 	zoom=move_toward(zoom,float(aiming),dt*5.7)
 	# Slow deliberate thumb corrections over a visible target. A fast swipe
 	# still turns at full speed and lifting the thumb stops rotation.
-	if c.get("simple_touch",false) and aiming and is_instance_valid(under_sight) and not under_sight.dead:
+	if c.get("assist",false) and aiming and is_instance_valid(under_sight) and not under_sight.dead:
 		var look_speed=c.get("look_speed",c.look.length()/maxf(dt,.001))
-		sensitivity*=1.0-.5*profile.data.options.Assist*.01*(1.0-smoothstep(150,730,look_speed))
+		sensitivity*=aim_friction(look_speed,profile.data.options.Assist)
 	var delta_look=c.look*sensitivity*(1-(.68 if weapon=="Precision" and not hatchet else (.54 if profile.bag.has("Sight") else .44))*zoom)
 	yaw-=delta_look.x
 	pitch=clamp(pitch-delta_look.y,-1.17,1.14)
@@ -816,10 +839,10 @@ func view(dt):
 	pace_view=lerpf(pace_view,fast,1-exp(-7*dt))
 	landing_dip*=exp(-16*dt)
 	# Closed-form critically damped recoil preserves the 60 Hz peak at any dt.
-	var slope=recoil_speed+20*recoil
-	var decay=exp(-20*dt)
+	var slope=recoil_speed+recoil_rate*recoil
+	var decay=exp(-recoil_rate*dt)
 	recoil=clampf((recoil+slope*dt)*decay,0,.13)
-	recoil_speed=(recoil_speed-20*slope*dt)*decay
+	recoil_speed=(recoil_speed-recoil_rate*slope*dt)*decay
 	var shake=recoil*profile.data.options.Shake
 	lateral_kick*=exp(-16*dt)
 	# Look up the trunk and keep the boom beneath the next branch.
@@ -941,16 +964,18 @@ func shoot(assist,automatic=false):
 	if aiming and motion<.08 and bloom<.05 and w.pellets==1: spread*=.25
 	if bloom<.02: sequence=0
 	sequence+=1
-	bloom=minf(1,bloom+(.24 if w.delay<.15 else .32))
+	var handling=HANDLING.get(weapon,DEFAULT_HANDLING)
+	bloom=minf(1,bloom+handling.y)
 	w.damage*=timing.empower(self)
 	raid.volley(self,origin,point,w,spread)
 	var impulse=deg_to_rad(w.kick)*brace_factor*(1+.37*bloom)*(.75 if aiming else 1.0)
 	if raid.easy: impulse*=.55
 	impulse*=1-.24*focus
-	recoil_speed+=impulse*27.5
+	recoil_rate=handling.z
+	recoil_speed+=impulse*recoil_rate*1.375
 	if weapon not in ["Sling","Bow"]: muzzle_time=.068
 	# Sustained automatic fire follows a repeatable sweep, resetting after a pause.
-	var drift=sin((sequence-1)*.84)*.46 if w.delay<.15 else randf_range(-.15,.15)
+	var drift=sin((sequence-1)*.84)*handling.w if w.delay<.15 else randf_range(-handling.w,handling.w)
 	lateral_kick=impulse*drift*(1-.55*focus)
 	model.fire_pulse(impulse,profile.data.options.Shake)
 	# The camera was already updated for this tick. Start the sight animation

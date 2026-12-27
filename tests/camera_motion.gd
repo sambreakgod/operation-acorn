@@ -57,6 +57,14 @@ func run():
 		check(is_equal_approx(p.camera_arm,.3),"single gap at "+str(hz))
 		for i in int(hz/2)-1: p.recover_arm(1,delta)
 		check(absf(p.camera_arm-(1-.7*exp(-4.5)))<.00001,"camera release at "+str(hz))
+		for rate in [16.0,24.0]:
+			p.recoil_rate=rate
+			p.recoil_speed=.04*rate*1.375
+			for i in int(hz/10): p.view(delta)
+			check(absf(p.recoil-.004*rate*1.375*exp(-rate*.1))<.00001,"weapon recovery at "+str(hz))
+			p.recoil=0
+			p.recoil_speed=0
+		p.recoil_rate=20.0
 	var wall=r.forest.solid(base+Vector3(0,1.5,2),Vector3(4,4,.4))
 	await physics_frame
 	p.view(dt)

@@ -26,7 +26,7 @@ The flying squirrel glides while jump is held on descent. Hold Jump and move int
 
 **Simple controls** are the default on phones. Turn your phone sideways. Push the left stick to move and swipe the right side to look. Push past the arrows to sprint. Drag the gold trigger to shoot and steer. Empty weapons reload automatically if you have spare rounds. Push forward to vault low obstacles automatically. Tap Jump as you reach a tree and keep pushing forward to climb and tap Drop to let go.
 
-Tap the minimap for the full map. Tap your weapon to switch. Use appears by beacons and loot that needs manual interaction. Aim slows over enemies for small thumb movements. Adjust Assist to change the strength. Tap **More** for camera distance, crouch, dive, manual reload and equipment. Tap **Less** to tuck these away. In Pause, tap **Controls • Simple** to switch to Full. Both modes share saved button positions.
+Tap the minimap for the full map. Tap your weapon to switch. Use appears by beacons and loot that needs manual interaction. Both touch layouts and gamepads slow fine movements while aiming over an enemy. Near misses receive a slight correction towards visible enemies within 48 metres. Fast turns remain unrestricted. Set Assist to 0 to disable both effects. Auto-fire is a separate setting. Directional hit indicators follow your view as you turn. Tap **More** for camera distance, crouch, dive, manual reload and equipment. Tap **Less** to tuck these away. In Pause, tap **Controls • Simple** to switch to Full. Both modes share saved button positions.
 
 ![Simple mobile controls in Oakwood](images/simple.png)
 

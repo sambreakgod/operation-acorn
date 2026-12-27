@@ -493,7 +493,7 @@ func field_frame(s,mine):
 		previous_hits=mine.hurtAt
 		for u in s.players:
 			if u.id==mine.source:
-				player.direction=Vector2(u.x-mine.x,u.z-mine.z).angle()+PI*.5+player.yaw
+				feedback.incoming(Vector2(u.x-mine.x,u.z-mine.z))
 		if mine.armour<last_armour:
 			var spent=last_armour-mine.armour
 			player.armor_spent+=maxf(0,spent-player.bark)

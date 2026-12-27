@@ -74,7 +74,12 @@ func play(key,gain=1.0):
 func impact(cue):
 	if AudioServer.get_driver_name()=="Dummy": return
 	# Fixed pitches make a descending down and a rising elimination recognisable.
-	_play_voice(cue,.67 if cue=="hit" else .85,1.0)
+	if cue=="hit" or cue=="armour":
+		_play_voice(cue,.72 if cue=="hit" else .81,randf_range(.97,1.03))
+	else:
+		_play_voice(cue,.88,1.0)
+		if cue=="break": _play_voice("snap",.48,1.22)
+		if cue=="headshot": _play_voice("hit",.42,.78)
 
 func _play_voice(key,gain,pitch):
 	var voice=voices[next]
