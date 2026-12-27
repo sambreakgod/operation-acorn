@@ -30,7 +30,8 @@ void fragment() {
 	float c=sin(p.x*1.8+p.y*13.4+t*2.6+a);
 	float wake=ripple(ring_a)+ripple(ring_b);
 	vec2 drift=vec2(a+b,.6*c-a)*(.006+.005*wake);
-	vec3 reflected_sky=mix(sky,texture(canopy,clamp(SCREEN_UV+drift,vec2(.002),vec2(.998))).rgb,reflected);
+	vec3 reflected_sky=sky;
+	if (reflected > .001) reflected_sky=mix(sky,texture(canopy,clamp(SCREEN_UV+drift,vec2(.002),vec2(.998))).rgb,reflected);
 	vec3 water=mix(vec3(.01,.48,.67),vec3(.12,.85,.73),smoothstep(2.,10.4,edge+.25*a));
 	// A narrow band of moonlit shallows reads even under the canopy.
 	vec3 lagoon=mix(vec3(.016,.118,.26),vec3(.038,.58,.59),smoothstep(3.6,10.3,edge+.27*c));

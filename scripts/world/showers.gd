@@ -41,6 +41,9 @@ func setup(w):
 	drops.emitting=false
 	w.add_child(drops)
 
+func detail(high,economy=0):
+	if drops: drops.amount=620 if high else [255,140,80][economy]
+
 func hearing():
 	return 1.0 if sheltered else 1.0-.22*strength-.2*storm.peak
 
@@ -65,9 +68,7 @@ func tick(raid,dt=0.):
 	w.env.fog_density=.0075+.006*strength+.02*mist
 	w.env.background_color=w.env.background_color.lerp(Color("759bbf").darkened(.66*smoothstep(1440,1620,t)),strength*.81)
 	w.env.fog_light_color=w.env.fog_light_color.lerp(w.env.background_color,.45*strength)
-	if w.daylight:
-		w.daylight.sky_top_color=w.daylight.sky_top_color.lerp(w.env.background_color,strength*.91)
-		w.daylight.sky_horizon_color=w.env.fog_light_color
+	w.sync_sky(t,strength,dt)
 	if w.skyline: w.skyline.update(p,smoothstep(1500,1620,t),strength)
 	w.light.light_energy*=1-.49*strength
 	w.weather.set_shader_parameter("wet",strength)

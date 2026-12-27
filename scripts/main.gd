@@ -124,10 +124,20 @@ func apply_options():
 	AudioServer.set_bus_volume_db(0,linear_to_db(opts.Volume*.01))
 	Engine.max_fps=opts.FPS
 	pacing.configure(opts)
+	apply_render_budget()
+
+func apply_render_budget():
+	# Display settings are a ceiling. The temporary budget applies to every
+	# arena without touching a saved option, terrain collision or game clock.
 	get_viewport().scaling_3d_scale=pacing.scale
+	var opts=raid.profile.data.options if raid else profile.data.options
 	var world=raid.forest if raid else home
-	world.light.shadow_enabled=bool(opts.Shadows)
-	world.detail(opts.Shadows)
+	if not is_instance_valid(world): return
+	var economy=pacing.economy if adaptive else 0
+	var high=bool(opts.Shadows) and economy==0
+	world.light.shadow_enabled=high
+	world.detail(high,economy)
+	if raid: raid.sky.detail(high,economy)
 
 func deploy(entry=0,chapter=-1):
 	if loading: return
@@ -141,6 +151,7 @@ func deploy(entry=0,chapter=-1):
 	raid=Raid.new()
 	add_child(raid)
 	raid.start(profile,sfx,entry,chapter)
+	apply_options()
 	if controls.mobile and chapter<0:
 		raid.message("Left thumb moves   •   Walk up to the crate for supplies" if raid.easy else "Left thumb moves   •   Swipe to look   •   Drag the gold trigger to shoot")
 	raid.settled.connect(func(): menus.change("Results"))
@@ -153,6 +164,7 @@ func return_home():
 	raid=null
 	hud.raid=null
 	home_scene()
+	apply_options()
 	menus.change("Treehouse")
 
 func dress(style):
@@ -335,8 +347,8 @@ func _physics_process(dt):
 
 func _process(dt):
 	if squad.visible and not match_active: return
-	if adaptive and raid and menus.state=="" and raid.outcome=="" and pacing.sample(dt):
-		get_viewport().scaling_3d_scale=pacing.scale
+	if adaptive and raid and menus.state=="" and raid.outcome=="" and not (match_active and raid.riding) and pacing.sample(dt):
+		apply_render_budget()
 	time+=dt
 	menus.swipe.tick(dt)
 	if menus.state=="Splash":

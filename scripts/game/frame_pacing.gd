@@ -9,6 +9,9 @@ var elapsed=0.0
 var frames=0
 var stable=0
 var delay=0.0
+# Temporary decorative quality reduction. Never written to the profile.
+var economy=0
+var slow=0
 
 func defaults(data,restored):
 	var opts=data.options
@@ -23,11 +26,13 @@ func configure(opts):
 	ceiling=clampf(opts.Resolution*.01,.5,1.0)
 	scale=ceiling
 	goal=opts.FPS
+	economy=0
 	restart()
 
 func restart():
 	delay=1.0
 	stable=0
+	slow=0
 	frames=0
 	elapsed=0.0
 
@@ -45,12 +50,24 @@ func sample(dt):
 	var ratio=frames/(elapsed*goal)
 	frames=0
 	elapsed=0.0
+	# Sustained moderate misses trigger after two windows; severe drops
+	# react immediately. Recovery takes longer to avoid quality oscillation.
 	var old=scale
+	var old_economy=economy
 	stable=stable+1 if ratio>.955 else 0
-	if ratio<.80:
-		scale=maxf(maxf(.5,ceiling-.2),scale-.1)
-	elif stable>=6:
-		scale=minf(ceiling,scale+.1)
-	if is_equal_approx(old,scale): return false
+	slow=slow+1 if ratio<.89 else 0
+	if ratio<.80 or slow>=2:
+		if scale>maxf(.5,ceiling-.2)+.001:
+			scale=maxf(maxf(.5,ceiling-.2),scale-.1)
+		elif economy<2:
+			economy+=1
+		elif scale>.501:
+			scale=maxf(.5,scale-.1)
+	elif stable>=8:
+		if scale<ceiling-.001:
+			scale=minf(ceiling,scale+.1)
+		elif economy>0:
+			economy-=1
+	if is_equal_approx(old,scale) and old_economy==economy: return false
 	restart()
 	return true

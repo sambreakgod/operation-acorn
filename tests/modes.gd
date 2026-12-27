@@ -72,6 +72,16 @@ func run():
 		sq.waiting=true
 		for n in 4: await physics_frame
 		var r=game.raid
+		# Both local field modes share the same temporary detail controller.
+		game.adaptive=true
+		var options=r.profile.data.options.duplicate()
+		game.pacing.economy=2
+		game.apply_render_budget()
+		assert(r.forest.economy==2 and r.sky.drops.amount==80 and r.forest.pond_fx.economy==2)
+		assert(not r.forest.light.shadow_enabled and r.profile.data.options==options)
+		game.pacing.economy=0
+		game.apply_render_budget()
+		assert(r.forest.economy==0 and r.profile.data.options==options)
 		assert(r.field and r.evacuation==s.raid)
 		assert(r.forest.autumn==(not s.raid))
 		assert((r.forest.bark.get_shader_parameter("autumn")==true)==r.forest.autumn)

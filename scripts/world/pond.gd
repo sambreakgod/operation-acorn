@@ -12,6 +12,15 @@ var nearby=false
 var delay=0.0
 var wet=false
 var interval=0.0
+var economy=0
+
+func detail(level):
+	economy=level
+	delay=0.
+	if economy>=2:
+		material.set_shader_parameter("reflected",0.)
+		if reflection: reflection.render_target_update_mode=SubViewport.UPDATE_DISABLED
+
 
 func build(w):
 	var disk=Carve.new()
@@ -81,14 +90,14 @@ func tick(p,dt):
 	var night=smoothstep(1450,1620,p.raid.clock.sky_time())
 	material.set_shader_parameter("night",night)
 	material.set_shader_parameter("sky",w.env.background_color)
-	material.set_shader_parameter("reflected",1.0-smoothstep(21,30,radius) if near else 0.0)
+	material.set_shader_parameter("reflected",1.0-smoothstep(21,30,radius) if near and economy<2 else 0.0)
 	delay-=dt
-	if near and DisplayServer.get_name()!="headless":
+	if near and economy<2 and DisplayServer.get_name()!="headless":
 		if not reflection: mirror(w)
 		if delay<=0:
 			var high=w.light.shadow_enabled
-			delay=.047 if high else .10
-			var h=156 if high else 90
+			delay=.047 if high else (.2 if economy==1 else .10)
+			var h=156 if high else (64 if economy==1 else 90)
 			var frame=p.camera.get_viewport().get_visible_rect().size
 			reflection.size=Vector2i(roundi(h*frame.x/maxf(1,frame.y)),h)
 			lens.environment.background_color=w.env.background_color

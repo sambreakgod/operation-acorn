@@ -659,7 +659,7 @@ func tick(dt,c):
 		elif not easy and not traversing and near and not near.get("manual",false) and loot_fits and near.drop and near.place in ["Field salvage","Bird delivery"]:
 			sweep_ammo(near)
 	if standing:
-		forest.cycle(clock.sky_time(),player.position)
+		forest.cycle(clock.sky_time(),player.position,dt)
 		sky.tick(self,dt)
 		forest.pond_fx.tick(player,dt)
 		wildlife.tick(self,dt)
@@ -692,7 +692,7 @@ func tick(dt,c):
 	events.tick(self,dt)
 	vaults.tick(self)
 	course.tick(self,dt)
-	forest.cycle(clock.sky_time(),player.position)
+	forest.cycle(clock.sky_time(),player.position,dt)
 	sky.tick(self,dt)
 	forest.pond_fx.tick(player,dt)
 	wildlife.tick(self,dt)

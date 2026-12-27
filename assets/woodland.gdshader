@@ -13,6 +13,7 @@ uniform vec3 wake = vec3(0.);
 uniform bool autumn = false;
 uniform float moon = 0.;
 uniform float wet = 0.0;
+uniform bool economy = false;
 varying vec3 world;
 varying vec3 local;
 
@@ -91,11 +92,22 @@ void fragment() {
 	}
 	// Small mineral flecks and narrow vertical grain on bark.
 	vec2 uv = vec2(world.x + world.y*.165,world.z - world.y*.26);
-	float grain = mix(hash(floor(uv*27.0)),.5,smoothstep(4.,14.,length(VERTEX)));
-	float tile = patches(uv*3.2);
-	float sun = patches(world.xz*.5 + world.y*.12 + vec2(TIME*.043,0.0));
+	float grain = .5;
+	float tile = .5;
+	float sun = .5;
+	float openings = .5;
+	if (economy) {
+		// A lower-frequency pattern maintains trail colour without the
+		// per-pixel layered noise and animated grain on slower phones.
+		if (terrain) tile = patches(uv*.65);
+		sun = .5 + .22*sin(world.x*.31 + world.z*.21 + world.y*.12);
+	} else {
+		grain = mix(hash(floor(uv*27.0)),.5,smoothstep(4.,14.,length(VERTEX)));
+		tile = patches(uv*3.2);
+		sun = patches(world.xz*.5 + world.y*.12 + vec2(TIME*.043,0.0));
+		openings = patches(world.xz*.17 + vec2(.011*TIME,.017*TIME));
+	}
 	float tone = .87 + tile*.16 + grain*.058;
-	float openings = patches(world.xz*.17 + vec2(.011*TIME,.017*TIME));
 	float dapple = smoothstep(.425,.56,sun*.53 + openings*.47);
 	tone *= .72 + .38*dapple;
 	vec3 delta=world-scout;
@@ -103,7 +115,7 @@ void fragment() {
 	tone *= 1.0-.44*contact;
 	if (foliage) tone *= .76+.3*smoothstep(.0,.38,local.y);
 	vec3 light = mix(vec3(.65,.89,1.12),vec3(1.14,1.055,.83),dapple);
-	if (!foliage && !terrain && COLOR.a>.75 && length(VERTEX)<28.) {
+	if (!economy && !foliage && !terrain && COLOR.a>.75 && length(VERTEX)<28.) {
 		float bark = smoothstep(.42,.78,1.0-abs((INV_VIEW_MATRIX * vec4(NORMAL,0.0)).y));
 		float lines = patches(world.xz*6.7 + world.y*.35 + tile*.48);
 		float cracks = smoothstep(.63,.82,lines);
