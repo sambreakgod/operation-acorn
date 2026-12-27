@@ -805,6 +805,7 @@ func start_match(snapshot,slot):
 	lens=arena.player.camera
 	main.hud.raid=arena
 	main.menus.profile=arena.profile
+	main.apply_options()
 	if me==0 and bridge: bridge.terrain(JSON.stringify(arena.terrain() if arena.field else collision_map()))
 	if arena.field: field_crates()
 	else: setup_props(state.boxes.size())
@@ -856,6 +857,7 @@ func finish_match():
 	main.raid=null
 	cargo.clear()
 	cleanup()
+	main.apply_options()
 
 func draw_match():
 	var x=size.x*.5

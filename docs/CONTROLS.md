@@ -150,3 +150,8 @@ Aim with a ranged weapon at a clear climbable surface within 24 metres. A gold r
 Open the forest floor map with M or tap the minimap. **K** marks a raid-only key. **V** marks the matching door once you hold that key. Use E, the controller's X button or the touch Use button at both. A gold ring highlights the village with bonus loot. Even after the countdown you can still unlock the room.
 
 In **Bag → Search nearby**, quick pickup takes a stack on tap. Choose **Inspect items** to browse without picking anything up. The yellow Take button collects the displayed quantity. Close the bag to leave the rest where it is.
+
+
+## Mobile performance
+
+Resolution and Shadows set your preferred maximum quality. On phones and web, sustained slow frames lower 3D resolution, density of decorative vegetation, dust, rain and fallen leaves, and the pond reflection budget. The lighter woodland shader retains trails, tree colours and camera clearance. Quality gradually restores after several stable frame windows. Saved settings are unchanged. The FPS setting still chooses 30 or 60, and field physics, combat, AI, pickups, and the HUD remain at their original rate and scale. Temporary reductions reset when entering another match or changing Settings.

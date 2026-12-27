@@ -54,6 +54,10 @@ var sight_materials=[]
 var autumn=false
 var bark=ShaderMaterial.new()
 var last_moon=-1.0
+var economy=0
+var detail_key=Vector2i(-1,-1)
+var sky_wait=0.0
+var sky_at=-100.0
 
 func set_autumn(enabled):
 	if enabled==autumn: return
@@ -316,19 +320,29 @@ func scatter(banks):
 			solid(tip-Vector3.UP*h*.31,Vector2(.14*h,1.42*h),true,"leaf")
 			solid(tip+Vector3.UP*h*.06,Vector2(.48*h,.48*h),true,"leaf")
 
-func detail(high):
-	if drift: drift.detail(high)
+func detail(high,economy_level=0):
+	var key=Vector2i(int(high),economy_level)
+	if key==detail_key: return
+	detail_key=key
+	economy=economy_level
+	if drift: drift.detail(high,economy)
+	pond_fx.detail(economy)
 	if skyline:
-		for patch in skyline.litter: patch.visibility_range_end=34 if high else 16
+		for patch in skyline.litter: patch.visibility_range_end=34 if high else [16,13,10][economy]
+	# Keep tree silhouettes and collision-bearing scenery at the existing
+	# mobile distances. Only reduce non-colliding ground decoration farther.
 	for pair in tree_lods:
 		pair[0].visibility_range_end=38 if high else 23
 		pair[1].visibility_range_begin=pair[0].visibility_range_end
 		pair[1].visibility_range_end=112 if high else 78
 	for clump in lod:
-		clump.visibility_range_end=34 if high else 19
+		clump.visibility_range_end=34 if high else [19,16,13][economy]
 		var multi=clump.multimesh
-		multi.visible_instance_count=-1 if high else mini(multi.instance_count,maxi(2,int(multi.instance_count*.55)))
-	dust.amount=165 if high else 74
+		multi.visible_instance_count=-1 if high else mini(multi.instance_count,maxi(2 if economy==0 else 1,int(multi.instance_count*[.55,.34,.22][economy])))
+	dust.amount=165 if high else [74,40,20][economy]
+	for mat in [leaves,weather,bark]:
+		mat.set_shader_parameter("economy",economy>0)
+	if terra: terra.material_override.set_shader_parameter("economy",economy>0)
 
 func field_sites():
 	for name_ in ["Signal Ridge","Field Hospital"]:
@@ -721,11 +735,10 @@ func setup(hub,upgraded=false):
 	drift=preload("res://scripts/art/leaf_drift.gd").new()
 	drift.build(self)
 
-func cycle(t,p):
+func cycle(t,p,dt=0.):
 	if trail.sails: trail.sails.rotation.z=t*.51
 	var dusk=smoothstep(1440,1530,t)
 	var night=smoothstep(1510,1620,t)
-	light.rotation_degrees=Vector3(-47+24*t/1800,-38+t*.056,0)
 	if night!=last_moon:
 		last_moon=night
 		for material in [leaves,weather,bark]:
@@ -738,13 +751,29 @@ func cycle(t,p):
 	env.ambient_light_energy=.68-.06*night
 	env.background_color=Color("79d9ff").lerp(Color("ff8462"),dusk).lerp(Color("09274d"),night)
 	env.fog_light_color=Color("b2e6eb" if autumn else "91dcd5").lerp(env.background_color,dusk).lerp(Color("0d4b69"),night)
-	if daylight:
-		daylight.sky_top_color=Color("087ed5").lerp(Color("894b9e"),dusk).lerp(Color("061538"),night)
-		daylight.sky_horizon_color=env.fog_light_color
-		daylight.ground_horizon_color=env.fog_light_color
-		daylight.ground_bottom_color=Color("53785b").lerp(Color("141833"),night)
-		if terra: terra.material_override.set_shader_parameter("scout",p)
+	if terra: terra.material_override.set_shader_parameter("scout",p)
+	# Direct callers (setup, previews, tests) still update immediately.
+	if dt<=0.: sync_sky(t,0.,0.)
+
 	dust.position=p+Vector3.UP*4
 	dust.color=Color("ffd66d8a").lerp(Color("fff386"),night)
 	lamp.position=p+Vector3.UP*1.96
 	lamp.light_energy=night*1.65
+
+
+func sync_sky(t,rain,dt):
+	# Procedural sky and sun changes can invalidate an environment map.
+	# Slow colour changes need only a handful of updates per second.
+	# Keep weather, storm flashes and the ordinary lighting at full rate.
+	sky_wait-=dt
+	if dt>0. and sky_wait>0. and absf(t-sky_at)<8.: return
+	sky_wait=.25 if economy==0 else .5
+	sky_at=t
+	light.rotation_degrees=Vector3(-47+24*t/1800,-38+t*.056,0)
+	if not daylight: return
+	var dusk=smoothstep(1440,1530,t)
+	var night=smoothstep(1510,1620,t)
+	daylight.sky_top_color=Color("087ed5").lerp(Color("894b9e"),dusk).lerp(Color("061538"),night).lerp(env.background_color,rain*.91)
+	daylight.sky_horizon_color=env.fog_light_color
+	daylight.ground_horizon_color=env.fog_light_color
+	daylight.ground_bottom_color=Color("53785b").lerp(Color("141833"),night)

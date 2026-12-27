@@ -22,8 +22,23 @@ func _initialize():
 	for i in 30: assert(not pacing.sample(1./30))
 	for i in 240: pacing.sample(1./30)
 	assert(is_equal_approx(pacing.scale,.5))
-	for i in 1400: pacing.sample(1./60)
-	assert(is_equal_approx(pacing.scale,.7))
+	assert(pacing.economy>0)
+	for i in 400: pacing.sample(1./30)
+	assert(pacing.economy==2)
+	for i in 3900: pacing.sample(1./60)
+	assert(is_equal_approx(pacing.scale,.7) and pacing.economy==0)
+	# A 30 Hz choice gets the same protection while staying at 30 Hz.
+	data.options.FPS=30
+	data.options.Resolution=50
+	pacing.configure(data.options)
+	for i in 360: pacing.sample(1./23)
+	assert(pacing.economy==2 and pacing.scale==.5 and pacing.goal==30)
+	pacing.restart()
+	assert(pacing.economy==2)
+	assert(not pacing.sample(.33))
+	for i in 1250: pacing.sample(1./30)
+	assert(pacing.economy==0 and pacing.scale==.5)
+	data.options.Resolution=70
 	assert(data.options.Resolution==70)
-	print("PASS interpolation, 30/60 preference, slow-frame response, stall rejection and resolution recovery")
+	print("PASS interpolation, 30/60 preference, resolution and detail fallback, stall rejection and recovery")
 	quit()

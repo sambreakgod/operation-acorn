@@ -65,8 +65,8 @@ func oak_leaf():
 	m.tri(stem+Vector3.LEFT*.012,stem+Vector3.RIGHT*.012,Vector3(0,.021,.228),"946036")
 	return m.bake()
 
-func detail(high):
-	budget=HIGH if high else LOW
+func detail(high,economy=0):
+	budget=HIGH if high else [LOW,12,7][economy]
 
 func start(leaf:Leaf,p:Vector3,fill:bool):
 	var dir=Vector3.RIGHT.rotated(Vector3.UP,rng.randf()*TAU)
