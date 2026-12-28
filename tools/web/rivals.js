@@ -28,12 +28,12 @@ function create(s,roster){
 }
 function clear(s,p,q){
  if(layer(p)!==layer(q))return false;
- if(layer(p))return true;
+ const walls=layer(p)?s.layerWalls?.[layer(p)]:s.walls;
  const x=q.x-p.x,z=q.z-p.z;
  const left=Math.min(p.x,q.x),right=Math.max(p.x,q.x);
  const top=Math.min(p.z,q.z),bottom=Math.max(p.z,q.z);
  // Clip the firing segment against the same trunks and walls used by movement.
- return !s.walls?.some(([a,b,w,h])=>{
+ return !walls?.some(([a,b,w,h])=>{
    if(a+w<left||a-w>right||b+(h||w)<top||b-(h||w)>bottom)return false;
    if(!h){
      const t=Math.max(0,Math.min(1,((a-p.x)*x+(b-p.z)*z)/(x*x+z*z||1)));
@@ -73,7 +73,10 @@ function takeBox(s,p,i){
    const b=s.boxes[i];
    if(!b||b.taken||p.bag.length>=(p.kit.includes("Pack")?20:10))return;
    b.taken=true;p.bag.push(b.item??i);s.teams[p.team]++;
-   if(s.field)b.by=p.id;
+   if(s.field){
+     b.by=p.id;
+     if(b.alarm)Field.alarm(s,p,b);
+   }
    if(!s.field)p.hp=Math.min(100,p.hp+25);
    else if(p.bot){
      const item=Field.loot[b.item];
@@ -86,8 +89,8 @@ function collect(s,p){
  const cap=p.kit.includes("Pack")?20:10;
  for(const [i,b] of s.boxes.entries()){
    if(b.taken||p.bag.length>=cap||dist(p,b)>=1.9)continue;
-   if(s.field&&!p.bot&&Field.gunBox(s,b))continue;
-   if(s.field&&p.bot&&!clear(s,p,b))continue;
+   if(s.field&&!p.bot&&(Field.gunBox(s,b)||b.alarm))continue;
+   if(s.field&&!clear(s,p,b))continue;
    takeBox(s,p,i);
  }
  for(const d of s.drops)if(dist(p,d)<1.9)p.bag.push(...d.items.splice(0,cap-p.bag.length));

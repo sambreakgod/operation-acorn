@@ -130,6 +130,7 @@ static func marker(hud,point,level,r):
 static func map(hud,center,k):
 	var level=hud.chart
 	var raid=hud.raid
+	if raid.standing: return
 	var hunt=raid.treasures
 	var profile=raid.profile
 	var item=hunt.NAMES[level]

@@ -1,6 +1,7 @@
 class_name Visor
 extends Control
 
+const SiteMap=preload("res://scripts/ui/site_map.gd")
 const Encounters=preload("res://scripts/ui/encounters.gd")
 const SoundCompass=preload("res://scripts/ui/sound_compass.gd")
 const INK=Color("10292cf0")
@@ -522,8 +523,12 @@ func atlas(center,k):
 				draw_circle(q+Vector2(12,12),6,MINT)
 		text_at(Vector2(59,85),world.LABEL[chart].to_upper(),color,30)
 		text_at(Vector2(59,144),"●  Return lift",MINT,20)
-		text_at(Vector2(59,185),"Birds collect on the floor",CREAM,17)
+		if raid.standing and not raid.evacuation:
+			text_at(Vector2(59,185),"Watch the next circle",CREAM,17)
+		else:
+			text_at(Vector2(59,185),"Green lifts reach the forest",CREAM,17)
 		text_at(Vector2(59,250),"Tap outside to close",CREAM,17)
+		SiteMap.atlas(self,center,k)
 		if chart==current:
 			var here=center+Oakwood.flat(raid.player.position)*k
 			draw_circle(here,10,INK)
@@ -541,7 +546,7 @@ func atlas(center,k):
 func draw_map():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("0a2026fa"))
 	var center=size*.5
-	var extent=100 if chart else Oakwood.LIMIT
+	var extent=85 if chart else Oakwood.LIMIT
 	var scale_map=minf(size.y-116,size.x-600)/(2.0*extent)
 	var half=Vector2.ONE*(extent*scale_map+10)
 	plate(center-half,half*2,Color("143834"))
@@ -596,6 +601,7 @@ func draw_map():
 				tint=RED
 			else: line+="  "+RaidClock.stamp(raid.rescue.ends(raid,i)-raid.rescue.delay(i)-raid.clock.elapsed)
 		text_at(center+Oakwood.flat(raid.forest.beacons[i].position)*scale_map,line,tint,16,true)
+	SiteMap.atlas(self,center,scale_map)
 	var point=center+Oakwood.flat(raid.player.position)*scale_map
 	if raid.levels.layer(raid.player.position)==0:
 		draw_circle(point,7,CREAM)
@@ -606,9 +612,11 @@ func draw_map():
 	text_at(Vector2(59,187),"●  Landmark",GOLD)
 	for name_ in Oakwood.DENS:
 		var p=center+Oakwood.DENS[name_]*scale_map
-		draw_circle(p,10,RED)
-		text_at(p+Vector2(-3,5),"!",INK,14)
-		text_at(p+Vector2(0,91),name_,CREAM,16,true)
+		if not raid.standing:
+			draw_circle(p,10,RED)
+			text_at(p+Vector2(-3,5),"!",INK,14)
+		text_at(p+Vector2(0,25*scale_map+27),name_,CREAM,16,true)
+	if raid.standing: return
 	text_at(Vector2(59,253),"!   Alarm lockbox",RED,17)
 	for pos in raid.events.drop_points():
 		event_icon(center+Oakwood.flat(pos)*scale_map,false)
@@ -663,7 +671,7 @@ func minimap(player,clock):
 		var zone=raid.squad.state.zone
 		draw_circle(center+(projection*(Vector2(zone.x,zone.z)-origin)).limit_length(74),5,MINT)
 		for unit in raid.squad.state.players:
-			if unit.out or unit.id==raid.squad.me: continue
+			if unit.out or unit.id==raid.squad.me or raid.levels.layer(raid.squad.pos(unit))!=raid.levels.layer(player.position): continue
 			var body=raid.units.get(int(unit.id))
 			var pos=Oakwood.flat(body.position) if is_instance_valid(body) else Vector2(unit.x,unit.z)
 			var diff=projection*(pos-origin)
@@ -671,16 +679,19 @@ func minimap(player,clock):
 	var world=raid.levels
 	var level=world.layer(player.position)
 	if level:
-		for edge in world.routes(level):
-			var a=projection*(world.center(edge[0])-origin)
-			var b=projection*(world.center(edge[1])-origin)
+		var routes=world.routes(level)
+		if level==2: routes.append_array(SiteMap.LINES)
+		for edge in routes:
+			var fork=edge[0] is Vector2
+			var a=projection*((edge[0] if fork else world.center(edge[0]))-origin)
+			var b=projection*((edge[1] if fork else world.center(edge[1]))-origin)
 			var axis=(b-a).normalized()
 			var closest=a-axis*a.dot(axis)
 			if closest.length()>72: continue
 			var reach=sqrt(72*72-closest.length_squared())
 			var lo=maxf(-reach,a.dot(axis))
 			var hi=minf(reach,b.dot(axis))
-			if hi>lo: draw_line(center+closest+axis*lo,center+closest+axis*hi,Color(world.COLOR[level]),7)
+			if hi>lo: draw_line(center+closest+axis*lo,center+closest+axis*hi,SiteMap.tunnel_tint(edge) if fork else Color(world.COLOR[level]),7)
 		for i in 9:
 			var q=projection*(world.center(i)-origin)
 			if q.length()<65: draw_circle(center+q,14,Color(world.COLOR[level]))
@@ -696,7 +707,7 @@ func minimap(player,clock):
 			var delta=projection*(site-origin)
 			if delta.length()<74: draw_circle(center+delta,5,GOLD)
 		for room in raid.vaults.rooms:
-			if room.open: continue
+			if raid.standing or room.open: continue
 			var mark=projection*(Oakwood.flat(room.face if room.held else room.point)-origin)
 			if mark.length()<74:
 				draw_circle(center+mark,9,INK)
@@ -720,7 +731,8 @@ func minimap(player,clock):
 		var dot=center+delta.limit_length(74)
 		draw_circle(dot,7,INK)
 		draw_circle(dot,5,Color(world.COLOR[lift.target]))
-	if raid.treasures.NAMES[level] not in raid.profile.report.treasures and clock.beacon<0:
+	SiteMap.radar(self,center,projection,origin,level)
+	if not raid.standing and raid.treasures.NAMES[level] not in raid.profile.report.treasures and clock.beacon<0:
 		var goal=projection*(Oakwood.flat(raid.treasures.marker(level))-origin)
 		if goal.length()>10: Encounters.marker(self,center+goal.limit_length(68),level,9)
 	draw_colored_polygon(PackedVector2Array([center+Vector2(0,-17),center+Vector2(13,13),center+Vector2(0,9),center+Vector2(-13,13)]),INK)

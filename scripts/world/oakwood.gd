@@ -296,6 +296,9 @@ func scatter(banks):
 					if p.x>78 and p.x<92 and absf(p.y)<20: seat.y-=5
 					for den in DENS.values():
 						var delta=p-den
+						# Keep the seeded foliage distribution outside both open lodges.
+						if (absf(delta.x-6)<3.3 and absf(delta.y-18)<3.3) or (absf(delta.x+5)<3.3 and absf(delta.y-25)<3.3):
+							seat.y-=3.0
 						if absf(delta.x)<4 and delta.y> -5 and delta.y<15:
 							seat.y-=5.0
 					multi.set_instance_transform(j+tufts.size(),Transform3D(Basis(Vector3.UP,stream.randf()*TAU).scaled(Vector3.ONE*scale3),seat))

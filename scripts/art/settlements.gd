@@ -21,15 +21,15 @@ static func apiary(w,site):
 static func village(w,site):
 	var m=Carve.new()
 	for s in [-1,1]:
-		for t in [-1,1]:
-			var foot=Vector3(6*s,0,6*t)
-			var base=foot+Vector3.UP*(3.4 if t==1 else 5.6)
-			m.beam(foot,base,.32,.27,"73372c")
-			w.solid(site+foot+base.y*.5*Vector3.UP,Vector2(.32,base.y))
-			m.beam(base-Vector3.UP*.25,base,2.5,2.54,"88412c",12)
-			preload("res://scripts/art/landmark_houses.gd").lodge(m,base,s*t!=1)
-			w.solid(site+base+Vector3.UP*1.56,Vector2(2.04,3.12))
-			w.solid(site+base-Vector3.UP*.13,Vector2(2.51,.26))
+		# The north corners now hold walk-in market stalls.
+		var foot=Vector3(6*s,0,6)
+		var base=foot+Vector3.UP*3.4
+		m.beam(foot,base,.32,.27,"73372c")
+		w.solid(site+foot+base.y*.5*Vector3.UP,Vector2(.32,base.y))
+		m.beam(base-Vector3.UP*.25,base,2.5,2.54,"88412c",12)
+		preload("res://scripts/art/landmark_houses.gd").lodge(m,base,s!=1)
+		w.solid(site+base+Vector3.UP*1.56,Vector2(2.04,3.12))
+		w.solid(site+base-Vector3.UP*.13,Vector2(2.51,.26))
 	m.attach(w,site,86)
 
 static func nest(w,site):

@@ -16,6 +16,14 @@ In Duos and Hardcore, AI partners land together. One can hold a firing lane whil
 
 In Standard solo Extraction, hunters check corners near a lost contact and wounded rivals seek cover to reload or heal. A loud shot can draw them back for another look.
 
+## Oakwood routes and alarms
+
+- **Honeybell and Clover End** are south of the cellars. Use either door of the orange-roofed pantry for medical supplies or armour. Look for the crossed arrows on the teal roof for the weapon cache. You can shoot through the open side windows.
+- **Crown Market** is on the treetop level. Take a gold lift, follow the suspension bridges to the central plaza and check the east shop. The side door leads back to the bridge lane. The two red crossings on the northern route can still be shot out in field matches.
+- **Amber Vault** connects Root Hall and Heartstone underground. Follow the mint or orange path around the egg chambers to the middle. The islands block fire. Check the opposite lane before you open the chest.
+
+The orange **!** marks an alarmed weapon. Tap **Open** or use the interaction button. The first successful pickup marks the chest location for 12 seconds and attracts nearby rivals. It only shows the chest position, so use the other exit to change direction. Green squares mark the two pantries.
+
 ## Outer Trail
 
 The forest floor is now 256 metres across. Open the map with M or the minimap and follow the gold loop. Clockwise from north, the eight supply stops are Cider Mill, Crystal Cut, Beacon Bluff, Honey Hill, Pumpkin Fair, Spore Steps, Fort Bramble and Pine Camp. Each has a loot chest, cover and a gold launch pad just inside the trail. Stand on a pad and jump to launch towards the centre. The launch is a shortcut, so you still need to reach the safe area or an open exit.

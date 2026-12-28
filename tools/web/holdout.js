@@ -28,7 +28,9 @@ function spawn(s,kind){
 }
 function move(s,p,dx,dz){
   const max=s.field?root.OakBots.limit:s.duration?88:16;
-  const clear=(x,z)=>s.field&&Rivals.layer(p)?Field.deck(Rivals.layer(p),x,z,s.broken):!s.walls?.some(([a,b,w,h])=>h?Math.abs(a-x)<w&&Math.abs(b-z)<h:(a-x)**2+(b-z)**2<w*w);
+  const layer=s.field?Rivals.layer(p):0;
+  const walls=layer?s.layerWalls?.[layer]:s.walls;
+  const clear=(x,z)=>(!layer||Field.deck(layer,x,z,s.broken))&&!walls?.some(([a,b,w,h])=>h?Math.abs(a-x)<w&&Math.abs(b-z)<h:(a-x)**2+(b-z)**2<w*w);
   const x=limit(p.x+dx,max),z=limit(p.z+dz,max);
   if(clear(x,p.z))p.x=x;
   if(clear(p.x,z))p.z=z;

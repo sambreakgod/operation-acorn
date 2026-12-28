@@ -1,6 +1,8 @@
 extends RefCounted
 
 # One continuous raid. Map routes and collisions use the same graph.
+const Village=preload("res://scripts/world/canopy_village.gd")
+const Colony=preload("res://scripts/world/ant_colony.gd")
 const HEIGHT=[0,54,-20]
 const LABEL=["Forest floor","Treetops","Underground"]
 const COLOR=["59ffcb","ffca42","79eaff"]
@@ -52,6 +54,7 @@ func build(w):
 			var b=center(pair[1])
 			var middle=(a+b)*.5
 			crossing(w,Vector3(middle.x,HEIGHT[level],middle.y),level,(b-a).normalized(),a.distance_to(b)-16)
+	Colony.build(w)
 
 func pad(w,p,dest,target):
 	pads.append({"p":p,"dest":dest,"target":target})
@@ -98,7 +101,7 @@ func ride(raid,gate):
 func update(raid,dt):
 	var p=raid.player.position
 	var level=layer(p)
-	raid.treasures.approach(raid,level)
+	if not raid.standing: raid.treasures.approach(raid,level)
 	for rotor in animations: rotor.rotate_z(dt*.84)
 	raid.forest.lamp.light_color=Color("ffdc92")
 	if not level: return false
@@ -107,6 +110,13 @@ func update(raid,dt):
 		raid.forest.env.fog_density=.024
 		raid.forest.lamp.light_color=Color("88f5ff")
 		raid.forest.lamp.light_energy=2.3
+	if level==2 and Colony.contains(p):
+		raid.location=Colony.NAME
+		raid.forest.lamp.light_color=Color("ffbc6a")
+		if not raid.standing and Colony.NAME not in raid.explored:
+			raid.explored.append(Colony.NAME)
+			raid.profile.progress("explored",12)
+		return true
 	raid.location=LABEL[level]
 	for i in 9:
 		var c=center(i)
@@ -114,10 +124,10 @@ func update(raid,dt):
 		var site=ROOMS[level-1][i]
 		if d<10:
 			raid.location=site
-			if site not in raid.explored:
+			if not raid.standing and site not in raid.explored:
 				raid.explored.append(site)
 				raid.profile.progress("explored",12)
-		if d<27 and i in [1,5] and not awakened.has(site) and raid.enemies.size()<raid.ambient_limit():
+		if not raid.standing and d<27 and i in [1,5] and not awakened.has(site) and raid.enemies.size()<raid.ambient_limit():
 			awakened[site]=true
 			raid.spawn("Viper" if level==2 and i==5 else "Ant",Vector3(c.x-3,HEIGHT[level]+.4,c.y+3))
 	return true
@@ -138,7 +148,7 @@ func chamber(w,p,level,i):
 		# Root the deck in a cluster of boughs above the existing crowns.
 		for s in [-1,1]:
 			m.beam(Vector3(0,-13,0),Vector3(s*7,-.5,0),2,.76,"6c3728")
-			m.oval(Vector3(5*s,-2,0),Vector3(7,2.4,9),["f09327","92ba37","ee6542"][i%3])
+			m.oval(Vector3(5*s,-2.55,0),Vector3(7,2.4,9),["f09327","92ba37","ee6542"][i%3])
 		var nearest=w.trees[0][0]
 		for tree in w.trees:
 			if tree[0].distance_to(center(i))<nearest.distance_to(center(i)): nearest=tree[0]
@@ -162,6 +172,7 @@ func chamber(w,p,level,i):
 		var facing=false
 		for edge in routes(level):
 			if i in edge and (center(edge[1] if edge[0]==i else edge[0])-center(i)).normalized()==dir: facing=true
+		if deep and ((i==1 and dir==Vector2.DOWN) or (i==4 and dir==Vector2.UP)): facing=true
 		var n=Vector3(dir.x,0,dir.y)
 		var along=n.cross(Vector3.UP)
 		for s in [-1,1]:
@@ -169,6 +180,7 @@ func chamber(w,p,level,i):
 			barrier(w,m,p,n*8+along*s*(8-width*.5),along,width,deep)
 	# Keep both travel axes and the lift clear.
 	for x in [-5,5]:
+		if not deep and Village.hut(w,m,p,i,x): continue
 		var q=Vector3(x,0,-5)
 		if deep:
 			m.oval(q+Vector3.DOWN*.35,Vector3(2.6,1.65,2.1),"362944")
@@ -252,6 +264,7 @@ func crossing(w,p,level,d,length):
 	if deep:
 		w.solid(p+Vector3.UP*5.75,span+Vector3.UP,false,"stone")
 		m.block(Vector3.UP*5.75,span+Vector3(1,1,2),"312644")
+	if not deep: Village.suspension(m,along,side,length,weak)
 	var route="72ffea" if d.x else "ffc349"
 	for s in [-1,1]:
 		barrier(w,m,p,side*s*3,along,length,deep)

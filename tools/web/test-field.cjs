@@ -333,3 +333,42 @@ console.log("PASS cosmetic grenade relay, range, cooldown, frame validation and 
  send(256);p.hp=0;Field.before(s);assert.equal(p.motion,undefined);
 }
 console.log("PASS optional animation phase, legacy poses, range, expiry and damage isolation");
+
+for(const mode of ["solo","duo","hard","versus","raid","coop"]){
+ const s=create(mode),[p]=s.players;
+ const cases=s.boxes.filter(b=>b.alarm);
+ assert.deepEqual(cases.map(b=>[b.x,b.z,b.item]),[[-48,67,14],[42,69,8],[5,13,15],[0,-19,19]]);
+ const vault=cases[3],index=s.boxes.indexOf(vault);
+ Object.assign(p,{x:0,y:-20,z:-18,airborne:false});
+ s.step=40;
+ Rivals.collect(s,p);
+ assert(!vault.taken);
+ const layers=[[],[[4,13,.4,3]],[[0,-18.5,4,.4]]];
+ Field.terrain(s,{pads:[],height:[],layerWalls:layers,walls:[]});
+ assert(!("layerWalls" in JSON.parse(Holdout.frame(s))));
+ Field.accept(s,p.id,["openGun",index]);
+ assert(!vault.taken);
+ layers[2]=[];
+ Field.accept(s,p.id,["openGun",index]);
+ assert(vault.taken&&vault.by===p.id&&vault.rang===40);
+ assert(s.feed.at(-1).text.includes("Amber Vault"));
+ const other=s.players.find(q=>q.bot);
+ Object.assign(other,{x:5,y:-20,z:-19,airborne:false,bag:[]});
+ assert.equal(Field.tactic(s,other,null,()=>true).goal,vault);
+ other.x=0;
+ Rivals.collect(s,other);
+ assert(!other.bag.includes(19));
+ s.step+=241;
+ assert(!Field.tactic(s,other,null,()=>true));
+ assert(Holdout.valid(JSON.parse(Holdout.frame(s))));
+ assert(!Rivals.clear(s,{x:2,y:54,z:13},{x:5,y:54,z:13}));
+ assert(Rivals.clear(s,{x:2,y:0,z:13},{x:5,y:0,z:13}));
+ assert(Field.deck(2,9,-32)&&Field.deck(2,-9,-32)&&Field.deck(2,0,-19));
+ if(s.raid){
+   const ants=s.bugs.filter(b=>b.y===-20);
+   assert.equal(ants.length,2);
+   for(let i=0;i<10;i++)Holdout.tick(s,{});
+   assert(ants.every(b=>b.y===-20));
+ }
+}
+console.log("PASS alarmed cases, wall checks, single ownership, 12-second response and vault guards");

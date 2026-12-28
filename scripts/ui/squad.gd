@@ -208,14 +208,14 @@ func build_raid(duration):
 		bridge.terrain(JSON.stringify(collision_map()))
 
 # Project ground-level trunks, rocks and walls onto the host's movement plane.
-func collision_map():
+func collision_map(deck_height=null):
 	var walls=[]
 	for obj in forest.get_children():
 		if not obj is StaticBody3D or not obj.get_child_count(): continue
 		if not obj.get_child(0) is CollisionShape3D: continue
 		var shape=obj.get_child(0).shape
 		var p=obj.position
-		var y=Oakwood.height(p.x,p.z)+.58
+		var y=Oakwood.height(p.x,p.z)+.58 if deck_height==null else deck_height+1.0
 		if shape is CylinderShape3D and absf(p.y-y)<shape.height*.5:
 			walls.append([p.x,p.z,shape.radius+.24,0])
 		elif shape is BoxShape3D and absf(p.y-y)<shape.size.y*.5:
@@ -919,6 +919,10 @@ func field_crates():
 		if gun_case:
 			title="GUN BOX  •  "+Catalog.title(id)
 			tint=GOLD
+		if b.has("alarm"):
+			arena.sites.bands(node)
+			title="ALARM   •   "+Catalog.title(id)
+			tint=RED
 		if b.get("relic",false):
 			title="Mythic cache   •   "+Catalog.title(id)
 			tint=Color("ff5588")

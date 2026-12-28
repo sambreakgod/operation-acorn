@@ -20,6 +20,7 @@ var vines=preload("res://scripts/world/vines.gd").new()
 var barricades=preload("res://scripts/world/barricades.gd").new()
 var treasures=preload("res://scripts/world/treasures.gd").new()
 var levels=preload("res://scripts/world/levels.gd").new()
+var sites=preload("res://scripts/world/raiding_sites.gd").new()
 var gate=null
 var player=Scout.new()
 var enemies=[]
@@ -79,6 +80,7 @@ func start(save_data,audio,entry_level=0,chapter=-1):
 	add_child(forest)
 	forest.setup(false)
 	levels.build(forest)
+	if not standing or not self.field: sites.populate(forest)
 	treasures.build(forest,levels)
 	barricades.build(forest)
 	vines.build(forest)
@@ -128,7 +130,9 @@ func start(save_data,audio,entry_level=0,chapter=-1):
 	var swarm=chapter<0 and not easy and preload("res://scripts/game/winter.gd").CLIMATES[profile.data.winter.raids%8]=="Hornet swarm"
 	for i in range(-1,2):
 		if swarm and i!=0: continue
-		spawn("Ant",Vector3(-38+i*2,-4.69,-30))
+		# Move one existing ant into the underground chamber, within the AI budget.
+		var post=levels.Colony.CENTER+Vector3(0,.31,5) if i==0 else Vector3(-38+i*2,-4.69,-30)
+		spawn("Ant",post)
 	message("Walk up to the crate to collect supplies" if easy else "Supply crate ahead   /   E to loot   •   M for map")
 
 	if chapter<0 and not easy:
@@ -450,6 +454,7 @@ func take_all(entry,dst,only=""):
 			Catalog.add(dst,id,count)
 			entry.items.erase(id)
 			moved=true
+	if moved and entry.has("alarm"): sites.ring(self,entry)
 	if entry.items.is_empty():
 		entry.object.queue_free()
 		forest.caches.erase(entry)
@@ -473,6 +478,7 @@ func interact():
 			rescue.search(self,near)
 			return
 		var label=near.place
+		var warned=near.has("alarm")
 		var treasure=near.get("treasure",-1)
 		var equip=easy and label=="Forward supply" and player.slots.size()==1 and not player.hatchet
 		var held_charms=[]
@@ -503,6 +509,7 @@ func interact():
 			message(treasures.NAMES[treasure]+"   •   "+str(treasures.count(profile))+"/3 treasures")
 		for charm in held_charms:
 			if profile.bag.has(charm): message(Catalog.tier(charm)+"   •   "+charm+"   /   "+Catalog.ITEMS[charm][3])
+		if warned: message("Cache alarm   •   Location marked for 12s")
 		if label=="Alarm lockbox": message("Lockbox alarm   •   Hostiles at the entrance")
 		near=null
 		prompt=""
@@ -525,7 +532,7 @@ func interact():
 
 func auto_pickup():
 	if not easy or not near or near.get("manual",false) or not loot_fits: return false
-	if near.get("vault",false) or near.place in ["Alarm lockbox","Dropped kit"]: return false
+	if near.has("alarm") or near.get("vault",false) or near.place in ["Alarm lockbox","Dropped kit"]: return false
 	# Let a scout stop at the edge and inspect a fallen enemy before collecting.
 	return near.place!="Field salvage" or near.get("collecting",false) or near.items.has("Pack") or player.position.distance_to(near.object.position)<=1.6
 
@@ -572,7 +579,7 @@ func contextual():
 		if Catalog.ITEMS[best_id][2]>=2: title=Catalog.tier(best_id)+" "+title
 		if near.place=="Alarm lockbox" or near.get("vault",false): title=near.place
 		elif near.items.size()>1: title+="  +%d"%(near.items.size()-1)
-		prompt="Loot  /  "+title
+		prompt=("Alarmed cache  /  " if near.has("alarm") else "Loot  /  ")+title
 		return
 	if standing: return
 	for i in forest.beacons.size():

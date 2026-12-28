@@ -291,7 +291,7 @@ function command(s,p){
     brains.set(s,brain);
   }
   const level=s.field?Rivals.layer(p):0;
-  const route=brain.routes[level]??=navigation([],level,s.broken);
+  const route=brain.routes[level]??=navigation(s.layerWalls?.[level]||[],level,s.broken);
   if(brain.units[p.id]?.level!==level)brain.units[p.id]={level};
   const ai=brain.units[p.id];
   // A snared or downed scout hasn't spent those ticks pushing a wall.
