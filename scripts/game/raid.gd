@@ -58,6 +58,7 @@ var ending=0.0
 var outcome=""
 var fast=false
 var easy=false
+var relaxed=false
 var supply=null
 var loot_fits=false
 # Total active AI, including rival scouts. Keep room for the Queen.
@@ -214,12 +215,14 @@ func melee():
 func correct_aim(point,strength,speed):
 	var amount=clampf(strength*.01,0,1)
 	if amount<=0: return point
+	if relaxed: amount=sqrt(amount)
 	var camera=player.camera
 	var eye=camera.global_position
 	var forward=-camera.global_basis.z
 	# A near miss can move partway across the target plane. Never turn the
 	# camera or interpolate against a distant background hit.
-	var cone=deg_to_rad((5.0 if easy else 2.6)*sqrt(amount))
+	var degrees=5.0 if easy else 2.6
+	var cone=deg_to_rad((6.0 if relaxed else degrees)*sqrt(amount))
 	var limit=forward.dot(point-eye)+.1
 	var best=cone
 	var result=point
@@ -234,7 +237,7 @@ func correct_aim(point,strength,speed):
 		if angle>=best or blocked(eye,center) or blocked(muzzle,center): continue
 		var lead=unit.velocity.slide(Vector3.UP)*minf(depth/maxf(speed,1),.18)*amount
 		var aim=eye+forward*depth
-		var weight=amount*(1.15 if easy else .88)*(1.0-smoothstep(.65,1.0,angle/cone))
+		var weight=amount*(1.15 if easy or relaxed else .88)*(1.0-smoothstep(.65,1.0,angle/cone))
 		var corrected=aim.lerp(center+lead.limit_length(depth*.008),minf(weight,.85))
 		if blocked(muzzle,corrected): continue
 		result=corrected

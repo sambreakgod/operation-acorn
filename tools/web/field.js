@@ -27,7 +27,28 @@ function feed(s,text){
  s.feed.push({text,until:s.step+100});
  s.feed=s.feed.slice(-3);
 }
-function create(ids,duration,mode,roster,map=0){
+// Only the local Solo host runs Relaxed rules. Keep cooldowns out of snapshots.
+const guidance=Symbol();
+function sheltered(s,p){
+ return p.id===0&&s.step<s[guidance]?.until;
+}
+function combat(s){
+ const g=s[guidance];
+ if(g){g.until=0;g.lastDanger=s.step}
+}
+function recover(s){
+ const g=s[guidance],p=s.players[0];
+ p.botGrace=live(p)&&p.landed?Math.max(0,Math.ceil((g.until-s.step)/20)):0;
+ p.recovering=false;
+ if(!live(p)||p.airborne)return;
+ if(p.hp<g.hp||p.armour<g.armour||flat(s.zone,p)>s.zone.r)g.lastDanger=s.step;
+ if(s.stage<5&&s.timer>0&&s.step-g.lastDanger>=100&&p.hp<75){
+  if(s.step%5===0)p.hp=Math.min(75,p.hp+1);
+  p.recovering=p.hp<75;
+ }
+ g.hp=p.hp;g.armour=p.armour;
+}
+function create(ids,duration,mode,roster,map=0,guided=false){
  const raid=["raid","coop"].includes(mode);
  const extra=raid?Math.max(3,10-ids.length):12;
  const npc=Array.from({length:extra},(_,i)=>i+(raid?12:2));
@@ -37,6 +58,10 @@ function create(ids,duration,mode,roster,map=0){
  Object.assign(s,{field:true,bots:true,mode,raid,phase:"standing",feed:[],draw:false,
   broken:[],cones:[],flight:{x:Math.sin(angle),z:Math.cos(angle)},pings:[],rounds:[],events:[],flights:[],exit:-1,
   map,zone:{x:0,z:0,r:182},stage:0});
+ if(guided===true&&mode==="solo"&&ids.length===1&&ids[0]===0){
+  s.guided=true;
+  s[guidance]={until:0,lastDanger:0,hp:100,armour:0};
+ }
  const roles={};
  for(const [i,id] of [...ids,...npc].entries()){
    const bot=npc.includes(id);
@@ -152,11 +177,16 @@ function land(s,p,walls){
  }
  p.y=ground(s,p);
 }
+function jump(s,p){
+ p.airborne=false;p.glide=1;
+ // Bound protection even if the client never reports a landing.
+ if(s[guidance]&&!p.bot)s[guidance].until=s.step+20*30;
+}
 function flight(s,p){
  if(p.airborne){
   const t=clamp(s.elapsed/16,0,1)*228-114;
   p.x=t*s.flight.x;p.z=t*s.flight.z;p.y=34;
-  if(s.step>= (p.bot?p.drop:(p.jumpAt??320))){p.airborne=false;p.glide=1}
+  if(s.step>= (p.bot?p.drop:(p.jumpAt??320)))jump(s,p);
   return true;
  }
  if(p.bot&&p.glide){
@@ -205,6 +235,10 @@ function confirm(s,p,target,amount,armour,broke,head,result){
 }
 function hit(s,p,q,amount,head=false){
  if(!live(q)||q.evading||q.airborne)return;
+ if(s[guidance]&&p.bot&&!q.bot){
+  if(sheltered(s,q))return;
+  amount=Math.ceil(amount*.65);
+ }
  const before=q.hp+q.armour,plate=q.armour;
  R.hurt(q,amount);
  q.source=p.id;q.cause=p.name;q.hurtAt=s.step;
@@ -304,9 +338,14 @@ function accept(s,id,m){
  }
  if(op==="drop"&&p.airborne){
   if(!s.step)flight(s,p);
-  p.airborne=false;p.glide=1;return;
+  jump(s,p);return;
  }
  if(p.airborne)return;
+ if(op==="landed"&&s[guidance]&&!p.landed){
+  p.landed=true;p.glide=0;
+  s[guidance].until=Math.min(s[guidance].until,s.step+20*12);
+  return;
+ }
  // Cosmetic only. Damage still goes through the existing hit checks.
  if(op==="detonate"){
   if(typeof n!=="string"||n.length>80||(p.blast&&s.step-p.blast.at<blastTicks))return;
@@ -314,7 +353,7 @@ function accept(s,id,m){
   try{coords=JSON.parse(n)}catch{return}
   if(!Array.isArray(coords)||coords.length!==3)return;
   const [x,y,z]=coords,blast={x,y,z,at:s.step};
-  if(blastPoint(blast)&&R.dist(p,blast)<=48)p.blast=blast;
+  if(blastPoint(blast)&&R.dist(p,blast)<=48){p.blast=blast;combat(s)}
   return;
  }
  // Relay the sound and tracer even when a human misses. Origin belongs
@@ -326,6 +365,7 @@ function accept(s,id,m){
   p.ty=(p.y??0)+108*Math.sin(k);
   p.shotGun=op==="sling"?"Sling":p.gun;
   p.shotAt=s.step;p.shots++;
+  combat(s);
   root.OakBots.noise(s,p,p.shotGun);
   return;
  }
@@ -391,6 +431,7 @@ function accept(s,id,m){
   const q=s.players.find(t=>t.id===n&&t.team!==p.team&&!off(t));
   if(!q||R.dist(p,q)>112||R.layer(p)!==R.layer(q))return;
   if(!q.hp){if(s.raid&&R.dist(p,q)<3)R.eliminate(s,q);return}
+  combat(s);
   hit(s,p,q,k,m[4]===true);
   p.focus=q.id;p.fired=s.step;
   if(flag)q.snared=s.step+80;
@@ -542,6 +583,7 @@ function before(s){
  }
 }
 function resolve(s){
+ if(s[guidance])recover(s);
  if(s.raid){
   for(const p of s.players)if(p.drag!==undefined){
    const q=s.players.find(t=>t.id===p.drag);
@@ -609,7 +651,9 @@ function valid(s,unit){
    [p.delay,p.shots,p.tx,p.tz,p.kills,p.assists,p.damage,p.headshots,p.revives,p.walk,p.place].every(Number.isFinite)&&
    Number.isInteger(p.id)&&p.id>=0&&p.id<=23&&Number.isFinite(p.y??0))||
   new Set(s.players.map(p=>p.id)).size!==s.players.length)return false;
+ if(s.guided!==undefined&&(s.guided!==true||s.mode!=="solo"||s.players.length!==13||
+    !s.players.every((p,i)=>i===0?!p.bot&&p.id===0:p.bot)))return false;
  return R.valid(s);
 }
-root.Field={alarm,gunBox,deck,wound,create,ground,terrain,flight,zone,hit,death,feed,accept,live,off,rescue,call,loot,events,before,resolve,valid,tactic,travel};
+root.Field={alarm,gunBox,deck,wound,create,ground,terrain,flight,zone,hit,death,feed,accept,live,off,rescue,call,loot,events,before,resolve,valid,tactic,travel,sheltered,combat};
 })(globalThis);

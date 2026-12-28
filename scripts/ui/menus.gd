@@ -299,6 +299,7 @@ func start_page():
 	button("Quick raid   •   10 min",73,285,244,toggle_mode.bind(true),profile.data.quick,55).add_theme_font_size_override("font_size",18)
 	button("Full raid   •   30 min",329,285,244,toggle_mode.bind(false),not profile.data.quick,55).add_theme_font_size_override("font_size",18)
 	var kit="Free starter kit" if profile.data.kit.is_empty() else "Review your packed gear"
+	if profile.relaxed_enabled(main.controls.mobile): kit+="   •   Relaxed solo"
 	label(kit,73,351,500,17,PAPER,heavy,1)
 	first=big_button("PLAY OAKWOOD    ›",73,391,500,79,play_from_title,true)
 	big_button("Treehouse",73,498,244,55,change.bind("Treehouse"))
@@ -723,6 +724,18 @@ func construct(id):
 	else: feedback="Check stored materials and acorns"
 	change(state)
 
+func toggle_relaxed():
+	# Save only the preference, even when using a temporary Standing kit.
+	var previous=main.profile.data.relaxed_solo
+	main.profile.data.relaxed_solo="off" if main.profile.relaxed_enabled(main.controls.mobile) else "on"
+	if main.profile.save():
+		profile.data.relaxed_solo=main.profile.data.relaxed_solo
+		feedback=""
+	else:
+		main.profile.data.relaxed_solo=previous
+		feedback="Could not save settings"
+	refresh()
+
 func settings():
 	var options=profile.data.options
 	var i=0
@@ -740,9 +753,11 @@ func settings():
 	button("Auto fire   •   "+("On" if profile.data.auto_fire else "Off"),891,369,236,toggle_preference.bind("auto_fire"))
 	button("Visual sound cues   •   "+("On" if profile.data.sound_cues else "Off"),91,442,277,toggle_preference.bind("sound_cues"),profile.data.sound_cues)
 	label("Icons around the crosshair show where sounds came from, even on mute.",390,455,798,17,FAINT)
-	label("Auto fire needs a visible target while aiming. Explosive weapons stay manual.",95,516,1090,17,FAINT)
-	label("Easy uses aim assist on all devices. Set Assist to 0 to turn it off." if profile.data.easy else "Assist applies to touch and gamepads. Resolution changes 3D rendering only.",95,550,1090,17,FAINT)
-	if main.adaptive: label("On slower devices, resolution, shadows and decoration adjust to your FPS target.",95,580,1090,17,FAINT)
+	var relaxed=profile.relaxed_enabled(main.controls.mobile)
+	button("Relaxed solo   •   "+("On" if relaxed else "Off"),91,503,277,toggle_relaxed,relaxed)
+	label("Next solo game • Smoother touch controls, easier aim, gentler enemies and healing.",390,516,823,17,FAINT)
+	label("Set Assist to 0 to disable aim help. Auto fire requires a visible target while aiming. Explosives stay manual.",95,554,1090,17,FAINT)
+	if main.adaptive: label("On slower devices, resolution, shadows and decoration adjust to your FPS target.",95,579,1090,17,FAINT)
 
 func option(key,direction):
 	var options=profile.data.options

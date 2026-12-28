@@ -32,6 +32,66 @@ assert(!fly.players[1].airborne);
 const early=create("solo");
 Field.accept(early,0,["drop"]);
 assert.equal(early.players[0].y,34);
+{
+ const guided=()=>Field.create([0],600,"solo",{},0,true);
+ const match=guided(),[human,bot,rival]=match.players;
+ const snapshot=JSON.parse(Holdout.frame(match));
+ assert.equal(snapshot.guided,true);
+ assert.equal(snapshot.players.filter(p=>p.bot).length,12);
+ assert(Holdout.valid(snapshot));
+ assert(!Holdout.valid({...snapshot,guided:"true"}));
+ assert(!Holdout.valid({...snapshot,mode:"hard"}));
+ assert(!Holdout.valid({...snapshot,players:snapshot.players.slice(1)}));
+ assert.equal(early.guided,undefined);
+ for(const mode of ["hard","duo","versus","raid","coop","solo"]){
+  const ids=mode==="hard"?[0]:[0,1];
+  const other=Field.create(ids,600,mode,ids.map(team=>({team,kit:[]})),0,true);
+  assert.equal(other.guided,undefined);
+ }
+ Field.accept(match,0,["drop"]);
+ match.step=140;
+ Field.accept(match,0,["pose",0,0,0,0,false,0,false]);
+ Field.accept(match,0,["landed"]);
+ Field.resolve(match);assert.equal(human.botGrace,12);
+ Object.assign(bot,{x:5,z:0,y:0,airborne:false});
+ Object.assign(rival,{x:7,z:0,y:0,airborne:false});
+ match.step+=239;
+ Field.resolve(match);assert.equal(human.botGrace,1);
+ Field.accept(match,0,["landed"]); // A second touchdown cannot extend protection.
+ Rivals.shoot(match,bot,true,human);
+ assert.equal(bot.shots,0);
+ assert.equal(OakBots.command(match,bot)[3].id,rival.id);
+ const random=Math.random;
+ try{
+  Math.random=()=>.55;
+  Rivals.shoot(match,bot,true,rival);
+  assert.equal(rival.hp,73);
+  match.step++;Field.resolve(match);assert.equal(human.botGrace,0);
+  bot.delay=0;Rivals.shoot(match,bot,true,human);
+  assert.equal(bot.shots,2);assert.equal(human.hp,100);
+  Math.random=()=>0;
+  bot.delay=0;Rivals.shoot(match,bot,true,human);
+  assert.equal(human.hp,82);
+ }finally{Math.random=random}
+ assert(Holdout.valid(JSON.parse(Holdout.frame(match))));
+ const game=guided(),scout=game.players[0];
+ Field.accept(game,0,["drop"]);
+ Field.accept(game,0,["shot",0,0]);
+ Field.accept(game,0,["landed"]);
+ assert(!Field.sheltered(game,scout));
+ scout.x=scout.z=0;
+ scout.hp=61;Field.resolve(game);
+ const advance=t=>{while(t-->0){game.step++;Field.resolve(game)}};
+ advance(99);assert.equal(scout.hp,61);
+ Field.accept(game,0,["sling",0,0]);
+ advance(100);assert.equal(scout.hp,61);
+ advance(20);assert.equal(scout.hp,65);assert.equal(scout.recovering,true);
+ advance(100);assert.equal(scout.hp,75);assert.equal(scout.recovering,false);
+ game.zone.r=1;scout.x=10;scout.hp=31;advance(120);assert.equal(scout.hp,31);
+ scout.x=0;game.stage=5;advance(120);assert.equal(scout.hp,31);
+ game.stage=0;scout.hp=0;advance(120);assert.equal(scout.hp,0);
+}
+console.log("PASS Relaxed Solo landing, gunfire, safety recovery and unchanged bot duels");
 const s=create("raid"),[p,q]=s.players;
 Object.assign(p,{x:17,z:59,y:0});
 Field.accept(s,0,["call",0]);

@@ -2,13 +2,29 @@
 const assert=require('node:assert/strict');
 for(const file of ["rivals","bots","field","holdout"])require("./"+file+".js");
 const drive=(s,p)=>OakBots.command(s,p);
-function world(mode="solo"){
- const s=Field.create([0],600,mode,[{team:0,kit:[]}]);
+function world(mode="solo",guided=false){
+ const s=Field.create([0],600,mode,[{team:0,kit:[]}],0,guided);
  s.step=5;s.walls=[];s.bugs=[];
  for(const p of s.players)Object.assign(p,{x:0,y:0,z:0,airborne:false,glide:0,landed:true});
  s.players.length=mode==="solo"?2:3;
  s.boxes=[{x:-35,y:0,z:0,taken:false,item:7}];
  return s;
+}
+{
+ // The same bot reacts more slowly to the player in Relaxed, never to a rival.
+ function encounter(guided,rival=false,distance=8){
+  const s=world("solo",guided),[target,bot]=s.players;
+  if(rival)Object.assign(target,{id:3,bot:true});
+  target.x=distance;
+  const shots=[];
+  for(;s.step<60;s.step++)if(drive(s,bot)[2])shots.push(s.step);
+  return shots;
+ }
+ const standard=encounter(false),relaxed=encounter(true);
+ assert(relaxed[0]>standard[0]&&relaxed.length<standard.length);
+ assert.deepEqual(encounter(true,true),standard);
+ assert.deepEqual(encounter(true,false,16),[]);
+ assert(encounter(false,false,16).length>0);
 }
 {
  const s=world(),[human,bot]=s.players;

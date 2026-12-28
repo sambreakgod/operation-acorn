@@ -121,6 +121,10 @@ function observe(s,p,ai){
   // two scouts cross. Give a closer immediate threat precedence.
   function consider(q,id,radius){
     if(q===p||!q.hp||q.team===p.team||q.airborne||q.out||q.boarded)return;
+    if(s.guided&&id===0){
+      if(Field.sheltered(s,q))return;
+      radius=14;
+    }
     const d=Rivals.dist(p,q);
     if(d>radius||q.hidden&&d>3)return;
     const score=d-(ai.focus?.id===id?3:0);
@@ -131,7 +135,7 @@ function observe(s,p,ai){
   for(const q of s.players)consider(q,q.id,20);
   if(!seen&&s.raid)for(const b of s.bugs)consider(b,-b.id,13);
   if(seen){
-    if(ai.focus?.id!==seen.id)ai.react=s.step+7+p.id%6;
+    if(ai.focus?.id!==seen.id)ai.react=s.step+(s.guided&&seen.id===0?20:7)+p.id%6;
     ai.contact=seen;
   }
   ai.focus=seen;
@@ -298,7 +302,8 @@ function command(s,p){
   if(s.field&&s.step>ai.lastStep+1){ai.progress=null;ai.goal=null;ai.focus=null}
   ai.lastStep=s.step;
   if(!ai.goal||(s.step+p.id)%7===0)decide(s,p,ai,route);
-  const fire=ai.engaged&&s.step>=ai.react&&(s.step+p.id*7)%10===0;
+  const cadence=s.guided&&ai.focus?.id===0?13:10;
+  const fire=ai.engaged&&s.step>=ai.react&&(s.step+p.id*7)%cadence===0;
   const close=dist(p,ai.goal)<=ai.stop&&Rivals.clear(s,p,ai.goal);
   const loot=s.field&&("item" in ai.goal||"items" in ai.goal)&&p.bag.length<10;
   if(close&&!loot){

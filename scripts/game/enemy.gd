@@ -224,6 +224,11 @@ func choose_target():
 			if raid.stealth.unseen(agent,self,dist): continue
 			dist/=raid.sky.visibility_at(agent.position)
 			dist*=1+(.52 if agent.low else 0.0)+(.2 if agent.species=="Black" else 0.0)+agent.profile.data.skills.Survival*.04
+			# Give a quiet player time to loot. Close encounters and enemies
+			# already alerted by sound, damage or a sighting still pose a threat.
+			if raid.relaxed and memory<=0:
+				var reach=.55 if raid.clock.elapsed<20 else .8
+				if dist>=maxf(8.0,sight_limit*reach): continue
 		if rival and agent!=raid.player and dist>4: dist*=1.17
 		# A nearby distraction has to be noticeably closer to pull a
 		# rival off its current target. Never extend the sight radius.
@@ -240,7 +245,7 @@ func choose_target():
 					other.investigate(target.position)
 		goal=target.position
 		memory=3.6
-		if rival and raid.rescue: tactics.contact(self,previous)
+		if rival and (raid.rescue or raid.relaxed): tactics.contact(self,previous)
 	elif rival and raid.rescue and memory>0:
 		if previous: tactics.alert(self)
 		tactics.investigate(self)

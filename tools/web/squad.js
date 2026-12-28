@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 const H=window.Holdout;
-let session=null,packed=[],junior=false,bots=false;
+let session=null,packed=[],junior=false,bots=false,guidedSolo=false;
 const familyLink=new URLSearchParams(location.search).has("adventures");
 const cabinet={stars:0,pet:0,outfit:0,paint:0};
 try{
@@ -140,7 +140,7 @@ el("botSolo").onclick=()=>startLocal("solo");
 function startLocal(kind){
   if(!bots||session)return;
   const s=session={host:true,bots:true,rivals:true,kit:[],id:0,inputs:{},at:{},links:new Map(),beat:0,
-    state:Field.create([0],Number(el("patrolTime").value),kind,{},Number(el("wood").value))};
+    state:Field.create([0],Number(el("patrolTime").value),kind,{},Number(el("wood").value),guidedSolo)};
   s.clock=setInterval(()=>pulse(s),50);
   panel.close();document.getElementById("canvas")?.focus();
 };
@@ -417,7 +417,12 @@ el("launch").onclick=()=>{
 };
 window.OakSquad={
  botLink(){return !familyLink&&new URLSearchParams(location.search).has("bots")},
- patrol(){if(!familyLink&&!panel.open&&!session){mode(false,true);say("");panel.showModal()}},
+ patrol(guided=false){
+   if(familyLink||panel.open||session)return;
+   guidedSolo=guided===true;
+   el("botSolo").textContent=guidedSolo?"Solo • Relaxed":"Solo";
+   mode(false,true);say("");panel.showModal();
+ },
  familyOnly(){return familyLink},
  adventure(){if(!panel.open&&!session){mode(true);say("");panel.showModal()}},
  costume(){return costumes[cabinet.outfit]},

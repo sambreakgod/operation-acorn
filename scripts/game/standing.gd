@@ -55,6 +55,7 @@ func setup(owner_squad,source,snapshot):
 	kit.data=source.data.duplicate(true)
 	field=snapshot.get("field",false)
 	evacuation=snapshot.get("raid",false)
+	relaxed=field and snapshot.get("mode","")=="solo" and snapshot.get("guided",false)
 	kit.data.quick=snapshot.duration<=600
 	kit.deploy(0)
 	kit.report.erase("chapter")
@@ -557,6 +558,7 @@ func tick(dt,c):
 	if landing:
 		if player.is_on_floor() or player.climbing:
 			landing=false
+			if relaxed: squad.bridge.command("landed")
 			player.set_collision_mask_value(2,true)
 		else:
 			c.jump_held=true
