@@ -34,7 +34,12 @@ func draw_boundary(unit):
 	if gap>0:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("1a75fa29"))
 		var direction=here.direction_to(center)
-		if main.match_active: direction=direction.rotated(lens.global_rotation.y)
+		if main.match_active:
+			var guide=main.hud.guide
+			if guide.get("kind","")=="danger" and guide.has("point"):
+				var point=Oakwood.flat(guide.point)
+				if here.distance_to(point)>1: direction=here.direction_to(point)
+			direction=direction.rotated(lens.global_rotation.y)
 		var tip=size*.5+direction*111
 		var base=tip-direction*28
 		var side=direction.orthogonal()*14
@@ -947,12 +952,14 @@ func map_overlay(ui,center,scale_map,chart):
 	if not state.raid:
 		var b=state.rounds[int(state.stage)]
 		ui.draw_arc(center+Vector2(b.x,b.z)*scale_map,maxf(1,b.r*scale_map),0,TAU,96,GOLD,3)
-	for exit in state.flights:
+	for i in state.flights.size():
+		var exit=state.flights[i]
 		if arena.levels.layer(pos(exit))!=chart: continue
 		var closed=exit.open>state.elapsed or state.elapsed+exit.wait>exit.close
-		var caption="closed" if closed else "%ds"%ceili(exit.close-state.elapsed-exit.wait)
+		var locked=arena.flight_locked(i)
+		var caption="closed" if closed else ("Battery needed" if i==3 else "Seeds needed") if locked else "%ds"%ceili(exit.close-state.elapsed-exit.wait)
 		if exit.due: caption="INBOUND"
-		ui.text_at(center+Vector2(exit.x,exit.z)*scale_map,"◆ "+exit.name+"  "+caption,GOLD if exit.due else (RED if closed else COLORS[0]),15,true)
+		ui.text_at(center+Vector2(exit.x,exit.z)*scale_map,"◆ "+exit.name+"  "+caption,GOLD if exit.due else (RED if closed or locked else COLORS[0]),15,true)
 	for e in state.events:
 		if chart==0 and e.at-state.elapsed<20 and state.elapsed-e.at<35:
 			ui.text_at(center+Vector2(e.x,e.z)*scale_map,"★ "+e.name,GOLD,18,true)
@@ -1087,16 +1094,14 @@ func draw_field():
 	if my_unit.airborne: label_at(Vector2(x,129),"EAGLE DROP   •   JUMP to glide   •   %ds"%ceili(16-state.elapsed),GOLD,21)
 	elif my_unit.hp<=0:
 		label_at(Vector2(x,135),"Spectating   •   Tap to switch   •   P for results" if watching_end else "Spectating your partner" if my_unit.out else "Crawl to your partner   •   %ds"%ceili(my_unit.bleed/20.0),GOLD,21)
-	elif state.raid:
-		var closest=null
-		for b in state.flights:
-			if not b.due and (state.elapsed<b.open or state.elapsed+b.wait>b.close): continue
-			if not closest or me3.distance_to(pos(b))<me3.distance_to(pos(closest)): closest=b
-			if b.due: closest=b
-		if closest:
-			var extra="   •   %ds"%maxi(0,ceili(closest.due-state.elapsed)) if closest.due else ""
-			label_at(Vector2(x,116),closest.name+"   %dm"%me3.distance_to(pos(closest))+extra,COLORS[0],17)
-	elif state.left<=3: label_at(Vector2(x,125),"FINAL %d"%state.left,GOLD,24)
+	elif not main.hud.guide.is_empty():
+		var guide=main.hud.guide
+		var line=guide.label+("  •  %dm"%guide.distance if guide.has("distance") else "")
+		# The zone warning already explains unsafe ground.
+		if guide.kind!="danger" or guide.label.begins_with("Lift"):
+			label_at(Vector2(x,116),line,GOLD if guide.kind=="loot" else COLORS[0],17)
+			if guide.detail!="" and guide.kind!="danger": label_at(Vector2(x,136),guide.detail,PAPER,15)
+	elif not state.raid and state.left<=3: label_at(Vector2(x,125),"FINAL %d"%state.left,GOLD,24)
 
 func draw_results():
 	var center=size*.5

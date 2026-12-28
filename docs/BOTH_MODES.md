@@ -88,6 +88,13 @@ The optional microphone is available through **Signal** in private two-person Ex
 - Crouch quietly in berry bushes to evade patrols. Shooting reveals you. Very close enemies still spot you.
 - Use the underground ore cart between Salt Mine and Burrow Gate. Jump to dismount.
 
+## Navigation guidance
+
+- Easy or Relaxed solo Extraction: collect the nearby forward supply crate, then follow the recommended open bird pickup. The green arrow points to the next lift when the exit is on another level.
+- Field Extraction: only callable or inbound pickups are recommended. A battery or seeds are required to call the special exits; an already inbound pickup does not require a second payment. The map labels closed and locked pickups.
+- Relaxed Last Team Standing Solo: after landing, gold guidance points to nearby unopened gun boxes inside the safe circle while you have a starter weapon. If you leave the safe circle, returning to safety takes priority.
+- Distances are estimates to the waypoint, not collision-aware routes. Follow the paths around trees, walls and gaps; use the map if you cannot reach the marker directly.
+
 ## Verification
 
 From the project root, use an isolated test profile. The JavaScript tests generate the snapshots consumed by the Godot match test.
@@ -99,6 +106,7 @@ node tools/web/test-field.cjs "$OAK_TEST_DIR"
 node tools/web/test-rooms.cjs
 node tools/web/test-touch.cjs > "$OAK_TEST_DIR/pointers.json"
 godot --headless --editor --import
+godot --headless --fixed-fps 60 -s tests/navigation.gd
 godot --headless --fixed-fps 60 -s tests/modes.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/winter.gd -- --test-profile
 godot --headless --fixed-fps 60 -s tests/two_thumbs.gd -- --test-profile "$OAK_TEST_DIR/pointers.json"

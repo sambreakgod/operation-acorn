@@ -755,3 +755,29 @@ func tick(dt,c):
 				profile.progress("explored",12)
 				message(name_+" discovered   +12 XP")
 			break
+
+const Navigator=preload("res://scripts/game/navigation.gd")
+
+func navigation():
+	if story or standing or not (easy or relaxed) or player.hp<=0 or outcome!="": return {}
+	var choices=[]
+	for i in forest.beacons.size():
+		var wait=rescue.delay(i) if rescue else 30
+		var due=clock.arrival if clock.beacon==i else 0
+		if clock.beacon>=0 and not due: continue
+		choices.append({"point":forest.beacons[i].position,"name":vaults.calls[i],
+			"wait":wait,"close":rescue.ends(self,i) if rescue else clock.duration,
+			"available":rescue.available(self,i) if rescue else clock.can_call(wait),
+			"locked":rescue.locked(self,i)!="" if rescue else false,"due":due,
+			"grace":4 if rescue and not rescue.arrival_window else 0})
+	var exit=Navigator.exit_goal(player.position,levels.pads,choices,clock.elapsed)
+	if clock.beacon>=0 or clock.duration-clock.elapsed<150: return exit
+	# First supplies before the exit, but never send players to a depleted
+	# chest or one that cannot fit a single item in their bag.
+	var first=[]
+	for e in forest.caches:
+		if e.place!="Forward supply" or not is_instance_valid(e.object) or e.items.is_empty(): continue
+		if not e.items.keys().any(func(id): return profile.pickup_count(id,1)>0): continue
+		first.append({"point":e.object.position,"label":"Collect supplies","detail":"Walk to crate" if easy else "Use to loot"})
+	var loot=Navigator.supply_goal(player.position,first,{},19)
+	return exit if loot.is_empty() else loot

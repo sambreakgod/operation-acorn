@@ -50,6 +50,15 @@ func run():
 	var r=game.raid
 	var p=r.player
 	assert(r.relaxed and r.easy and game.controls.sample(.016).relaxed_touch)
+	var initial_position=p.position
+	var first=r.forest.caches.filter(func(e): return e.place=="Forward supply")[0]
+	p.position=first.object.position
+	assert(r.navigation().kind=="loot")
+	var items=first.items
+	first.items={}
+	assert(r.navigation().kind=="exit")
+	first.items=items
+	p.position=initial_position
 	game.menus.toggle_relaxed()
 	game.apply_options()
 	assert(r.relaxed and game.controls.relaxed and not profile.relaxed_enabled(true))
