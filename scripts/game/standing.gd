@@ -74,6 +74,7 @@ func setup(owner_squad,source,snapshot):
 	if not evacuation: forest.set_autumn(true)
 	player.position=Oakwood.at(Vector2(-2*squad.me,69))+Vector3.UP*.35
 	if field:
+		sites.index_cases(snapshot.boxes)
 		clock.duration=snapshot.duration
 		clock.dusk=clock.duration*.8
 		clock.night=clock.duration*.9
@@ -339,6 +340,8 @@ func crate_cues(s):
 		if not b.taken or opened_boxes.has(i): continue
 		opened_boxes[i]=true
 		if initial or riding or not b.has("by"): continue
+		if b.has("alarm") and player.position.distance_to(squad.pos(b))<40:
+			sound.play("boss",.7)
 		for u in s.players:
 			if u.id!=b.by: continue
 			if u.team!=squad.my_unit.team and active_scout(u):
@@ -459,7 +462,9 @@ func terrain():
 	for gate in levels.pads:
 		var b=gate.dest
 		pads.append({"x":gate.p.x,"y":gate.p.y,"z":gate.p.z,"dest":{"x":b.x,"y":b.y,"z":b.z},"target":gate.target})
-	return {"walls":squad.collision_map(),"height":heights,"pads":pads}
+	# These projections stay on the host. Clients receive no extra wall data.
+	var decks=[[],squad.collision_map(levels.HEIGHT[1]),squad.collision_map(levels.HEIGHT[2])]
+	return {"walls":squad.collision_map(),"height":heights,"pads":pads,"layerWalls":decks}
 
 func field_frame(s,mine):
 	if evacuation: sync_insects(s)
@@ -576,12 +581,19 @@ func tick(dt,c):
 			drop_bird.queue_free()
 	if field:
 		world.bounce(self)
+		if levels.update(self,dt): return
 		location=world.MAPS[int(squad.state.map)]
+		for name_ in Oakwood.DENS:
+			var d=Oakwood.flat(player.position)-Oakwood.DENS[name_]
+			if absf(d.x)<10 and d.y>12 and d.y<29: location=name_
 		if levels.layer(player.position)==0:
 			for title in Oakwood.Trail.SITES:
 				if Oakwood.flat(player.position).distance_to(Oakwood.Trail.SITES[title])<14:
 					location=title
 					break
+
+func case_capacity():
+	return 20 if "Pack" in squad.my_unit.kit else 10
 
 func contextual():
 	super.contextual()
@@ -593,20 +605,22 @@ func contextual():
 		prompt="Ride ore cart"
 		return
 	if gate: return
-	if not evacuation:
-		var best=2.4
-		for i in squad.state.boxes.size():
-			var box=squad.state.boxes[i]
-			if box.taken or squad.FINDS[int(box.item)] not in Catalog.GUNS: continue
-			var distance=player.position.distance_to(squad.pos(box))
-			if distance>best: continue
-			case_near=i
-			best=distance
-		if case_near>=0:
-			var id=squad.FINDS[int(squad.state.boxes[case_near].item)]
-			prompt="Open gun box  •  "+Catalog.title(id)
-			if squad.my_unit.bag.size()>=10: prompt="Gun box  •  Bag full"
+	var best=2.4
+	for i in squad.state.boxes.size():
+		var box=squad.state.boxes[i]
+		if box.taken or (evacuation and not box.has("alarm")) or squad.FINDS[int(box.item)] not in Catalog.GUNS: continue
+		var distance=player.position.distance_to(squad.pos(box))
+		if distance>best: continue
+		if box.has("alarm") and blocked(player.position+Vector3.UP,squad.pos(box)+Vector3.UP*.65): continue
+		case_near=i
+		best=distance
+	if case_near>=0:
+		var box=squad.state.boxes[case_near]
+		var id=squad.FINDS[int(box.item)]
+		prompt=("Alarmed cache" if box.has("alarm") else "Open gun box")+"  •  "+Catalog.title(id)
+		if squad.my_unit.bag.size()>=case_capacity(): prompt="Gun box  •  Bag full"
 		return
+	if not evacuation: return
 	for other in squad.state.players:
 		if other.hp or other.out or other.get("boarded",false) or player.position.distance_to(squad.pos(other))>=2.4: continue
 		aid_near=int(other.id)
@@ -633,7 +647,7 @@ func interact():
 		world.cart_from=clock.elapsed
 		return
 	if field and case_near>=0:
-		if squad.my_unit.bag.size()<10: squad.bridge.command("openGun",case_near)
+		if squad.my_unit.bag.size()<case_capacity(): squad.bridge.command("openGun",case_near)
 		return
 	if field and aid_near>=0:
 		squad.bridge.command("aid",aid_near)

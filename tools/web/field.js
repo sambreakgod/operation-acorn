@@ -64,8 +64,14 @@ function create(ids,duration,mode,roster,map=0){
  for(const b of s.boxes){b.x+=shift[0];b.z+=shift[1]}
  for(const y of [-20,54])for(const x of [-56,0,56])for(const z of [-56,18,57])s.boxes.push({x,y,z});
  for(const [x,z] of trail)s.boxes.push({x,z});
- for(let i=0;i<22;i++)s.boxes.push({x:Math.round(Math.random()*146-73),z:Math.round(Math.random()*146-73)});
+ for(let i=0;i<16;i++)s.boxes.push({x:Math.round(Math.random()*146-73),z:Math.round(Math.random()*146-73)});
  for(const b of s.boxes)Object.assign(b,{taken:false,item:random(raid?[0,1,2,3,4,5,6,7,8,9,10,11,13,14,16,18,21]:[1,4,7,7,8,9,11,13,13,14,16,17,18,19,21])});
+ // Reserve six of the random slots. These positions match raiding_sites.gd.
+ // Keep the outer circuit, gun-box indices and network budget unchanged.
+ s.boxes.push(
+  {x:-37,z:60,item:9,taken:false},{x:53,z:62,item:4,taken:false},
+  {x:-48,z:67,item:14,alarm:1,taken:false},{x:42,z:69,item:8,alarm:2,taken:false},
+  {x:5,y:54,z:13,item:15,alarm:3,taken:false},{x:0,y:-20,z:-19,item:19,alarm:4,taken:false});
  // One eight-box circuit near the drop line, one in the woods and one outside.
  if(!raid){
   for(const [radius,angle] of [[25,.39],[65,0],[101,.39]]){
@@ -93,8 +99,16 @@ function create(ids,duration,mode,roster,map=0){
   s.flights=[[17,59,30,.65],[-62,0,30,.82],[54,-50,30,1],[0,57,5,1],[42,-22,15,.9],[0,18,45,1]].map(([x,z,wait,end],i)=>({x,z,y:i===3?-20:0,wait,close:duration*end,open:i===5?duration-90:0,name:calls[i],due:0}));
   s.zone.r=182;
   for(const [k,x,z] of [[0,4,49],[1,-22,48],[2,-37,17],[1,37,-25],[0,2,-47]])spawnBug(s,k,x,z);
+  spawnBug(s,0,0,-14,-20);
+  spawnBug(s,0,-9,-19,-20);
  }
  return s;
+}
+const alarmSites=["Honeybell","Clover End","Crown Market","Amber Vault"];
+function alarm(s,p,b){
+ b.rang=s.step;
+ feed(s,alarmSites[b.alarm-1]+" alarm • Cache opened");
+ root.OakBots.noise(s,p,"alarm");
 }
 function gunBox(s,b){
  return !!(s.field&&!s.raid&&b&&Object.hasOwn(R.guns,loot[b.item]));
@@ -104,7 +118,7 @@ function placeCases(s,walls){
  const clear=q=>!walls.some(([x,z,w,h])=>h?
    Math.abs(x-q.x)<w+1&&Math.abs(z-q.z)<h+1:flat(q,{x,z})<w+1);
  for(const b of s.boxes){
-  if(!gunBox(s,b)||R.layer(b)||b.taken)continue;
+  if(!gunBox(s,b)||R.layer(b)||b.taken||b.alarm)continue;
   const fits=q=>clear(q)&&!s.boxes.some(o=>o!==b&&!R.layer(o)&&flat(o,q)<3);
   if(fits(b))continue;
   search:for(let r=2;r<=20;r+=2)for(let j=0;j<r*4;j++){
@@ -118,7 +132,7 @@ function placeCases(s,walls){
 }
 function terrain(s,data){
  const first=!s.height;
- for(const key of ["height","pads"])Object.defineProperty(s,key,{value:data[key],configurable:true});
+ for(const key of ["height","pads","layerWalls"])Object.defineProperty(s,key,{value:data[key],configurable:true});
  if(!s.raid&&data.walls)placeCases(s,data.walls);
  for(const p of [...s.boxes,...s.flights,...s.players,...s.bugs])if(!p.y)p.y=ground(s,p);
  if(first&&s.raid)for(const p of s.players)if(p.bot)land(s,p,data.walls);
@@ -244,12 +258,16 @@ function signal(s,p,kind){
 }
 const hazards=[[8,40],[-21,48],[39,-22],[-42,19],[1,-52],
  [-28,-56],[-28,57],[28,-56],[28,57],[-56,44],[0,44],[56,44],[-28,-56],[28,-56],[-35,-22],[24,32]];
-// Match the nine rooms and crossings built by levels.gd, including the two
-// missing links. Route on a separate raster per layer.
+// Match the rooms, crossings and the two paths around each brood island.
+// The canopy still has a gap west of Crown Market.
 function deck(layer,x,z,broken=[]){
  const dx=Math.min(Math.abs(x+56),Math.abs(x),Math.abs(x-56));
  const dz=Math.min(Math.abs(z+56),Math.abs(z-18),Math.abs(z-57));
  if(dx<=7&&dz<=7)return true;
+ if(layer===2&&z>=-49&&z<=11){
+  const across=Math.abs(x),along=Math.abs(z+19);
+  if(across<=2.5||(across<=11&&along<=20))return !(across<6.36&&along>7.64&&along<15.36);
+ }
  if(layer===1&&Math.abs(z+56)<3&&Math.abs(Math.abs(x)-28)<2&&broken.includes(x<0?12:13))return false;
  if(dx<2.5&&z>=-56&&z<=57)return !(layer===2&&Math.abs(x)<3&&z<18);
  if(dz<2.5&&Math.abs(x)<=56)return !(layer===1&&Math.abs(z-18)<3&&x<0);
@@ -317,7 +335,7 @@ function accept(s,id,m){
  }
  if(op==="openGun"){
   const box=Number.isInteger(n)&&n>=0?s.boxes[n]:null;
-  if(gunBox(s,box)&&!box.taken&&R.dist(p,box)<=2.8&&R.clear(s,p,box))R.takeBox(s,p,n);
+  if((gunBox(s,box)||box?.alarm)&&!box.taken&&R.dist(p,box)<=2.8&&R.clear(s,p,box))R.takeBox(s,p,n);
   return;
  }
  if(op==="armour"&&Number.isInteger(n)&&n>=0&&n<=140){p.armour=n;return}
@@ -392,6 +410,30 @@ function tactic(s,p,mate,safe){
    return {goal:exit,stop:1.8};
   }
  }
+ // Investigate only a fixed alarm location, never the looter's live pose.
+ if(!extracting&&safe(p)){
+  const alert=near(s.boxes.filter(b=>b.alarm&&b.taken&&s.step-b.rang<240&&
+    R.layer(b)===layer&&safe(b)&&flat(p,b)<40&&b.by!==p.id));
+  if(alert&&flat(p,alert)>2)return {goal:alert,stop:1.8,speed:.82};
+ }
+ // Two raiders favour a marked weapon over ordinary boxes while the ring
+ // is wide. Keep their detour bounded so a contested case cannot trap them.
+ if((p.style===5||p.style===6)&&!extracting&&p.bag.length<8&&s.zone.r>55&&safe(p)&&s.step<1100){
+  const prize=s.boxes.find(b=>b.alarm===(p.style===5?3:4)&&!b.taken&&safe(b));
+  if(prize){
+   if(layer===R.layer(prize))return {goal:prize,stop:.45,speed:.85};
+   if(!layer&&s.step>(p.lift||0)){
+    const lift=near(gates.filter(g=>g.target===R.layer(prize)&&safe(g)&&flat(p,g)<38));
+    if(lift){
+     if(flat(p,lift)<1.8){
+      Object.assign(p,lift.dest);p.lift=s.step+260;
+      return {goal:lift.dest,stop:1};
+     }
+     return {goal:lift,stop:1,speed:.8};
+    }
+   }
+  }
+ }
  const regroup=mate&&live(mate)&&safe(mate)&&R.layer(mate)!==layer;
  const canLift=s.step>(p.lift||0);
  const search=canLift&&!layer&&p.style===5&&!extracting&&p.bag.length<8&&s.zone.r>45;
@@ -414,9 +456,9 @@ function travel(s,p){
  const high=p.perch>s.step;
  p.y=clamp((p.y??h)+(high?.19:-.22),h,h+4);
 }
-function spawnBug(s,kind,x,z){
+function spawnBug(s,kind,x,z,y=ground(s,{x,z})){
  const hp=[48,72,120,1100][kind];
- s.bugs.push({id:++s.serial,kind,x,z,y:ground(s,{x,z}),hp,max:hp,delay:0,yaw:0});
+ s.bugs.push({id:++s.serial,kind,x,z,y,hp,max:hp,delay:0,yaw:0});
 }
 function insects(s){
  if(!s.queen&&s.elapsed>=s.duration*5/6){
@@ -435,7 +477,8 @@ function insects(s){
   b.yaw=Math.atan2(b.x-q.x,b.z-q.z);
   if(R.dist(q,b)>1.65+b.kind*.36){
    const v=[2.5,3.45,2,2.6][b.kind]/20;
-   b.x-=Math.sin(b.yaw)*v;b.z-=Math.cos(b.yaw)*v;b.y=ground(s,b);
+   b.x-=Math.sin(b.yaw)*v;b.z-=Math.cos(b.yaw)*v;
+   if(!R.layer(b))b.y=ground(s,b);
   }else if(!b.delay&&!q.evading){
    q.cause=["Ant","Spider","Stag","Queen"][b.kind];R.hurt(q,[8,9,14,22][b.kind]);b.delay=22;
   }
@@ -547,6 +590,8 @@ function valid(s,unit){
    [0,1,2,3].includes(b.kind)&&Number.isFinite(b.y)&&Number.isFinite(b.delay)&&Number.isFinite(b.max))||
   !list(s.rounds,6)||s.rounds.length!==6||!s.rounds.every(b=>point(b)&&Number.isFinite(b.r)&&Number.isFinite(b.start)&&Number.isFinite(b.end))||
   !list(s.boxes,s.raid?72:96)||!s.boxes.every(b=>point(b)&&Number.isInteger(b.item)&&loot[b.item]&&
+    (b.alarm===undefined||(Number.isInteger(b.alarm)&&b.alarm>=1&&b.alarm<=alarmSites.length&&
+      (!b.taken||(Number.isInteger(b.rang)&&b.rang>=0&&b.rang<=s.step))))&&
     (b.by===undefined||(Number.isInteger(b.by)&&b.by>=0&&b.by<=23)))||
   !list(s.events,3)||!s.events.every(e=>point(e)&&events.includes(e.name)&&Number.isFinite(e.at))||
   !list(s.pings,14)||!s.pings.every(p=>point(p)&&Number.isInteger(p.kind)&&p.kind>=0&&p.kind<=9)||
@@ -566,5 +611,5 @@ function valid(s,unit){
   new Set(s.players.map(p=>p.id)).size!==s.players.length)return false;
  return R.valid(s);
 }
-root.Field={gunBox,deck,wound,create,ground,terrain,flight,zone,hit,death,feed,accept,live,off,rescue,call,loot,events,before,resolve,valid,tactic,travel};
+root.Field={alarm,gunBox,deck,wound,create,ground,terrain,flight,zone,hit,death,feed,accept,live,off,rescue,call,loot,events,before,resolve,valid,tactic,travel};
 })(globalThis);

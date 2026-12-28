@@ -109,6 +109,11 @@ func draw(ui):
 			if title in ["Abandoned Outpost","Mushroom Grove","The Fallen Log"]: label.y=p.y+23
 			label.x=clampf(label.x,box.position.x+62,box.end.x-62)
 			ui.label_at(label,title,MILK,17)
+	for i in 2:
+		var sites=ui.arena.sites
+		var at=center+sites.POINTS[i]*k
+		preload("res://scripts/ui/site_map.gd").alarm_icon(ui,at,9,-1)
+		ui.label_at(at+Vector2(0,26),sites.NAMES[i],MILK,16)
 	ui.draw_line(here,pin,GOLD,3,true)
 	ui.draw_arc(pin,16,0,TAU,32,GOLD,5,true)
 	ui.draw_circle(pin,7,MILK)
@@ -120,6 +125,7 @@ func draw(ui):
 	ui.label_at(mid-Vector2(0,164),"EAGLE DROP",GOLD,40)
 	ui.label_at(mid-Vector2(0,105),"Tap ahead on the route",MILK,21)
 	ui.label_at(mid-Vector2(0,76),"to set your jump point.",MILK,21)
+	ui.label_at(mid+Vector2(0,272),"!   Alarmed weapon caches",Color("ffab56"),17)
 	ui.label_at(mid-Vector2(0,12),"AUTO JUMP" if target==END else "MARKED JUMP",accent,18)
 	ui.label_at(mid+Vector2(0,41),"%.1f s"%maxf(0,(target-s.step)/20.0),MILK,46)
 	var button=jump_button(ui.size)

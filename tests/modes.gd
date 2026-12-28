@@ -159,6 +159,23 @@ func run():
 			box.taken=true
 			r.contextual()
 			assert(r.case_near!=index)
+		# The same manual interaction opens the new chests in both modes.
+		var saved=r.player.position
+		assert(r.sites.host_cases.size()==4)
+		for id in range(1,5):
+			var index=r.sites.host_cases[id]
+			var entry=sq.state.boxes[index]
+			assert(r.sites.POINTS[id-1]==Vector2(entry.x,entry.z))
+			assert(r.sites.GUNS[id-1]==sq.FINDS[int(entry.item)])
+			r.player.position=sq.pos(entry)+Vector3.BACK*1.2
+			r.contextual()
+			assert(r.case_near==index and r.prompt.begins_with("Alarmed"))
+			r.interact()
+			assert(room.orders.back()==["openGun",index])
+			entry.taken=true
+			entry.rang=sq.state.step
+			assert(r.sites.status(r,id)==12)
+		r.player.position=saved
 		s.broken=[5,12,14]
 		s.cones=[{"id":14,"x":-34,"z":-22,"y":0}]
 		s.players[0].airborne=false
@@ -228,7 +245,8 @@ func run():
 			for n in 3: await physics_frame
 			assert(not sq.finished() and not sq.banked)
 		if s.raid:
-			assert(r.insects.size()==5)
+			assert(r.insects.size()==7)
+			assert(s.bugs.filter(func(b): return b.kind==0 and b.y== -20).size()==2)
 			var fallen=s.players.back()
 			fallen.hp=0
 			fallen.bleed=300
@@ -237,7 +255,7 @@ func run():
 			s.step+=1
 			for n in 3: await physics_frame
 			assert(r.feedback.marker=="kill" and r.feedback.numbers.back().total==bug.hp)
-			assert(r.insects.size()==4 and r.units[int(fallen.id)].collision_layer==2)
+			assert(r.insects.size()==6 and r.units[int(fallen.id)].collision_layer==2)
 		if kind in ["solo","raid"]:
 			var stable=await check_dive_heading(r)
 			if not stable:
