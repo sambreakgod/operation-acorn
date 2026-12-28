@@ -31,6 +31,7 @@ func draw_boundary(unit):
 	var center=Vector2(state.zone.x,state.zone.z)
 	var here=Vector2(unit.x,unit.z)
 	var gap=center.distance_to(here)-state.zone.r
+	if main.match_active and arena.relaxed and state.timer<=0: return
 	if gap>0:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("1a75fa29"))
 		var direction=here.direction_to(center)
@@ -1097,6 +1098,7 @@ func draw_field():
 	elif not main.hud.guide.is_empty():
 		var guide=main.hud.guide
 		var line=guide.label+("  •  %dm"%guide.distance if guide.has("distance") else "")
+		if not state.raid and state.left<=3: line="FINAL %d  •  "%state.left+line
 		# The zone warning already explains unsafe ground.
 		if guide.kind!="danger" or guide.label.begins_with("Lift"):
 			label_at(Vector2(x,116),line,GOLD if guide.kind=="loot" else COLORS[0],17)

@@ -96,3 +96,40 @@ static func circle_goal(here,zone,pads):
 	var path=route(here,target,pads)
 	if path.is_empty(): return {}
 	return goal(here,path,"Return to safe circle","danger","Stay inside the blue ring")
+
+# The host moves the centre and radius linearly between nested circles.
+# Look ahead through a short loot detour, including a stage transition.
+static func forecast(state,seconds):
+	var start=state.zone
+	var at=state.elapsed
+	var until=at+seconds
+	for i in range(int(state.stage),state.rounds.size()):
+		var ring=state.rounds[i]
+		if until<=ring.start: return start
+		if until>=ring.end:
+			start=ring
+			at=ring.end
+			continue
+		var begin=maxf(at,ring.start)
+		var t=clampf((until-begin)/maxf(.001,ring.end-begin),0,1)
+		return {"x":lerpf(start.x,ring.x,t),"z":lerpf(start.z,ring.z,t),"r":lerpf(start.r,ring.r,t)}
+	return start
+
+static func swarm_goal(here,state,pads):
+	if state.timer<=0: return goal_notice("Sudden death","No safe ground")
+	var safe=circle_goal(here,state.zone,pads)
+	if not safe.is_empty(): return safe
+	var ring=state.rounds[int(state.stage)]
+	var before=ring.start-state.elapsed
+	var gap=Vector2(here.x-ring.x,here.z-ring.z).length()-ring.r
+	if gap<=0 or before>maxf(15,gap/PACE+5): return {}
+	var next=circle_goal(here,ring,pads)
+	if next.is_empty(): return {}
+	next.kind="move"
+	var target="last centre" if ring.r==0 else "next circle"
+	next.label=next.label.replace("Return to safe circle","Move to "+target)
+	next.detail="Swarm moves in %ds"%ceili(before) if before>0 else "Swarm closing • %ds"%maxi(0,ceili(ring.end-state.elapsed))
+	return next
+
+static func goal_notice(title,detail):
+	return {"kind":"notice","label":title,"detail":detail}

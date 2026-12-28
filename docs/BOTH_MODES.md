@@ -92,7 +92,7 @@ The optional microphone is available through **Signal** in private two-person Ex
 
 - Easy or Relaxed solo Extraction: collect the nearby forward supply crate, then follow the recommended open bird pickup. The green arrow points to the next lift when the exit is on another level.
 - Field Extraction: only callable or inbound pickups are recommended. A battery or seeds are required to call the special exits; an already inbound pickup does not require a second payment. The map labels closed and locked pickups.
-- Relaxed Last Team Standing Solo: after landing, gold guidance points to nearby unopened gun boxes inside the safe circle while you have a starter weapon. If you leave the safe circle, returning to safety takes priority.
+- Relaxed Last Team Standing Solo: after landing, gold guidance points to nearby unopened gun boxes inside the safe circle while you have a starter weapon. The guide skips boxes that will be near or beyond the Swarm edge in 20 seconds. If you are outside the next circle, guidance switches to moving in at least 15 seconds before it starts shrinking, earlier for longer journeys. Returning to safety takes priority once you are outside the current circle.
 - Distances are estimates to the waypoint, not collision-aware routes. Follow the paths around trees, walls and gaps; use the map if you cannot reach the marker directly.
 
 ## Verification

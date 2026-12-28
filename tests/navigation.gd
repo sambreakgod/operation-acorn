@@ -59,4 +59,30 @@ func run():
 	guide=Nav.circle_goal(Vector3(30,0,0),zone,[])
 	assert(guide.kind=="danger" and guide.point==Vector3(12,0,0) and guide.distance==18)
 	print("PASS nearby same-level loot, safe-circle filtering and return waypoint")
+	var s={"elapsed":0.0,"timer":100,"stage":0,"zone":{"x":0,"z":0,"r":100},
+		"rounds":[{"x":10,"z":0,"r":60,"start":30,"end":50},
+			{"x":20,"z":0,"r":0,"start":60,"end":100}]}
+	here=Vector3(-60,0,0)
+	assert(Nav.swarm_goal(here,s,[]).is_empty())
+	assert(Nav.forecast(s,20).r==100)
+	s.elapsed=20
+	var predicted=Nav.forecast(s,20)
+	assert(predicted.x==5 and predicted.r==80)
+	assert(Nav.supply_goal(Vector3(-50,0,0),[{"point":Vector3(-74,0,0),"label":"Risky"}],predicted,45).is_empty())
+	guide=Nav.swarm_goal(here,s,[])
+	assert(guide.kind=="move" and guide.detail=="Swarm moves in 10s")
+	assert(Nav.swarm_goal(Vector3.ZERO,s,[]).is_empty())
+	assert(Nav.swarm_goal(Vector3(-110,0,0),s,[]).kind=="danger")
+	s.elapsed=40
+	s.zone=predicted
+	assert(Nav.forecast(s,5).r==70 and Nav.forecast(s,30).r==45)
+	assert(Nav.swarm_goal(here,s,[]).detail=="Swarm closing • 10s")
+	s.stage=1
+	s.elapsed=55
+	s.zone=s.rounds[0]
+	here=Vector3.ZERO
+	assert(Nav.swarm_goal(here,s,[]).label=="Move to last centre")
+	s.timer=0
+	assert(Nav.swarm_goal(here,s,[]).label=="Sudden death")
+	print("PASS moving centre, early warnings, loot forecast, transitions and sudden death")
 	quit()
