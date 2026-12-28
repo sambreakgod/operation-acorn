@@ -94,6 +94,22 @@ func run():
 		assert((r.forest.bark.get_shader_parameter("autumn")==true)==r.forest.autumn)
 		assert(r.world.targets.size()==16)
 		assert(r.riding==(not s.raid))
+		if s.raid:
+			var position=r.player.position
+			var bag=sq.my_unit.bag.duplicate()
+			var pigeon=sq.state.flights[4]
+			r.player.position=sq.pos(pigeon)
+			sq.my_unit.bag=[]
+			assert(not r.navigation().label.contains("Pigeon"))
+			sq.my_unit.bag=[11]
+			assert(r.navigation().label=="Call Pigeon")
+			sq.my_unit.bag=[]
+			pigeon.due=sq.state.elapsed+15
+			assert(r.navigation().label=="Stay in ring" and r.navigation().inbound)
+			pigeon.due=0
+			sq.my_unit.bag=bag
+			r.player.position=position
+		elif r.riding: assert(r.navigation().is_empty())
 		if r.riding:
 			# All riders share the same seat until their individual drop.
 			# Hold the host still for a few frames, as on a slow web client.
@@ -139,6 +155,10 @@ func run():
 					if not r.landing: break
 				assert(not r.landing and r.player.collision_mask==3)
 				assert(room.orders.count(["landed",0])==1)
+				var saved_zone=sq.state.zone
+				sq.state.zone={"x":r.player.position.x+60,"z":r.player.position.z,"r":25}
+				assert(r.navigation().kind=="danger")
+				sq.state.zone=saved_zone
 				s.players[0].botGrace=12
 				s.step+=1
 				for frame in 3: await physics_frame

@@ -755,7 +755,7 @@ func settings():
 	label("Icons around the crosshair show where sounds came from, even on mute.",390,455,798,17,FAINT)
 	var relaxed=profile.relaxed_enabled(main.controls.mobile)
 	button("Relaxed solo   •   "+("On" if relaxed else "Off"),91,503,277,toggle_relaxed,relaxed)
-	label("Next solo game • Smoother touch controls, easier aim, gentler enemies and healing.",390,516,823,17,FAINT)
+	label("Next solo game • Easier controls, gentler enemies, healing and navigation help.",390,516,823,17,FAINT)
 	label("Set Assist to 0 to disable aim help. Auto fire requires a visible target while aiming. Explosives stay manual.",95,554,1090,17,FAINT)
 	if main.adaptive: label("On slower devices, resolution, shadows and decoration adjust to your FPS target.",95,579,1090,17,FAINT)
 

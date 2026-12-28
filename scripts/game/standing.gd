@@ -636,8 +636,7 @@ func contextual():
 		if b.due>0:
 			prompt="Boarding in %ds"%maxi(0,ceili(b.due-clock.elapsed))
 		elif b.open>clock.elapsed or b.close<clock.elapsed+b.wait: prompt="Exit closed"
-		elif i==3 and 5 not in squad.my_unit.bag: prompt="Need a battery for the tunnel"
-		elif i==4 and 11 not in squad.my_unit.bag: prompt="Find seeds for the pigeon"
+		elif flight_locked(i): prompt="Need a battery for the tunnel" if i==3 else "Find seeds for the pigeon"
 		else:
 			exit_near=i
 			prompt="Call "+b.name+"   •   %ds"%b.wait
@@ -658,3 +657,33 @@ func interact():
 		squad.bridge.command("call",exit_near)
 		return
 	super.interact()
+
+func flight_locked(i):
+	return (i==3 and 5 not in squad.my_unit.bag) or (i==4 and 11 not in squad.my_unit.bag)
+
+func navigation():
+	if not field or riding or landing or squad.my_unit.hp<=0 or squad.finished(): return {}
+	var s=squad.state
+	var mine=squad.my_unit
+	var p=player.position
+	if evacuation:
+		var choices=[]
+		for i in s.flights.size():
+			var b=s.flights[i]
+			choices.append({"point":squad.pos(b),"name":b.name,"wait":b.wait,"close":b.close,
+				"available":b.open<=s.elapsed and s.elapsed+b.wait<=b.close,
+				"locked":flight_locked(i),"due":b.due,"grace":4})
+		return Navigator.exit_goal(p,levels.pads,choices,s.elapsed)
+	if not relaxed: return {}
+	var safe=Navigator.circle_goal(p,s.zone,levels.pads)
+	if not safe.is_empty(): return safe
+	if player.weapon in ["Sling","Pistol"] and mine.bag.size()<case_capacity():
+		var boxes=[]
+		for b in s.boxes:
+			if b.taken or b.has("alarm"): continue
+			var id=squad.FINDS[int(b.item)]
+			if id not in Catalog.GUNS or id in ["Pistol","Sling"]: continue
+			boxes.append({"point":squad.pos(b),"label":"Find "+Catalog.title(id),"detail":"Use to open gun box"})
+		var loot=Navigator.supply_goal(p,boxes,s.zone,45)
+		if not loot.is_empty(): return loot
+	return {}

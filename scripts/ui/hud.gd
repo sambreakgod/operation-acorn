@@ -19,6 +19,7 @@ var mapping=false
 var chart=0
 var layout=preload("res://scripts/ui/touch_layout.gd").new()
 var inset=Vector2.ZERO
+var guide={}
 
 var frame_box=StyleBoxFlat.new()
 var track=StyleBoxFlat.new()
@@ -100,6 +101,7 @@ func headline(y,line,tint,px,bounds):
 	text_at(Vector2(center-half,y),line,tint,px)
 
 func _draw():
+	guide={}
 	if not is_instance_valid(raid): return
 	if raid.outcome=="Extracted":
 		var h=64.0*smoothstep(0,.36,raid.flight.DURATION-raid.ending)
@@ -122,6 +124,16 @@ func _draw():
 		return
 	if mapping:
 		draw_map()
+		guide=raid.navigation()
+		if guide.has("point"):
+			var extent=85 if chart else Oakwood.LIMIT
+			var scale_map=minf(size.y-116,size.x-600)/(2.0*extent)
+			var tint=GOLD if guide.kind=="loot" else MINT
+			if raid.levels.layer(guide.point)==chart:
+				var waypoint=size*.5+Oakwood.flat(guide.point)*scale_map
+				draw_arc(waypoint,17,0,TAU,32,INK,7,true)
+				draw_arc(waypoint,17,0,TAU,32,tint,3,true)
+			headline(35,guide.label,tint,19,Vector2(315,size.x-315))
 		return
 	var player=raid.player
 	var clock=raid.clock
@@ -136,6 +148,7 @@ func _draw():
 		draw_rect(Rect2(Vector2.ZERO,size),Color(.88,.13,.08,a))
 	if player.hp>0:
 		Encounters.threats(self,raid,mid)
+	guide=raid.navigation()
 	minimap(player,clock)
 	var info=left+213
 	if clock.beacon==-1:
@@ -162,7 +175,7 @@ func _draw():
 	if raid.standing:
 		var zone=raid.squad.state.zone
 		offset=Oakwood.at(Vector2(zone.x,zone.z))-player.position
-		if Oakwood.flat(offset).length()>zone.r and player.ads<.5: guide_arrow(offset,MINT)
+		if not raid.evacuation and guide.is_empty() and Oakwood.flat(offset).length()>zone.r and player.ads<.5: guide_arrow(offset,MINT)
 		if raid.field:
 			headline(top+31,raid.squad.headline(),GOLD,18,header)
 		else: headline(top+31,"LAST TEAM STANDING   •   %d teams"%raid.squad.state.left,GOLD,19,header)
@@ -179,6 +192,9 @@ func _draw():
 					offset=pad.p-player.position
 		if player.ads<.5 and offset.length()>1: guide_arrow(offset,GOLD)
 		headline(top+31,goal+"   %dm"%offset.length(),GOLD,18,header)
+	elif not guide.is_empty() and clock.beacon==-1:
+		var tint=GOLD if guide.kind=="loot" else MINT
+		headline(top+31,guide.label+("  %dm"%guide.distance if guide.has("distance") else ""),tint,18,header)
 	elif raid.levels.layer(player.position) and clock.beacon==-1:
 		var lift=raid.levels.nearest(player.position)
 		offset=lift.p-player.position
@@ -197,12 +213,14 @@ func _draw():
 	elif clock.beacon==-1:
 		headline(top+31,"◆ "+raid.vaults.calls[index]+"  %dm"%offset.length(),MINT,20,header)
 	if clock.beacon!=-1:
-		if player.ads<.5 and raid.easy and offset.length()>4: guide_arrow(offset,MINT)
+		if guide.is_empty() and player.ads<.5 and raid.easy and offset.length()>4: guide_arrow(offset,MINT)
 		var secs=clock.arrival-clock.elapsed
 		var bx=info+148
 		plate(Vector2(info,top),Vector2(296,67))
-		text_at(Vector2(bx,top+30),("Hold the ring" if offset.length()<=4 else "Return to the ring")+"    /    %02d s"%ceil(secs),MINT,19,true)
+		text_at(Vector2(bx,top+30),("Hold the ring" if offset.length()<=4 else ("Use lift" if guide.has("point") and guide.point!=raid.forest.beacons[clock.beacon].position else "Return to the ring"))+"    /    %02d s"%ceil(secs),MINT,19,true)
 		bar(Vector2(bx-132,top+47),264,1-secs/30,MINT)
+	if guide.has("point") and guide.distance>2 and player.ads<.5:
+		guide_arrow(guide.point-player.position,GOLD if guide.kind=="loot" else MINT)
 	if is_instance_valid(raid.queen) and not raid.queen.dead:
 		text_at(Vector2(x,top+142),"THE ANT QUEEN",RED,18,true)
 		bar(Vector2(x-160,top+151),320,raid.queen.hp/raid.queen.cfg[0],RED)
@@ -604,6 +622,9 @@ func draw_map():
 			if not raid.rescue.available(raid,i):
 				line+="  closed"
 				tint=RED
+			elif raid.rescue.locked(raid,i)!="":
+				line+="  locked"
+				tint=RED
 			else: line+="  "+RaidClock.stamp(raid.rescue.ends(raid,i)-raid.rescue.delay(i)-raid.clock.elapsed)
 		text_at(center+Oakwood.flat(raid.forest.beacons[i].position)*scale_map,line,tint,16,true)
 	SiteMap.atlas(self,center,scale_map)
@@ -674,7 +695,7 @@ func minimap(player,clock):
 		else: draw_line(center+d*84,center+d*(99 if i%3==0 else 91),Color("b2ddd5"),2)
 	if raid.standing:
 		var zone=raid.squad.state.zone
-		draw_circle(center+(projection*(Vector2(zone.x,zone.z)-origin)).limit_length(74),5,MINT)
+		if not raid.evacuation: draw_circle(center+(projection*(Vector2(zone.x,zone.z)-origin)).limit_length(74),5,MINT)
 		for unit in raid.squad.state.players:
 			if unit.out or unit.id==raid.squad.me or raid.levels.layer(raid.squad.pos(unit))!=raid.levels.layer(player.position): continue
 			var body=raid.units.get(int(unit.id))
@@ -729,6 +750,14 @@ func minimap(player,clock):
 			event_icon(center+(projection*(Oakwood.flat(pos)-origin)).limit_length(68),false)
 		if raid.events.hunting():
 			event_icon(center+(projection*(Oakwood.flat(raid.events.champion.position)-origin)).limit_length(68),true)
+	if raid.standing and raid.evacuation:
+		for i in raid.squad.state.flights.size():
+			var exit=raid.squad.state.flights[i]
+			var point=raid.squad.pos(exit)
+			if world.layer(point)!=level: continue
+			if not exit.due and (raid.squad.state.elapsed<exit.open or raid.squad.state.elapsed+exit.wait>exit.close or raid.flight_locked(i)): continue
+			var delta=projection*(Oakwood.flat(point)-origin)
+			text_at(center+delta.limit_length(74)+Vector2(0,6),"◆",GOLD if exit.due else MINT,18,true)
 	for lift in world.pads:
 		if world.layer(lift.p)!=level: continue
 		var delta=projection*(Oakwood.flat(lift.p)-origin)
