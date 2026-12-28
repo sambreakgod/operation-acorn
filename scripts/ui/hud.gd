@@ -306,7 +306,12 @@ func _draw():
 	elif raid.stealth.hidden: status.append("Hidden")
 	elif raid.stealth.close: status.append("Stay low" if raid.stealth.exposed<=0 else "Exposed")
 	elif raid.stealth.quiet: status.append("Sneaking")
-	if player.recovering(): status.append("Recovering")
+	if raid.standing and raid.relaxed:
+		var mine=raid.squad.my_unit
+		var grace=int(mine.get("botGrace",0))
+		if grace>0: status.append("Safe from bots %ds • Firing ends protection"%grace)
+		elif mine.get("recovering",false): status.append("Recovering")
+	elif player.recovering(): status.append("Recovering")
 	if player.gliding: status.append("Gliding")
 	if player.peeking: status.append("Peek")
 	if player.focus>.94: status.append("Steady")

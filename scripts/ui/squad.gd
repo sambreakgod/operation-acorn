@@ -269,7 +269,7 @@ func _ready():
 func patrol():
 	if not bridge: return
 	waiting=true
-	bridge.patrol()
+	bridge.patrol(main.profile.relaxed_enabled(main.controls.mobile))
 
 func lobby():
 	if not bridge:

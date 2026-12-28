@@ -111,6 +111,7 @@ function shoot(s,p,fire,focus){
    // already approved shot to a different rival who just came into view.
    if(focus&&focus.id!==(q.team===undefined?-q.id:q.id))continue;
    if(s.field&&(q.airborne||q.out||q.boarded))continue;
+   if(s.guided&&p.bot&&Field.sheltered(s,q))continue;
    if(!q.hp||q.hp<0||q.team===p.team||s.bots&&q.evading||s.field&&q.hidden&&dist(p,q)>3)continue;
    const d=dist(p,q);
    if(d<best&&clear(s,p,q)){target=q;best=d}
@@ -123,7 +124,9 @@ function shoot(s,p,fire,focus){
  if(target.team!==undefined){
    const solo=s.bots&&p.bot&&!target.bot&&!s.players.some(q=>!q.bot&&q!==target);
    if(s.field){
-     const accurate=p.style===2?.86:.68;
+     const relaxed=s.guided&&p.bot&&!target.bot;
+     if(relaxed)Field.combat(s); // Even a near miss interrupts recovery.
+     const accurate=(p.style===2?.86:.68)*(relaxed?.6:1);
      if(Math.random()<accurate)Field.hit(s,p,target,damage);
      else{
        // A miss should pass by the target instead of terminating on it.

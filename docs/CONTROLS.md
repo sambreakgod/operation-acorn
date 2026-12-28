@@ -30,6 +30,8 @@ Tap the minimap for the full map. Tap your weapon to switch. Use appears by beac
 
 ![Simple mobile controls in Oakwood](images/simple.png)
 
+**Relaxed solo** is on by default for touch devices. In solo Extraction and Last Team Standing Solo, small thumb movements steer more gently and a shorter push reaches a full run. Fast swipes still turn at full speed. Shots kick less and near misses get more help on visible targets. Set **Assist** to 0 to disable target correction and aim slowdown, or turn off **Settings → Relaxed solo** for the original handling and difficulty on your next match.
+
 **Full touch layout** uses the left stick or a floating movement origin. Push beyond the ring towards the arrows to sprint. The camera turns behind your direction of travel. Aiming, firing or swiping gives manual steering until you release the stick. Swipe open space on the right to look. Tap Aim to look down the sights and tap Exit to return to third person, or hold Aim and release it. Hold the gold trigger to fire and drag it to track targets. Tap NEXT to cycle weapons. Tap SWAP to draw the weapon shown. SIDE changes shoulder. Duck toggles crouch and releases a climb. Jump again to leap from a grip. Tap Use or the interaction prompt to loot or call a bird. Tap + HP to treat injuries. The pause button opens a touch guide. Adjust sensitivity and assistance under Settings. Launch with `godot -- --touch` to inspect the overlay on desktop.
 
 **Settings** control volume, look sensitivity, gamepad and touch aim assistance, roll shake, shadows, 3D resolution and the frame cap. Menus use the platform's default UI navigation. Gamepad focus and physical phone layouts still require device testing.

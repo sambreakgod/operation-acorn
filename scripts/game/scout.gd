@@ -256,7 +256,9 @@ func fill(id):
 	loaded[id]=min(Catalog.GUNS[id].mag,rounds(id))
 
 func aim_friction(speed,strength):
-	return 1.0-.45*clampf(strength*.01,0,1)*(1.0-smoothstep(150,730,speed))
+	var amount=clampf(strength*.01,0,1)
+	if raid and raid.relaxed: amount=sqrt(amount)
+	return 1.0-.45*amount*(1.0-smoothstep(150,730,speed))
 
 func select(id):
 	if id not in slots or (busy>0 and activity!="reload"): return
@@ -278,7 +280,10 @@ func select(id):
 
 func hurt(amount,from,status=""):
 	if hp<=0 or raid.clock.done: return
-	if raid.easy:
+	if raid.relaxed and not raid.standing:
+		amount*=.35 if raid.easy else .6
+		recovery_delay=3.0
+	elif raid.easy:
 		amount*=.5
 		recovery_delay=5.0
 	var soak=min(armor,amount*.6)
@@ -307,15 +312,20 @@ func last_chance():
 	raid.message("Queen heart   •   Last chance! Heal now")
 	return true
 
+func recovery_limit():
+	# In Standing the host owns health, including Solo recovery.
+	if raid.easy: return traits[4]
+	return traits[4]*.75 if raid.relaxed and not raid.standing else 0.0
+
 func recovering():
-	return raid.easy and recovery_delay<=0 and hp>0 and hp<traits[4] and not effects.has("Venom") and not effects.has("Bleed")
+	return recovery_delay<=0 and hp>0 and hp<recovery_limit() and not effects.has("Venom") and not effects.has("Bleed")
 
 func tick(dt,c):
 	timing.tick(dt,self)
-	if raid.easy and hp>0:
+	if (raid.easy or raid.relaxed) and hp>0:
 		recovery_delay=maxf(0,recovery_delay-dt)
 		if recovering():
-			hp=minf(traits[4],hp+dt*6)
+			hp=minf(recovery_limit(),hp+dt*(8 if raid.relaxed else 6))
 	for effect in effects.keys():
 		effects[effect]-=dt
 		if effects[effect]<=0: effects.erase(effect)
@@ -332,7 +342,7 @@ func tick(dt,c):
 	zoom=move_toward(zoom,float(aiming),dt*5.7)
 	# Slow deliberate thumb corrections over a visible target. A fast swipe
 	# still turns at full speed and lifting the thumb stops rotation.
-	if c.get("assist",false) and aiming and is_instance_valid(under_sight) and not under_sight.dead:
+	if (c.get("assist",false) or raid.relaxed) and aiming and is_instance_valid(under_sight) and not under_sight.dead:
 		var look_speed=c.get("look_speed",c.look.length()/maxf(dt,.001))
 		sensitivity*=aim_friction(look_speed,profile.data.options.Assist)
 	var delta_look=c.look*sensitivity*(1-(.68 if weapon=="Precision" and not hatchet else (.54 if profile.bag.has("Sight") else .44))*zoom)
@@ -812,8 +822,10 @@ func follow_heading(dt,c):
 	var steering=1-smoothstep(.04,.83,c.move.normalized().y)
 	var target=stick_yaw-atan2(c.move.x,-c.move.y)*steering
 	# A small thumb correction should not swing the camera through a full turn.
-	var follow=smoothstep(.08,.61,c.move.length())
-	yaw=lerp_angle(yaw,target,1-exp(-8.5*follow*dt))
+	var gentle=c.get("relaxed_touch",false)
+	var follow=smoothstep(.18,.78,c.move.length()) if gentle else smoothstep(.08,.61,c.move.length())
+	var rate=6.5 if gentle else 8.5
+	yaw=lerp_angle(yaw,target,1-exp(-rate*follow*dt))
 	# Convert world travel back into the player's local movement frame.
 	travel_bias=yaw-stick_yaw
 	c.move=c.move.rotated(travel_bias)
@@ -954,12 +966,13 @@ func shoot(assist,automatic=false):
 	var sight=raid.ray(camera.global_position,camera.global_position-camera.global_basis.z*110,3,[get_rid()])
 	var point=sight.get("position",camera.global_position-camera.global_basis.z*110)
 	if automatic: point=tracked.center()
-	elif (assist or raid.easy) and not (sight.get("collider") is Enemy):
+	elif (assist or raid.easy or raid.relaxed) and not (sight.get("collider") is Enemy):
 		point=raid.correct_aim(point,profile.data.options.Assist,w.speed)
 	var spread=deg_to_rad(w.spread)
 	var motion=minf(1,velocity.slide(Vector3.UP).length()/7)
 	var brace_factor=.78 if peeking or (low and slide_time<=0 and not parkour.slide) else 1.0
 	spread*=(1-.16*focus)*brace_factor*(1+.48*motion+bloom*.68)
+	if raid.relaxed and w.pellets==1: spread*=.7
 	if aiming: spread*=.76 if weapon=="Scatter" else .26
 	if aiming and motion<.08 and bloom<.05 and w.pellets==1: spread*=.25
 	if bloom<.02: sequence=0
@@ -970,6 +983,7 @@ func shoot(assist,automatic=false):
 	raid.volley(self,origin,point,w,spread)
 	var impulse=deg_to_rad(w.kick)*brace_factor*(1+.37*bloom)*(.75 if aiming else 1.0)
 	if raid.easy: impulse*=.55
+	if raid.relaxed: impulse*=.7
 	impulse*=1-.24*focus
 	recoil_rate=handling.z
 	recoil_speed+=impulse*recoil_rate*1.375

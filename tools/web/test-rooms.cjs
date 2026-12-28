@@ -49,9 +49,13 @@ async function wait(test){
 (async()=>{
  const h=client(),g=client();
  try{
-  for(const [mode,id] of [["solo","botSolo"],["hard","hard"]]){
-   h.api.patrol();h.click(id);assert.equal(h.read().mode,mode);
+  for(const [mode,id,guided] of [["solo","botSolo",true],["hard","hard",true],["solo","botSolo"]]){
+   h.api.patrol(guided);
+   assert.equal(h.ui("botSolo").textContent,guided?"Solo • Relaxed":"Solo");
+   h.click(id);assert.equal(h.read().mode,mode);
    const first=JSON.parse(h.api.read(-1));
+   assert.equal(first.guided,guided&&mode==="solo"?true:undefined);
+   assert.equal(first.players.filter(p=>p.bot).length,12);
    assert.equal(h.api.read(first.step),"same");
    await wait(()=>h.api.read(first.step)!=="same");
    assert(JSON.parse(h.api.read(first.step)).step>first.step);
@@ -60,7 +64,7 @@ async function wait(test){
   }
   for(const mode of ["duo","versus","raid","coop"]){
    const battle=mode==="duo"||mode==="versus";
-   for(const c of [h,g])battle?c.api.patrol():c.api.open();
+   for(const c of [h,g])battle?c.api.patrol(true):c.api.open();
    h.ui("duration").value=mode==="raid"?"-600":"600";
    h.ui("code").textContent="";
    h.click(mode==="versus"?"versus":battle?"botHost":"host");
@@ -74,6 +78,7 @@ async function wait(test){
     const update=JSON.parse(c.api.read(-1));
     assert.equal(c.api.read(update.step),"same");
     assert.equal(update.mode,mode);
+    assert.equal(update.guided,undefined);
    }
    for(const c of [h,g]){c.api.command("drop");c.api.scout(1,0,63,.5,true,0,false)}
    await wait(()=>g.read().players.filter(p=>!p.bot).every(p=>p.z===63));

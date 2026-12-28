@@ -120,6 +120,7 @@ func set_companion():
 	companion.scale=Vector3.ONE*(.46 if profile.data.pet=="Rabbit" else .62)
 
 func apply_options():
+	controls.relaxed=controls.mobile and raid!=null and raid.relaxed
 	var opts=raid.profile.data.options if raid else profile.data.options
 	AudioServer.set_bus_volume_db(0,linear_to_db(opts.Volume*.01))
 	Engine.max_fps=opts.FPS
@@ -149,6 +150,7 @@ func deploy(entry=0,chapter=-1):
 	home.queue_free()
 	home=null
 	raid=Raid.new()
+	raid.relaxed=chapter<0 and profile.relaxed_enabled(controls.mobile)
 	add_child(raid)
 	raid.start(profile,sfx,entry,chapter)
 	apply_options()

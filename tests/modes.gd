@@ -25,6 +25,8 @@ func check_dive_heading(r):
 	# Keep the movement thumb down while the other thumb double-taps.
 	# A flat platform isolates the steering from branches and uneven ground.
 	var pad=Controls.new()
+	pad.mobile=true
+	pad.relaxed=r.relaxed
 	var canvas=Vector2(1280,720)
 	var dt=1.0/60
 	var p=r.player
@@ -68,10 +70,15 @@ func run():
 	var kit=game.profile.data.kit.duplicate()
 	for kind in ["solo","raid","duo","versus","hard","coop"]:
 		var s=JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("OAK_TEST_DIR")+"/"+kind+".json"))
+		# Even an unexpected flag on a shared match cannot turn on assistance.
+		s.guided=true
 		room.snapshot=s
 		sq.waiting=true
 		for n in 4: await physics_frame
 		var r=game.raid
+		assert(r.relaxed==(kind=="solo"))
+		assert(game.controls.relaxed==(game.controls.mobile and kind=="solo"))
+		assert(r.player.recovery_limit()==0)
 		# Both local field modes share the same temporary detail controller.
 		game.adaptive=true
 		var options=r.profile.data.options.duplicate()
@@ -131,6 +138,12 @@ func run():
 					await physics_frame
 					if not r.landing: break
 				assert(not r.landing and r.player.collision_mask==3)
+				assert(room.orders.count(["landed",0])==1)
+				s.players[0].botGrace=12
+				s.step+=1
+				for frame in 3: await physics_frame
+				assert(sq.my_unit.botGrace==12)
+				s.players[0].botGrace=0
 		if not s.raid:
 			var index=s.boxes.size()-1
 			var box=sq.state.boxes[index]
@@ -273,6 +286,7 @@ func run():
 		await physics_frame
 		assert(game.profile.data.xp==xp)
 		sq.leave_match()
+		assert(not game.controls.relaxed)
 		await process_frame
 		print("PASS ",kind)
 	quit()

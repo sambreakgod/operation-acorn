@@ -2,6 +2,13 @@
 
 Use the web build for Last Team Standing and Online squad. Both use the Oakwood player, camera, saved touch layout, weapons and movement controls. The Easy solo tutorial and Story Mode keep their original encounters.
 
+## Relaxed solo
+
+**Settings → Relaxed solo** starts on with touch controls and off on desktop. Changes apply from the next match. This setting is independent of Easy or Standard, and leaves Story, Hardcore and shared matches unchanged.
+
+- **Solo Extraction** gives you more time to loot. Unalerted enemies have shorter sight range, especially during the first 20 seconds. Rivals hesitate before firing and their shots spread more. Incoming damage drops to 35% of normal on Easy and 60% on Standard. After three seconds without damage, you recover 8 HP per second up to full health on Easy or 75% on Standard. Venom and bleeding pause recovery.
+- **Last Team Standing → Solo** gives you up to 12 seconds after landing before bots can target you. Watch the countdown above your health. Firing ends protection early. Bots spot you later and fire less accurately. After five seconds clear of gunfire and damage inside the circle you recover 4 HP per second up to 75 HP. Healing stops during the final storm stage. All twelve rivals still fight each other normally.
+
 ## Listening for rivals
 
 Turn on **Settings → Visual sound cues** for brief direction icons around the crosshair. The setting starts off and works with the volume down. A paw means footsteps, a burst means a shot, streaks mean a near miss, a circular arrow means a reload, a box means a rival opened a crate and wings mean a pickup bird is close.

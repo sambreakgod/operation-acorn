@@ -9,7 +9,7 @@ const Wardrobe=preload("res://data/wardrobe.gd")
 var path = "user://oakwood.json"
 var data = {
 	"winter":Winter.fresh(),"league":0,"wins":0,"mastery":{}, "lockers":[{}],"trim":"Clover",
-	"sound_cues":false,
+	"sound_cues":false, "relaxed_solo":"auto",
 	"version":1, "easy":true, "quick":false, "auto_fire":false, "auto_sprint":false, "style":Wardrobe.DEFAULT.duplicate(), "camera":0, "pet":"Rabbit", "coins":110, "xp":0, "species":"Red", "pouch":2,
 	"unlocked":["Red","Grey"], "stash":{"Pistol":1,"Seeds":30,"Medkit":1},
 	"kit":{}, "stats":{"harvest":0,"kills":0,"escapes":0,"night":0,"explored":0,"queens":0},
@@ -21,6 +21,9 @@ var secure = {}
 var active = false
 var report = {}
 var save_error = false
+
+func relaxed_enabled(touch):
+	return touch if data.relaxed_solo=="auto" else data.relaxed_solo=="on"
 
 func capacity(items):
 	return Catalog.SPECIES[data.species][0]+data.skills.Scavenging+(Catalog.PACK_BONUS if items.has("Pack") else 0)
@@ -326,6 +329,8 @@ func validated(raw):
 	for key in ["quick","auto_fire","auto_sprint","sound_cues"]:
 		if not raw.has(key): raw[key]=false
 	if not raw.has("easy"): raw.easy=true
+	if not raw.has("relaxed_solo"): raw.relaxed_solo="auto"
+	if raw.relaxed_solo not in ["auto","on","off"]: return false
 	if not raw.has("periods"): raw.periods={}
 	if not raw.has("style"): raw.style=Wardrobe.DEFAULT.duplicate()
 	if not raw.has("camera"): raw.camera=0

@@ -20,12 +20,16 @@ var search_delay=0.0
 var search_side=1
 var hit_recently=false
 
-# Standard solo only. The first sight of a new opponent gives them a
-# moment to dodge. Keep the target stable when two enemies cross paths.
+# Give the player a chance to dodge once per new contact.
+# A switch back to another bot must use that mode's normal reaction time.
 func contact(u,previous):
+	if u.target!=previous:
+		reaction=0.0
+		if u.raid.relaxed and u.target==u.raid.player: reaction=.65
+		elif u.raid.rescue: reaction=.2 if role in ["Hunter","Ambusher"] else .32
+	if not u.raid.rescue: return
 	search_point=null
 	if u.target!=previous:
-		reaction=.2 if role in ["Hunter","Ambusher"] else .32
 		flank_time=0
 		next_flank=.35
 	if role=="Skittish" and u.target==u.raid.player: u.retreat=2.6
@@ -256,7 +260,9 @@ func shoot(u):
 	var mark=u.target.position+Vector3.UP*.68
 	if u.raid.blocked(origin,mark): return
 	var lead=u.target.velocity.slide(Vector3.UP).limit_length(7)*minf(.18,origin.distance_to(mark)/w.speed)*.62
-	u.raid.volley(u,origin,mark+lead,w,.114 if u.weapon=="Scatter" else .07)
+	var spread=.114 if u.weapon=="Scatter" else .07
+	if u.raid.relaxed and u.target==u.raid.player: spread*=1.3
+	u.raid.volley(u,origin,mark+lead,w,spread)
 	Catalog.add(u.gear,w.ammo,-1)
 	magazine-=1
 	if u.weapon=="Rifle" and burst==0:

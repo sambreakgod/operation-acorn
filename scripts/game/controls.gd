@@ -12,6 +12,7 @@ const PAD={"jump":JOY_BUTTON_A,"dodge":JOY_BUTTON_B,"use":JOY_BUTTON_X,"reload":
 	"strike":JOY_BUTTON_LEFT_SHOULDER,"heal":JOY_BUTTON_DPAD_UP,"gadget":JOY_BUTTON_DPAD_DOWN,
 	"grenade":JOY_BUTTON_PADDLE1,"trap":JOY_BUTTON_PADDLE2,"camera":JOY_BUTTON_MISC1,"map":JOY_BUTTON_DPAD_LEFT,"shoulder":JOY_BUTTON_DPAD_RIGHT,"pause":JOY_BUTTON_START,"bag":JOY_BUTTON_BACK}
 var mobile=OS.has_feature("mobile") or (OS.has_feature("web") and DisplayServer.is_touchscreen_available()) or "--touch" in OS.get_cmdline_user_args()
+var relaxed=false
 var fingers={}
 var last_point={}
 var sample_ms={}
@@ -84,10 +85,19 @@ func steer(point):
 	# shouldn't create a long dead journey when reversing direction.
 	if distance>STICK_RADIUS*1.06:
 		origin=point-delta.normalized()*STICK_RADIUS*1.06
-	var strength=clampf((distance-9)/(STICK_RADIUS-9),0,1)
+	var gentle=relaxed and mobile
+	var deadzone=12.0 if gentle else 9.0
+	var run_radius=STICK_RADIUS*(.90 if gentle else 1.0)
+	var strength=clampf((distance-deadzone)/(run_radius-deadzone),0,1)
 	# Ease away from centre, then reach a full run before the sprint gate.
 	strength=lerpf(strength,smoothstep(0,1,strength),.48)
-	stick=delta.normalized()*strength
+	var direction=delta.normalized()
+	if gentle:
+		# Damp sideways wobble on straight runs and keep intentional diagonals.
+		direction.x*=smoothstep(.035,.28,absf(direction.x))
+		direction.y*=smoothstep(.035,.28,absf(direction.y))
+		direction=direction.normalized()
+	stick=direction*strength
 	sprinting=stick.y<-.55 and distance>STICK_RADIUS*(.82 if sprinting else 1.0)
 
 func release(index,canceled):
@@ -134,6 +144,9 @@ func web_event(row, canvas_size):
 func swipe_turn(distance,elapsed):
 	var pace=distance.length()/maxf(elapsed,.001)
 	var gain=.74+.26*smoothstep(60,440,pace)+.32*smoothstep(610,1700,pace)
+	if relaxed and mobile:
+		# Give fine corrections more travel without slowing quick turns.
+		gain*=lerpf(.70,1.0,smoothstep(280,1250,pace))
 	return distance*Vector2(1.78,1.25)*gain
 
 func handle(e,width):
@@ -256,6 +269,7 @@ func sample(dt):
 	var has_pad=not Input.get_connected_joypads().is_empty()
 	cmd.fresh_fire=taps.has("fire") or (has_pad and Input.is_action_just_pressed("fire"))
 	cmd.move=movement
+	cmd.relaxed_touch=relaxed and mobile
 	cmd.looking="look" in fingers.values() and tap_id<0
 	# A thumb can pass through neutral without leaving the stick. Preserve its
 	# manual-look ownership until it is actually lifted.
