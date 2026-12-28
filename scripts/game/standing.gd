@@ -675,7 +675,7 @@ func navigation():
 				"locked":flight_locked(i),"due":b.due,"grace":4})
 		return Navigator.exit_goal(p,levels.pads,choices,s.elapsed)
 	if not relaxed: return {}
-	var safe=Navigator.circle_goal(p,s.zone,levels.pads)
+	var safe=Navigator.swarm_goal(p,s,levels.pads)
 	if not safe.is_empty(): return safe
 	if player.weapon in ["Sling","Pistol"] and mine.bag.size()<case_capacity():
 		var boxes=[]
@@ -684,6 +684,8 @@ func navigation():
 			var id=squad.FINDS[int(b.item)]
 			if id not in Catalog.GUNS or id in ["Pistol","Sling"]: continue
 			boxes.append({"point":squad.pos(b),"label":"Find "+Catalog.title(id),"detail":"Use to open gun box"})
-		var loot=Navigator.supply_goal(p,boxes,s.zone,45)
+		var projected=Navigator.forecast(s,20)
+		if projected.r<=5: return {}
+		var loot=Navigator.supply_goal(p,boxes,projected,45)
 		if not loot.is_empty(): return loot
 	return {}
