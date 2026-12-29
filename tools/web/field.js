@@ -50,10 +50,15 @@ function recover(s){
 }
 function create(ids,duration,mode,roster,map=0,guided=false){
  const raid=["raid","coop"].includes(mode);
- const extra=raid?Math.max(3,10-ids.length):12;
+ const duel=mode==="showdown";
+ if(duel){
+  if(ids[0]!==0||ids.length>2||(ids.length===2&&ids[1]!==1))throw Error("Showdown needs a host and one rival");
+  duration=90;map=0;
+ }
+ const extra=duel?2-ids.length:raid?Math.max(3,10-ids.length):12;
  const npc=Array.from({length:extra},(_,i)=>i+(raid?12:2));
  const s=Holdout.create(ids.concat(npc),duration);
- const solo=mode==="solo"||mode==="versus";
+ const solo=duel||mode==="solo"||mode==="versus";
  const angle=Math.random()*Math.PI*2;
  Object.assign(s,{field:true,bots:true,mode,raid,phase:"standing",feed:[],draw:false,
   broken:[],cones:[],flight:{x:Math.sin(angle),z:Math.cos(angle)},pings:[],rounds:[],events:[],flights:[],exit:-1,
@@ -85,6 +90,18 @@ function create(ids,duration,mode,roster,map=0,guided=false){
  }
  s.left=new Set(s.players.map(p=>p.team)).size;
  s.total=s.left;
+ if(duel){
+  for(const p of s.players){
+   const side=p.team?1:-1;
+   Object.assign(p,{airborne:false,landed:true,x:side*20,z:0,yaw:side*Math.PI/2});
+  }
+  s.zone.r=30;
+  s.boxes=[[0,-12,7],[0,12,13],[-9,0,17],[9,0,17]].map(([x,z,item])=>({x,z,item,taken:false}));
+  s.rounds=[24,18,13,8,4,0].map((r,i)=>({x:0,z:0,r,start:i*15+6,end:(i+1)*15}));
+  // The mower crosses the middle at 32.5s and again at 70.5s.
+  s.events=[15,53].map(at=>({name:"Mower",at,x:-70,z:0}));
+  return s;
+ }
  const shift=[[0,0],[9,-8],[-8,8]][s.map];
  for(const b of s.boxes){b.x+=shift[0];b.z+=shift[1]}
  for(const y of [-20,54])for(const x of [-56,0,56])for(const z of [-56,18,57])s.boxes.push({x,y,z});
@@ -143,8 +160,8 @@ function placeCases(s,walls){
  const clear=q=>!walls.some(([x,z,w,h])=>h?
    Math.abs(x-q.x)<w+1&&Math.abs(z-q.z)<h+1:flat(q,{x,z})<w+1);
  for(const b of s.boxes){
-  if(!gunBox(s,b)||R.layer(b)||b.taken||b.alarm)continue;
-  const fits=q=>clear(q)&&!s.boxes.some(o=>o!==b&&!R.layer(o)&&flat(o,q)<3);
+  if((s.mode!=="showdown"&&!gunBox(s,b))||R.layer(b)||b.taken||b.alarm)continue;
+  const fits=q=>(s.mode!=="showdown"||Math.hypot(q.x,q.z)<23)&&clear(q)&&!s.boxes.some(o=>o!==b&&!R.layer(o)&&flat(o,q)<3);
   if(fits(b))continue;
   search:for(let r=2;r<=20;r+=2)for(let j=0;j<r*4;j++){
    const a=j*Math.PI/(2*r);
@@ -160,7 +177,7 @@ function terrain(s,data){
  for(const key of ["height","pads","layerWalls"])Object.defineProperty(s,key,{value:data[key],configurable:true});
  if(!s.raid&&data.walls)placeCases(s,data.walls);
  for(const p of [...s.boxes,...s.flights,...s.players,...s.bugs])if(!p.y)p.y=ground(s,p);
- if(first&&s.raid)for(const p of s.players)if(p.bot)land(s,p,data.walls);
+ if(first&&(s.raid||s.mode==="showdown"))for(const p of s.players)if(p.bot)land(s,p,data.walls);
 }
 // Avoid trapping a newly placed bot inside a trunk. Never relocate a
 // player or a bot already in play.
@@ -205,9 +222,15 @@ function flight(s,p){
 function zone(s){
  const n=s.rounds.findIndex(r=>s.elapsed<r.end);
  s.stage=n<0?5:n;
- const a=s.stage?s.rounds[s.stage-1]:{x:0,z:0,r:182},b=s.rounds[s.stage];
+ const a=s.stage?s.rounds[s.stage-1]:{x:0,z:0,r:s.mode==="showdown"?30:182},b=s.rounds[s.stage];
  const t=clamp((s.elapsed-b.start)/(b.end-b.start),0,1);
  for(const k of ["x","z","r"])s.zone[k]=a[k]+(b[k]-a[k])*t;
+ if(s.mode==="showdown"&&!s.timer){
+  const best=Math.max(...s.players.map(p=>p.hp));
+  const tied=s.players.every(p=>p.hp===best);
+  for(const p of s.players)if(tied||p.hp<best){p.hp=0;p.cause="Time"}
+  return;
+ }
  if(s.step%20===0)for(const p of s.players)if(live(p)&&(!s.timer||flat(s.zone,p)>s.zone.r)){
   p.cause="Swarm";R.hurt(p,s.timer?[4,5,7,9,12,16][s.stage]:30);
  }
@@ -406,6 +429,7 @@ function accept(s,id,m){
  if(op==="pose"){
   const [,x,y,z,yaw,run,change,dodge,motion]=m;
   if(![x,y,z,yaw,change].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>limit+.01||Math.abs(y)>120||Math.abs(yaw)>3.15||typeof run!=="boolean"||typeof dodge!=="boolean")return;
+  if(s.mode==="showdown"&&Math.hypot(x,z)>30.01)return;
   p.walk+=Math.min(1,flat(p,{x,z}));
   if(y>p.y+.02&&y<p.y+.25&&!p.climbing){p.climbs++;p.climbing=true}
   if(y<=p.y)p.climbing=false;
@@ -611,6 +635,9 @@ function resolve(s){
  }
 }
 function valid(s,unit){
+ if(s?.mode==="showdown"&&(!Array.isArray(s.players)||s.players.length!==2||
+    s.players[0]?.id!==0||s.players[0].bot||s.players[0].team!==0||s.players[1]?.team!==1||
+    s.players[1].id!==(s.players[1].bot?2:1)||s.boxes?.length!==4||s.zone?.r>30))return false;
  const list=(a,n)=>Array.isArray(a)&&a.length<=n;
  let count=0;
  const receipts=p=>p.confirms===undefined||(!p.bot&&list(p.confirms,perShooter)&&
@@ -622,8 +649,8 @@ function valid(s,unit){
    Number.isFinite(r.armour)&&r.armour>=0&&r.armour<=r.amount&&
    typeof r.broke==="boolean"&&typeof r.head==="boolean"&&["","down","kill"].includes(r.result)));
  const point=v=>v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Math.max(Math.abs(v.x),Math.abs(v.z))<=150;
- if(!s||!list(s.broken,hazards.length)||!s.broken.every(n=>Number.isInteger(n)&&n>=0&&n<hazards.length)||s.field!==true||!s.bots||!["solo","hard","duo","versus","raid","coop"].includes(s.mode)||
-  !["won","lost","standing"].includes(s.phase)||![300,600,1800].includes(s.duration)||
+ if(!s||!list(s.broken,hazards.length)||!s.broken.every(n=>Number.isInteger(n)&&n>=0&&n<hazards.length)||s.field!==true||!s.bots||!["solo","hard","duo","versus","raid","coop","showdown"].includes(s.mode)||
+  !["won","lost","standing"].includes(s.phase)||(s.mode==="showdown"?s.duration!==90:![300,600,1800].includes(s.duration))||
   !Number.isInteger(s.step)||s.step<0||!Number.isFinite(s.elapsed)||!Number.isFinite(s.timer)||
   !point(s.zone)||!point(s.flight)||!Number.isInteger(s.stage)||s.stage<0||s.stage>5||
   s.raid!==["raid","coop"].includes(s.mode)||![0,1,2].includes(s.map)||!Number.isFinite(s.zone.r)||

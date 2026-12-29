@@ -65,15 +65,30 @@ module.exports=async function(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
-   for(const query of ['','?stale=1&compat=1']){
+   for(const query of ['','?stale=1&compat=1','?bots&showdown']){
      const page=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true});
      page.on('pageerror',e=>console.error(e.message));
      page.on('console',m=>{if(m.type()==='error'||/SCRIPT ERROR|WebGL context|Godot Engine/.test(m.text()))console.log(m.text().slice(0,250))});
      await page.goto('http://127.0.0.1:'+server.address().port+'/'+(query||'?bots'),{waitUntil:'commit'});
-     if(query)await page.waitForURL(/refresh=/);
+     if(query.includes('stale'))await page.waitForURL(/refresh=/);
      await page.waitForFunction(()=>document.querySelector('canvas')&&(!document.querySelector('#status')||document.querySelector('#status-notice')?.innerText),null,{timeout:60000});
      if(await page.locator('#status').count())throw Error(await page.locator('#status-notice').innerText());
      console.log('Godot web startup passed',query||'compressed');
+     if(query.includes('showdown')){
+       const errors=[];
+       page.on('console',m=>{if(/SCRIPT ERROR/.test(m.text()))errors.push(m.text())});
+       await page.evaluate(()=>{const scout=OakSquad.scout;OakSquad.scout=(...args)=>{window.sawScout=true;return scout(...args)}});
+       await page.locator('#showSolo').click({timeout:60000});
+       await page.waitForFunction(()=>{
+         const raw=OakSquad.read();
+         if(!raw.startsWith('{'))return false;
+         const s=JSON.parse(raw);
+         return s.mode==='showdown'&&s.players.length===2&&s.players[1].bot&&
+           s.step>6&&s.players[0].y!==undefined&&window.sawScout;
+       },null,{timeout:60000});
+       if(errors.length)throw Error(errors.join(' '));
+       console.log('Mobile web Showdown scene and player pose passed');
+     }
      if(!query){
        try{await checkSteering(page)}
        catch(e){

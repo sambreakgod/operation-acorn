@@ -807,6 +807,7 @@ func start_match(snapshot,slot):
 	main.raid=arena
 	arena.setup(self,main.profile,snapshot)
 	forest=arena.forest
+	if arena.showdown: arena.position_duelist(collision_map())
 	clock=arena.clock
 	lens=arena.player.camera
 	main.hud.raid=arena
@@ -978,7 +979,7 @@ func award_field():
 		for id in cargo:
 			var recovered=mini(cargo[id],arena.profile.bag.get(id,0)+arena.profile.secure.get(id,0))
 			if recovered>0: Catalog.add(profile.data.stash,id,recovered)
-	if not state.raid:
+	if not state.raid and not arena.showdown:
 		if winner: profile.data.wins+=1
 		profile.data.league=maxi(0,profile.data.league+int(my_unit.kills)*3+(24 if winner else (6 if my_unit.place<=3 else -4)))
 	profile.data.xp+=xp
@@ -1036,9 +1037,13 @@ func field_input(event):
 		elif click and menu_button(0).has_point(event.position) and not host_lock:
 			if not banked: award_field()
 			else:
+				var solo_duel=arena.showdown and state.players.any(func(p): return p.bot)
 				var raid_again=state.raid
 				leave_match()
-				if raid_again: lobby()
+				if solo_duel:
+					waiting=true
+					bridge.retryShowdown()
+				elif raid_again: lobby()
 				else: patrol()
 		elif not host_lock and (key or menu_button(3).has_point(event.position)):
 			leave_match()
@@ -1096,7 +1101,10 @@ func draw_field():
 		if not lens.is_position_behind(mark): at=lens.unproject_position(mark)
 		at=at.clamp(Vector2(100,160),size-Vector2(100,120))
 		label_at(at,SIGNAL_NAMES[int(pin.kind)]+"  %dm"%me3.distance_to(mark),COLORS[0],19)
-	if my_unit.airborne: label_at(Vector2(x,129),"EAGLE DROP   •   JUMP to glide   •   %ds"%ceili(16-state.elapsed),GOLD,21)
+	if arena.showdown:
+		var warning=state.events.any(func(e): return state.elapsed-e.at>=10 and state.elapsed-e.at<24)
+		label_at(Vector2(x,129),"MOWER   •   Dodge the centre lane!" if warning else "1v1 SHOWDOWN   •   "+RaidClock.stamp(ceili(state.timer)),RED if warning else GOLD,19)
+	elif my_unit.airborne: label_at(Vector2(x,129),"EAGLE DROP   •   JUMP to glide   •   %ds"%ceili(16-state.elapsed),GOLD,21)
 	elif my_unit.hp<=0:
 		label_at(Vector2(x,135),"Spectating   •   Tap to switch   •   P for results" if watching_end else "Spectating your partner" if my_unit.out else "Crawl to your partner   •   %ds"%ceili(my_unit.bleed/20.0),GOLD,21)
 	elif not main.hud.guide.is_empty():
@@ -1117,6 +1125,7 @@ func draw_results():
 		arena.player.model.position.y=.22*abs(sin(t))
 		arena.player.model.rotation.z=.19*sin(t)
 	var title="EXTRACTED" if state.raid and winner else "ABSOLUTELY NUTS!" if winner else "DRAW" if state.draw else "LEFT BEHIND" if state.raid else "TEAM ELIMINATED"
+	if arena.showdown: title="DRAW" if state.draw else "SHOWDOWN WON" if winner else "SHOWDOWN LOST"
 	draw_rect(Rect2(center-Vector2(350,171),Vector2(700,86)),INK)
 	label_at(center-Vector2(0,132),title,GOLD,32)
 	label_at(center-Vector2(0,102),payout,PAPER,18)

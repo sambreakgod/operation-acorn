@@ -62,6 +62,38 @@ async function wait(test){
    h.api.leave();assert.equal(h.api.read(first.step),"");
    console.log("PASS lobby and snapshot cursor",mode)
   }
+  h.api.patrol(true);h.click("showSolo");
+  assert.equal(h.read().mode,"showdown");assert.equal(h.read().players.length,2);
+  assert.equal(h.read().players.filter(p=>p.bot).length,1);
+  h.api.impact(2,150,false);
+  await wait(()=>h.read().phase==="won");
+  h.api.leave();h.api.retryShowdown();
+  assert.equal(h.read().players[1].hp,100);h.api.leave();
+  console.log("PASS solo Showdown and rematch");
+  for(const pickup of [false,true]){
+   for(const c of [h,g])c.api.patrol(true);
+   h.ui("code").textContent="";
+   h.click(pickup?"showPublic":"showHost");
+   await wait(()=>h.ui("code").textContent);
+   g.ui("showCode").value=h.ui("code").textContent;
+   g.click(pickup?"showPublic":"showJoin");
+   await wait(()=>h.ui("launch").disabled===false);
+   h.click("launch");await wait(()=>g.read());
+   for(const c of [h,g]){
+    const s=c.read();
+    assert.equal(s.mode,"showdown");assert.equal(s.duration,90);
+    assert.equal(s.players.length,2);assert(s.players.every(p=>!p.bot&&!p.airborne));
+    assert.notEqual(s.players[0].team,s.players[1].team);
+   }
+   if(pickup){
+    g.api.impact(0,150,false);await wait(()=>g.read().phase==="won");
+    for(const c of [h,g])assert.equal(c.read().players[1].place,1);
+   }else{
+    lastLink.close();await wait(()=>h.api.read()==="lobby"&&g.api.read()==="lobby");
+   }
+   h.api.leave();g.api.leave();
+   console.log("PASS Showdown",pickup?"public result":"private disconnect");
+  }
   for(const mode of ["duo","versus","raid","coop"]){
    const battle=mode==="duo"||mode==="versus";
    for(const c of [h,g])battle?c.api.patrol(true):c.api.open();

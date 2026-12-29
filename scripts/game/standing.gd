@@ -8,6 +8,7 @@ var insects={}
 var partner
 var previous_hp=0.0
 var watch_camera
+var showdown=false
 var field=false
 var evacuation=false
 var drop_map=preload("res://scripts/ui/eagle_map.gd").new()
@@ -54,6 +55,7 @@ func setup(owner_squad,source,snapshot):
 	var kit=MatchProfile.new()
 	kit.data=source.data.duplicate(true)
 	field=snapshot.get("field",false)
+	showdown=snapshot.get("mode","")=="showdown"
 	evacuation=snapshot.get("raid",false)
 	relaxed=field and snapshot.get("mode","")=="solo" and snapshot.get("guided",false)
 	kit.data.quick=snapshot.duration<=600
@@ -99,6 +101,9 @@ func setup(owner_squad,source,snapshot):
 			var pad=Woodland.beacon().attach(forest,squad.pos(b))
 			world.label(pad,b.name,Color("afff86"),2.9)
 		world.build(self,snapshot)
+		if showdown:
+			build_showdown()
+			player.yaw=me.yaw
 		if not evacuation and source.data.wins>0:
 			world.badge(player.model,mini(7,int(source.data.league/100)))
 	previous_hp=player.hp
@@ -106,7 +111,46 @@ func setup(owner_squad,source,snapshot):
 	player.reset_physics_interpolation()
 	watch_camera=Camera3D.new()
 	add_child(watch_camera)
-	message("Find supplies and call any open exit" if evacuation else "Steer your leaf   •   Avoid the Swarm")
+	message("SHOWDOWN   •   Two gun cases   •   Last squirrel standing" if showdown else "Find supplies and call any open exit" if evacuation else "Steer your leaf   •   Avoid the Swarm")
+
+func build_showdown():
+	# A low striped rail marks the permanent edge outside the moving Swarm.
+	var rail=Carve.new()
+	for i in 64:
+		var a=Oakwood.at(Vector2.from_angle(i*TAU/64)*30.5)
+		var b=Oakwood.at(Vector2.from_angle((i+1)*TAU/64)*30.5)
+		rail.beam(a-Vector3.UP*.25,a+Vector3.UP*1.15,.13,.1,"54271c",6)
+		rail.beam(a+Vector3.UP*.82,b+Vector3.UP*.82,.09,.09,"ffb62e" if i%2 else "f05432",6)
+	rail.attach(forest)
+	# Offset paired cover leaves two clear approaches to the gun cases.
+	for side in [-1,1]:
+		for lane in [-1,1]:
+			var base=Oakwood.at(Vector2(side*7,lane*5))
+			var cover=Carve.new()
+			var dims=Vector3(1.3,1.65,3.4)
+			cover.block(Vector3.ZERO,dims,"734025")
+			for h in [-.58,.58]:
+				cover.block(Vector3.UP*h,Vector3(1.38,.16,3.45),"ffbe42")
+			cover.attach(forest,base+Vector3.UP*.75)
+			forest.solid(base+Vector3.UP*.75,dims,true,"stone")
+
+func position_duelist(walls):
+	var origin=Oakwood.flat(player.position)
+	for radius in range(10):
+		for i in 12:
+			var q=origin+Vector2.from_angle(i*TAU/12)*radius
+			var free=true
+			for w in walls:
+				var delta=(q-Vector2(w[0],w[1])).abs()
+				var blocked_here=(delta.x<w[2]+.3 and delta.y<w[3]+.3) if w[3]>0 else delta.length()<w[2]+.3
+				if blocked_here:
+					free=false
+					break
+			if free:
+				player.position=Oakwood.at(q)+Vector3.UP*.4
+				player.view(0)
+				player.reset_physics_interpolation()
+				return
 
 func damage(target,amount,from,friendly,headshot=false,weapon_id=""):
 	if not friendly or target.dead or not target.has_meta("seat"): return
@@ -573,6 +617,10 @@ func tick(dt,c):
 			drop_cinematic=false
 		player.entry_view=smoothstep(0,1.15,release_time) if drop_cinematic else 0.0
 	super.tick(dt,c)
+	if showdown:
+		var bounded=Oakwood.flat(player.position).limit_length(30.0)
+		player.position.x=bounded.x
+		player.position.z=bounded.y
 	if release_time>0:
 		release_time=maxf(0,release_time-dt)
 		drop_bird.flap(dt)
@@ -583,6 +631,9 @@ func tick(dt,c):
 			drop_bird.queue_free()
 	if field:
 		world.bounce(self)
+		if showdown:
+			location="Showdown"
+			return
 		if levels.update(self,dt): return
 		location=world.MAPS[int(squad.state.map)]
 		for name_ in Oakwood.DENS:
