@@ -834,7 +834,15 @@ func match_frame(snapshot):
 			crate.position=place
 			crate.reset_physics_interpolation()
 		if crate.visible==state.boxes[i].taken: crate.visible=not state.boxes[i].taken
+		if state.boxes[i].has("stock"):
+			var tag=crate.get_meta("stock_label",null)
+			if tag: tag.text="SUPPLY CRATE   •   %d stacks"%state.boxes[i].stock.size()
 	rival_cargo()
+	if main.menus.state=="Crate":
+		if main.menus.crate_index>=state.boxes.size() or my_unit.hp<=0:
+			main.menus.change("")
+		elif main.menus.crate_revision!=main.menus.Salvage.revision(main.menus):
+			main.menus.refresh()
 	if arena.field:
 		if last_left>3 and state.left<=3 and not state.raid: main.sfx.play("boss")
 		last_left=state.left
@@ -940,7 +948,7 @@ func field_crates():
 			crown.attach(node)
 		if id in Catalog.GUNS:
 			title+="  %d dmg"%Catalog.GUNS[id].damage
-		arena.world.label(node,title,tint,1.58)
+		node.set_meta("stock_label",arena.world.label(node,title,tint,1.58))
 		crates.append(node)
 
 func headline():

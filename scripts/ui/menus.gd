@@ -13,6 +13,9 @@ const Styles=preload("res://data/wardrobe.gd")
 var draft={}
 var shop=0
 var entry_level=0
+var salvage_origin=""
+var crate_index=-1
+var crate_revision=[]
 const Salvage=preload("res://scripts/ui/salvage.gd")
 var room=preload("res://scripts/ui/gear_room.gd").new()
 var bench=preload("res://scripts/ui/crafting.gd").new()
@@ -208,6 +211,7 @@ func refresh():
 			"Gear": field_gear()
 			"Pack","Trading post": inventory()
 			"Salvage": Salvage.page(self)
+			"Crate": Salvage.network_page(self)
 			"Operators": operators()
 			"Skills","Contracts": progress()
 			"Construction": construction()
@@ -217,7 +221,7 @@ func refresh():
 			"Paused": pause_menu()
 			"Story Mode": Harvest.briefing(self)
 			"Results": results()
-		if state!="Results": button("‹   Back",80,606,146,main.back)
+		if state!="Results": button("‹   Leave" if state in ["Salvage","Crate"] else "‹   Back",80,606,146,main.back)
 		if state!="Storage": label(feedback,244,617,630,16,GOLD,heavy)
 	if profile.save_error: label("Save failed   •   Check disk space",835,14,385,16,Color("ff825f"),heavy,2)
 	if first and not Input.get_connected_joypads().is_empty(): first.grab_focus()
@@ -356,12 +360,12 @@ func guide():
 	var touch=main.controls.mobile
 	var rows=[
 		["Move & look","Left stick to move. Swipe to turn. Double-tap right to dive while moving." if touch else "Move with WASD and turn with the mouse."],
-		["Collect supplies","Open the first crate with Use. Tap your weapon to switch." if touch else "Press E at the first crate. Press V to switch weapons."],
+		["Collect supplies","Open the first crate with Use. Choose what to take." if touch else "Press E at the first crate. Choose what to take."],
 		["Fight & climb","Drag Fire to shoot. Hold Jump and push into walls or trees." if touch else "Right click to aim, left click to fire. Hold W and Space to climb walls or trees."],
 		["Keep valuables","Tap Gear → Full pack and move rare items into your secure pouch." if touch else "Press Tab → Full pack and move rare items into your secure pouch."],
 		["Escape","Follow the mint diamond. Call the bird and stay in the ring for 30 seconds."]]
 	if profile.data.easy:
-		rows[1][1]="Walk up to a crate. Ordinary loot goes straight into your bag."
+		rows[1][1]="Tap Use at a crate. Inspect and choose each supply."
 		rows[4][1]="Follow the arrow. Call the bird and stay in the ring for 30 seconds."
 	for i in rows.size():
 		var y=151+i*85
@@ -462,7 +466,7 @@ func deployment():
 	var d=profile.data
 	label("OAKWOOD",83,146,330,39,GOLD,title_font)
 	button("Quick  •  10 min" if d.quick else "Full  •  30 min",452,150,278,toggle_mode.bind(not d.quick))
-	label("Easy    •    Auto loot    •    Half damage    •    Health recovery" if d.easy else "Standard    •    Manual loot    •    8 rivals",85,211,686,21,PAPER,heavy)
+	label("Easy    •    Select loot    •    Half damage    •    Health recovery" if d.easy else "Standard    •    Manual loot    •    8 rivals",85,211,686,21,PAPER,heavy)
 	label("STARTING LEVEL",85,256,650,17,GOLD,heavy)
 	var levels=preload("res://scripts/world/levels.gd")
 	for i in 3:
@@ -583,7 +587,7 @@ func inventory():
 		button("Repair   /   1 scrap",674,606,227,field_repair)
 		if main.raid.rescue: button("Escape leaf",462,606,192,escape_leaf)
 	if raid and main.raid.near:
-		button("Search nearby   ›",915,606,275,Salvage.inspect_loot.bind(self),true)
+		button("Inspect nearby   ›",915,606,275,Salvage.inspect_loot.bind(self),true)
 	if trading:
 		button("Gear room",873,606,153,change.bind("Storage"))
 		button("Workshop",1040,606,155,change.bind("Workshop"))

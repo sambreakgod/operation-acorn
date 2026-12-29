@@ -69,27 +69,33 @@ function down(s,p){
  if(s.field&&medic&&p.revive>=2){medic.revives++;delete p.source;delete p.cause;Field.feed(s,medic.name+" revived "+p.name)}
  if(p.revive>=2){p.hp=55;p.revive=0;p.bleed=0;delete p.helper;delete p.helpUntil}
 }
-function takeBox(s,p,i){
+function takeBox(s,p,i,chosen){
    const b=s.boxes[i];
    if(!b||b.taken||p.bag.length>=(p.kit.includes("Pack")?20:10))return;
-   b.taken=true;p.bag.push(b.item??i);s.teams[p.team]++;
+   const item=s.field?(chosen??Field.stock(b)[0]):b.item??i;
+   if(s.field&&!Field.stock(b).includes(item))return;
+   if(s.field&&b.stock){
+     b.stock.splice(b.stock.indexOf(item),1);
+     b.taken=b.stock.length===0;
+   }else b.taken=true;
+   p.bag.push(item);s.teams[p.team]++;
    if(s.field){
      b.by=p.id;
-     if(b.alarm)Field.alarm(s,p,b);
+     if(b.alarm&&b.rang===undefined)Field.alarm(s,p,b);
    }
    if(!s.field)p.hp=Math.min(100,p.hp+25);
    else if(p.bot){
-     const item=Field.loot[b.item];
-     if(guns[item]){p.gun=item;p.mag=p.ammo=guns[item][2]}
-     if(item==="Vest"||item==="Helmet")p.armour=Math.min(65,p.armour+30);
-     if(item==="Medkit")p.hp=Math.min(100,p.hp+50);
+     const name=Field.loot[item];
+     if(guns[name]){p.gun=name;p.mag=p.ammo=guns[name][2]}
+     if(name==="Vest"||name==="Helmet")p.armour=Math.min(65,p.armour+30);
+     if(name==="Medkit")p.hp=Math.min(100,p.hp+50);
    }
 }
 function collect(s,p){
  const cap=p.kit.includes("Pack")?20:10;
  for(const [i,b] of s.boxes.entries()){
    if(b.taken||p.bag.length>=cap||dist(p,b)>=1.9)continue;
-   if(s.field&&!p.bot&&(Field.gunBox(s,b)||b.alarm))continue;
+   if(s.field&&!p.bot)continue;
    if(s.field&&!clear(s,p,b))continue;
    takeBox(s,p,i);
  }

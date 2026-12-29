@@ -14,6 +14,10 @@ Choose **Last Team Standing → 1v1 Showdown**. Pick **Solo vs bot** for one AI 
 
 Start on foot with pistols in a 60 m woodland ring. Race for the rifle and scattergun, grab grenades and dodge the mower crossing the centre lane. The Swarm closes over 90 seconds. Survive or have the most health at time. Equal health at time is a draw. Showdown does not change league standings. Play again starts another bot fight or returns online players to the lobby.
 
+## Choose crate loot
+
+Press E on desktop or tap Use beside a crate. Check the contents and choose the items you want. In solo Extraction, take one item or a whole stack that fits your pack. In Last Team Standing and online Extraction, select a stack and the host confirms the pickup. Leave the rest for later or another player. Some regular match crates contain a second utility stack; Showdown still has just two gun cases and two grenades. Live matches keep running during inspection.
+
 ## Two-player playtest
 
 1. Open [the game](https://sambreakgod.github.io/operation-acorn/?beta=0.1) on both devices. Check for **Beta 0.1 • Feedback** on the mode screen. Use the same browser each time to keep your local progress.

@@ -125,6 +125,12 @@ function create(ids,duration,mode,roster,map=0,guided=false){
    }
   }
  }
+ // Mixed caches outside Showdown: an existing primary and a modest
+ // utility stack. Keep their positions, gun stock and alarm indices intact.
+ for(const [i,b] of s.boxes.slice(0,12).entries()){
+  const extra=[0,2,11,17][i%4];
+  b.stock=[b.item,extra===b.item?((extra===0)?2:0):extra];
+ }
  const pool=events.slice();
  for(const when of [.17,.42,.67]){
   const a=Math.random()*6.28,r=(1-when)*88;
@@ -151,6 +157,9 @@ function alarm(s,p,b){
  b.rang=s.step;
  feed(s,alarmSites[b.alarm-1]+" alarm • Cache opened");
  root.OakBots.noise(s,p,"alarm");
+}
+function stock(b){
+ return !b||b.taken?[]:b.stock??[b.item];
 }
 function gunBox(s,b){
  return !!(s.field&&!s.raid&&b&&Object.hasOwn(R.guns,loot[b.item]));
@@ -396,9 +405,15 @@ function accept(s,id,m){
   if(s.step-(p.reloadingAt??-10)>=10)p.reloadingAt=s.step;
   return;
  }
+ if(op==="takeCrate"){
+  const box=Number.isInteger(n)&&n>=0?s.boxes[n]:null;
+  if(box&&Number.isInteger(k)&&stock(box).includes(k)&&R.dist(p,box)<=2.8&&R.clear(s,p,box))
+   R.takeBox(s,p,n,k);
+  return;
+ }
  if(op==="openGun"){
   const box=Number.isInteger(n)&&n>=0?s.boxes[n]:null;
-  if((gunBox(s,box)||box?.alarm)&&!box.taken&&R.dist(p,box)<=2.8&&R.clear(s,p,box))R.takeBox(s,p,n);
+  if((gunBox(s,box)||box?.alarm)&&!box.taken&&R.dist(p,box)<=2.8&&R.clear(s,p,box))R.takeBox(s,p,n,box.item);
   return;
  }
  if(op==="armour"&&Number.isInteger(n)&&n>=0&&n<=140){p.armour=n;return}
@@ -659,6 +674,8 @@ function valid(s,unit){
    [0,1,2,3].includes(b.kind)&&Number.isFinite(b.y)&&Number.isFinite(b.delay)&&Number.isFinite(b.max))||
   !list(s.rounds,6)||s.rounds.length!==6||!s.rounds.every(b=>point(b)&&Number.isFinite(b.r)&&Number.isFinite(b.start)&&Number.isFinite(b.end))||
   !list(s.boxes,s.raid?72:96)||!s.boxes.every(b=>point(b)&&Number.isInteger(b.item)&&loot[b.item]&&
+    (b.stock===undefined||(s.mode!=="showdown"&&list(b.stock,2)&&new Set(b.stock).size===b.stock.length&&
+      b.stock.every(i=>Number.isInteger(i)&&loot[i])&&b.taken===(b.stock.length===0)))&&
     (b.alarm===undefined||(Number.isInteger(b.alarm)&&b.alarm>=1&&b.alarm<=alarmSites.length&&
       (!b.taken||(Number.isInteger(b.rang)&&b.rang>=0&&b.rang<=s.step))))&&
     (b.by===undefined||(Number.isInteger(b.by)&&b.by>=0&&b.by<=23)))||
@@ -682,5 +699,5 @@ function valid(s,unit){
     !s.players.every((p,i)=>i===0?!p.bot&&p.id===0:p.bot)))return false;
  return R.valid(s);
 }
-root.Field={alarm,gunBox,deck,wound,create,ground,terrain,flight,zone,hit,death,feed,accept,live,off,rescue,call,loot,events,before,resolve,valid,tactic,travel,sheltered,combat};
+root.Field={alarm,stock,gunBox,deck,wound,create,ground,terrain,flight,zone,hit,death,feed,accept,live,off,rescue,call,loot,events,before,resolve,valid,tactic,travel,sheltered,combat};
 })(globalThis);

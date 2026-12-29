@@ -155,8 +155,9 @@ func deploy(entry=0,chapter=-1):
 	raid.start(profile,sfx,entry,chapter)
 	apply_options()
 	if controls.mobile and chapter<0:
-		raid.message("Left thumb moves   •   Walk up to the crate for supplies" if raid.easy else "Left thumb moves   •   Swipe to look   •   Drag the gold trigger to shoot")
+		raid.message("Left thumb moves   •   Tap Use near a crate to choose supplies" if raid.easy else "Left thumb moves   •   Swipe to look   •   Drag the gold trigger to shoot")
 	raid.settled.connect(func(): menus.change("Results"))
+	raid.inspect_requested.connect(func(): menus.Salvage.inspect_loot(menus))
 	hud.raid=raid
 	menus.change("")
 	loading=false
@@ -187,7 +188,7 @@ func primary():
 
 func mode(page):
 	pacing.restart()
-	if match_active and squad.bridge: squad.bridge.pauseSolo(page!="")
+	if match_active and squad.bridge: squad.bridge.pauseSolo(page not in ["","Crate"])
 	if page!="Walk": walk.leave(page)
 	if home and not match_active:
 		home.env.fog_enabled=true
@@ -216,7 +217,7 @@ func mode(page):
 
 func back():
 	if menus.state=="Salvage":
-		menus.change("Pack")
+		menus.change(menus.salvage_origin)
 		return
 	if menus.state in ["Lockers","Mastery"]:
 		menus.change("Storage")
@@ -241,7 +242,7 @@ func back():
 		"Splash","Extraction": menus.change("Title")
 		"How to play","Story Mode": menus.change("Extraction")
 		"Field tips","Combat tips": menus.change("How to play")
-		"Gear","Pack","Paused","Map": menus.change("")
+		"Gear","Pack","Paused","Map","Crate": menus.change("")
 		"Settings": menus.change("Paused" if raid else previous)
 		"Treehouse": menus.change("Title")
 		_: menus.change("Treehouse")
@@ -290,7 +291,7 @@ func _input(event):
 		if show_map and hud.chart_input(event):
 			get_viewport().set_input_as_handled()
 			return
-		if event.is_action_pressed("pause") or (menus.state in ["Gear","Pack"] and event.is_action_pressed("bag")) or (show_map and close_map):
+		if event.is_action_pressed("pause") or (menus.state in ["Gear","Pack","Crate","Salvage"] and event.is_action_pressed("bag")) or (show_map and close_map):
 			back()
 			get_viewport().set_input_as_handled()
 		return
