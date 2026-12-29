@@ -253,6 +253,33 @@ func fit_plate():
 func rounds(id):
 	return profile.bag.get(Catalog.GUNS[id].ammo,0)
 
+func usable(id):
+	return id in slots and wear.get(id,0)>0 and rounds(id)>0
+
+# Retain the chosen swap while the current gun works. On a dry gun
+# prefer a loaded backup, then one with spare ammunition, then the axe.
+func swap_target():
+	if not hatchet and usable(weapon):
+		return swap_weapon if swap_weapon in slots else ""
+	var best=""
+	var score=-1
+	for id in slots:
+		if not usable(id): continue
+		var rank=4*int(loaded[id]>0)+2*int(id==swap_weapon)+int(id!="Sling")
+		if rank>score:
+			best=id
+			score=rank
+	if best!="": return best
+	return "" if hatchet else "Hatchet"
+
+func draw_hatchet():
+	if busy>0 and activity!="reload": return
+	busy=0
+	activity=""
+	hatchet=true
+	raid.sound.play("click")
+	raid.message("Oak hatchet   •   Hold Fire to chop")
+
 func fill(id):
 	loaded[id]=min(Catalog.GUNS[id].mag,rounds(id))
 
@@ -355,18 +382,17 @@ func tick(dt,c):
 	if c.has("shoulder"): shoulder*=-1
 	for i in min(3,slots.size()):
 		if c.has("slot"+str(i+1)): select(slots[i])
-	if c.has("swap") and swap_weapon in slots:
-		select(swap_weapon)
+	if c.has("swap"):
+		var target=swap_target()
+		if target=="Hatchet": draw_hatchet()
+		elif target!="": select(target)
 	elif c.has("cycle") and (busy<=0 or activity=="reload"):
 		busy=0
 		activity=""
 		var next=slots.find(weapon)+1
 		if hatchet: select(slots[0])
 		elif next<slots.size(): select(slots[next])
-		else:
-			hatchet=true
-			raid.sound.play("click")
-			raid.message("Oak hatchet   •   Hold Fire to chop")
+		else: draw_hatchet()
 	# A held thumb can drift a little without toggling sprint every other tick.
 	if profile.data.auto_sprint and c.move.y<(-.72 if sprinting else -.8) and not aiming and not c.fire_held: c.sprint_held=true
 	follow_heading(dt,c)
@@ -951,7 +977,9 @@ func update_trigger(dt):
 func shoot(assist,automatic=false):
 	var w=Catalog.weapon_stats(weapon,profile.bag,profile.data.skills.Combat,profile.data.mastery)
 	if rounds(weapon)<=0 or wear[weapon]<=0:
-		raid.message("Out of ammo or jammed  •  Switch weapons")
+		var target=swap_target()
+		var name_="Oak hatchet" if target=="Hatchet" else Catalog.title(target)
+		raid.message(("Jammed" if wear[weapon]<=0 else "Out of ammo")+"  •  Swap to "+name_)
 		cooldown=.4
 		return
 	if loaded[weapon]<=0:

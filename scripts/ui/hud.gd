@@ -400,7 +400,7 @@ func prepare_touch():
 	if not layout.editing and raid.player.can_plate() and raid.player.busy<=0:
 		pad.plate_panel=Rect2(inset.x+328,h-113,100,89)
 	pad.swap_panel=Rect2()
-	if not layout.editing and raid.player.swap_weapon!="" and not raid.player.hatchet:
+	if not layout.editing and raid.player.swap_target()!="":
 		pad.swap_panel=Rect2(w-314,h-150,194,126)
 	pad.use_panel=Rect2()
 	pad.buttons=layout.positions.duplicate()
@@ -510,7 +510,10 @@ func touch_layout():
 		if pad.swap_panel.has_area():
 			draw_line(Vector2(w-120,h-106),Vector2(w-120,h-74),Color("ffffff66"),2)
 			plate(Vector2(w-314,h-150),Vector2(194,37),Color("346237f8"))
-			text_at(Vector2(w-217,h-125),"SWAP  ›  "+Catalog.title(raid.player.swap_weapon).split(" ")[-1],GOLD,17,true)
+			var target=raid.player.swap_target()
+			var title="Hatchet" if target=="Hatchet" else Catalog.title(target).split(" ")[-1]
+			var line="SWAP  ›  "+title
+			text_at(Vector2(w-217,h-125),line,GOLD,fit_size(line,17,182),true)
 		text_at(Vector2(w-78,h-83),"NEXT",GOLD,14,true)
 
 func tab_box(i):
