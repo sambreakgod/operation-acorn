@@ -1,4 +1,4 @@
-# Acorn Outlaws
+# Acorn Outlaws · Beta 0.1
 
 **BreakGod Studios · Godot 4 · [Play in your browser](https://sambreakgod.github.io/operation-acorn/)**
 
@@ -7,6 +7,14 @@ After the splash, choose **Last Team Standing** on the sunny left side or **Extr
 [Last Team Standing](https://sambreakgod.github.io/operation-acorn/?bots) offers Solo against 12 individual rivals, Duos against six pairs, Hardcore against six pairs by yourself and a public duel. Jump from the eagle, steer your leaf and follow the moving Swarm. Choose **Extraction Shooter → Difficulty → Standard** for eight rival scouts, new escape routes and family rescues. **Treehouse → Winter stores** opens the new village projects.
 
 See the [mode guide and test instructions](docs/BOTH_MODES.md) for controls, queue rules, pickup times and optional private voice. [Acorn Adventures](https://sambreakgod.github.io/operation-acorn/?adventures) opens the family menu.
+
+## Two-player playtest
+
+1. Open [the game](https://sambreakgod.github.io/operation-acorn/?beta=0.1) on both devices. Check for **Beta 0.1 • Feedback** on the mode screen. Use the same browser each time to keep your local progress.
+2. Choose **Last Team Standing**. One player selects **Host duo** and sends the eight-character code privately. The other enters it and selects **Join duo**. Start when both players appear. Keep the host tab open.
+3. Try landing together, finishing a match and playing again. In a separate duo, reload the guest tab and check the host can continue. If the host leaves, create a new room with a fresh code.
+4. Try Extraction with free gear. Check the stash after a pickup, a defeat and a reload. Disconnecting during a live raid can cost gear.
+5. Use Feedback on the mode screen or results, or Report a bug while paused. Include what you did and what happened. Copy or share the report with the tester coordinating the session. Drafts stay in this browser until cleared. Online matches keep running while you write.
 
 ![Acorn Outlaws — the Ant Queen charges through Oakwood](assets/acorn-outlaws.webp)
 

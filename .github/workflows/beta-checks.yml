@@ -1,0 +1,24 @@
+name: Beta playtest checks
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Test matches, reports and two connected browsers
+        run: |
+          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund peerjs@1.5.5 peer@1.0.2 playwright-core@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/test/node_modules"
+          export PEER_JS="$NODE_PATH/peerjs/dist/peerjs.min.js"
+          node tools/web/test-beta.cjs
+          node tools/web/test-feedback.cjs
+          node tools/web/test-rooms.cjs
+          node tools/web/test-pair.cjs
