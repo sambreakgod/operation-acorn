@@ -66,30 +66,39 @@ async function run(){
         return s.mode==="coop"&&s.players.filter(p=>!p.bot).length===3&&s.duration===1800&&s.players[0].z<64&&s.players[1].x>4;
       });
     }));
-    // Both stacks are still in the crate after walking past it.
-    await host.evaluate(()=>{
-      const box=JSON.parse(OakSquad.read()).boxes[0];
+    // Both stacks remain after walking past the crate. Set an exact pose
+    // again before the host's command so the test does not race its timer.
+    const chosen=await host.evaluate(()=>{
+      clearInterval(window.bot);
+      const s=JSON.parse(OakSquad.read()),box=s.boxes[0];
       if(box.taken||box.stock.length!==2)throw Error("Crate picked up without consent");
-      OakSquad.command("takeCrate",0,box.stock[1]);
+      const item=box.stock[1];
+      OakSquad.scout(box.x,box.y||0,box.z,0,false,0,false);
+      OakSquad.command("takeCrate",0,item);
+      const after=JSON.parse(OakSquad.read());
+      if(after.boxes[0].stock.length!==1||!after.players[0].bag.includes(item))
+        throw Error("Host pickup failed: "+JSON.stringify({box:after.boxes[0],host:after.players[0],phase:after.phase}));
+      return item;
     });
-    await pages[1].waitForFunction(()=>{
+    await pages[1].waitForFunction(item=>{
       const s=JSON.parse(OakSquad.read());
-      return !s.boxes[0].taken&&s.boxes[0].stock.length===1&&s.players[0].bag.length===1;
-    });
-    await pages[1].evaluate(()=>{
+      return !s.boxes[0].taken&&s.boxes[0].stock.length===1&&s.players[0].bag.includes(item);
+    },chosen);
+    const remaining=await pages[1].evaluate(()=>{
       clearInterval(window.bot);
       const box=JSON.parse(OakSquad.read()).boxes[0];
       OakSquad.scout(box.x,box.y||0,box.z,0,false,0,false);
+      return box.stock[0];
     });
     await pages[1].waitForFunction(()=>{
       const s=JSON.parse(OakSquad.read()),b=s.boxes[0],p=s.players[1];
       return p.x===b.x&&p.z===b.z;
     });
-    await pages[1].evaluate(()=>OakSquad.command("takeCrate",0,JSON.parse(OakSquad.read()).boxes[0].stock[0]));
-    for(const p of pages)await p.waitForFunction(()=>{
+    await pages[1].evaluate(item=>OakSquad.command("takeCrate",0,item),remaining);
+    for(const p of pages)await p.waitForFunction(({chosen,remaining})=>{
       const s=JSON.parse(OakSquad.read());
-      return s.boxes[0].taken&&s.players[0].bag.length===1&&s.players[1].bag.length===1;
-    });
+      return s.boxes[0].taken&&s.players[0].bag.includes(chosen)&&s.players[1].bag.includes(remaining);
+    },{chosen,remaining});
     console.log("3 clients synchronized movement and separate choices from one shared crate via",cloud?"PeerJS Cloud":"local signaling");
     await pages[2].evaluate(()=>OakSquad.leave());
     await pages[1].waitForFunction(()=>JSON.parse(OakSquad.read()).players.filter(p=>!p.bot).length===2);
