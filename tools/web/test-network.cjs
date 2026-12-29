@@ -119,6 +119,15 @@ async function run(){
       }
       await host.waitForFunction(n=>document.querySelector("#count").textContent.includes(n+" / 12"),count);
       await host.click("#launch");
+      await host.evaluate(()=>{
+        const s=JSON.parse(OakSquad.read()),box=s.boxes[0];
+        const chosen=box.stock[0];
+        OakSquad.scout(box.x,box.y||0,box.z,0,false,0,false);
+        OakSquad.command("takeCrate",0,chosen);
+        const after=JSON.parse(OakSquad.read());
+        if(!after.players[0].bag.includes(chosen))
+          throw Error("Rivals selected pickup failed: "+JSON.stringify({box:after.boxes[0],host:after.players[0],phase:after.phase}));
+      });
       await Promise.all(pages.slice(0,count).map(async(p,i)=>{
         await p.waitForFunction(()=>OakSquad.read().startsWith("{"));
         await p.evaluate(()=>window.bot=setInterval(()=>OakSquad.scout(1+OakSquad.seat()*4,0,63,0,true,0,false),75));
@@ -128,8 +137,6 @@ async function run(){
             s.players[0].z<66&&s.players[count-1].shots>=0;
         },{count,pickup});
       }));
-      await host.evaluate(()=>OakSquad.command("takeCrate",0,JSON.parse(OakSquad.read()).boxes[0].stock[0]));
-      await host.waitForFunction(()=>JSON.parse(OakSquad.read()).teams[0]>0);
       console.log(count,"Rivals clients synced",pickup?"public pickup":"private kits",cloud?"cloud":"local");
     }
     for(const p of pages.slice(0,3)){
