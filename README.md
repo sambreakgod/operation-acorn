@@ -8,6 +8,12 @@ After the splash, choose **Last Team Standing** on the sunny left side or **Extr
 
 See the [mode guide and test instructions](docs/BOTH_MODES.md) for controls, queue rules, pickup times and optional private voice. [Acorn Adventures](https://sambreakgod.github.io/operation-acorn/?adventures) opens the family menu.
 
+## 1v1 Showdown
+
+Choose **Last Team Standing → 1v1 Showdown**. Pick **Solo vs bot** for one AI rival, **Find opponent** for public matchmaking, or **Host 1v1** and share the eight-character code with a friend who selects **Join 1v1**. The host starts the round once both players connect.
+
+Start on foot with pistols in a 60 m woodland ring. Race for the rifle and scattergun, grab grenades and dodge the mower crossing the centre lane. The Swarm closes over 90 seconds. Survive or have the most health at time. Equal health at time is a draw. Showdown does not change league standings. Play again starts another bot fight or returns online players to the lobby.
+
 ## Two-player playtest
 
 1. Open [the game](https://sambreakgod.github.io/operation-acorn/?beta=0.1) on both devices. Check for **Beta 0.1 • Feedback** on the mode screen. Use the same browser each time to keep your local progress.

@@ -36,6 +36,19 @@ async function run(){
   console.log('PASS host loss returns guest to lobby');
   await start();assert.deepEqual(errors,[]);
   console.log('PASS fresh duo after both disconnect paths');
+  for(const p of [h,g])await p.reload();
+  for(const p of [h,g])await p.evaluate(()=>OakSquad.patrol());
+  await h.click('#showHost');
+  await h.waitForFunction(()=>document.querySelector('#code').textContent.length===8);
+  await g.fill('#showCode',await h.textContent('#code'));await g.click('#showJoin');
+  await h.click('#launch');
+  await g.waitForFunction(()=>OakSquad.read().startsWith('{'));
+  await g.evaluate(()=>OakSquad.impact(0,150,false));
+  for(const p of [h,g])await p.waitForFunction(()=>{
+    const s=JSON.parse(OakSquad.read());
+    return s.mode==='showdown'&&s.players.length===2&&s.players[1].place===1&&s.players[0].out;
+  });
+  assert.deepEqual(errors,[]);console.log('PASS private Showdown with guest victory');
  }finally{await browser.close();server.close()}
 }
 run().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)});

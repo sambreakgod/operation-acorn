@@ -20,3 +20,28 @@ function play(win){
  console.log('PASS scripted Blitz',s.phase,'at',end,'ticks');
 }
 play(true);play(false);play(true);
+
+for(const ids of [[0],[0,1]]){
+ const s=Field.create(ids,600,'showdown',{},2,true);
+ assert.equal(s.zone.r,30);assert.equal(s.players.length,2);
+ assert.equal(s.players.filter(p=>p.bot).length,2-ids.length);
+ assert.equal(s.boxes.filter(b=>Field.gunBox(s,b)).length,2);
+ assert(s.players.every(p=>p.gun==='Pistol'&&!p.airborne&&p.landed));
+ const p=s.players[0],b=s.boxes[0];
+ Field.accept(s,0,['pose',70,0,0,0,true,0,false]);assert.equal(p.x,-20);
+ Field.accept(s,0,['pose',b.x,0,b.z,0,true,0,false]);
+ Field.accept(s,0,['openGun',0]);assert(b.taken);
+ let radius=30;
+ for(let i=0;i<1800&&s.phase==='standing';i++){
+  Holdout.tick(s,{});assert(s.zone.r<=radius);radius=s.zone.r;
+  if(i%30===0)assert(Holdout.valid(JSON.parse(Holdout.frame(s))));
+ }
+ assert.notEqual(s.phase,'standing');assert.equal(s.boxes.length,4);
+}
+for(const hp of [90,100]){
+ const s=Field.create([0,1],90,'showdown',{});
+ s.step=1799;s.players[0].hp=hp;Holdout.tick(s,{});
+ assert.equal(s.draw,hp===100);
+ if(!s.draw)assert.equal(s.players[1].place,1);
+}
+console.log('PASS Showdown loadouts, boundaries, loot, bot and time limit');
