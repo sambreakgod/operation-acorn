@@ -103,5 +103,38 @@ func start():
 	unit.gear.erase(Catalog.GUNS[unit.weapon].ammo)
 	ai.defend(unit)
 	check(unit.retreat>0,"empty rival retreats")
+	p.busy=0
+	p.activity=""
+	p.hatchet=false
+	bag.Rifle=1
+	bag.Pistol=1
+	bag.Seeds=12
+	bag.Pebbles=5
+	p.sync()
+	p.select("Rifle")
+	p.swap_weapon="Pistol"
+	p.loaded.Rifle=0
+	check(p.swap_target()=="Pistol","empty magazine with reserves preserves swap")
+	bag.erase("Seeds")
+	p.loaded.Sling=3
+	check(p.swap_target()=="Sling","ignore stale magazines sharing exhausted ammo")
+	p.wear.Sling=0
+	check(p.swap_target()=="Hatchet","jammed backup skipped")
+	game.hud.prepare_touch()
+	event.pressed=true
+	event.position=pad.swap_panel.get_center()
+	pad.handle(event,game.hud.size.x)
+	p.tick(dt,pad.sample(dt))
+	check(p.hatchet and p.swap_target()=="","tap swap to draw axe when out of ammo")
+	event.pressed=false
+	pad.handle(event,game.hud.size.x)
+	bag.Seeds=4
+	p.loaded.Pistol=2
+	check(p.swap_target()=="Pistol","ammo pickup restores loaded backup")
+	pad.taps.swap=true
+	p.tick(dt,pad.sample(dt))
+	check(not p.hatchet and p.weapon=="Pistol" and bag.Seeds==4,"swap back without firing")
+	p.wear.Pistol=0
+	check(p.swap_target()=="Rifle","reloadable weapon beats axe")
 	print(passed," passed / ",errors," failed")
 	quit(errors)

@@ -107,7 +107,7 @@ Choose the raid length above Play Oakwood or on the Deploy screen. Sprint into c
 
 In Settings, Auto sprint activates on strong forward input. Auto fire requires aiming at the same visible enemy for 0.14 seconds. It checks the muzzle and camera, excludes explosive weapons and uses regular ammunition. Both switches default to off. Switching weapons interrupts a reload without filling the magazine. For precise shots, aim from a standstill and allow the crosshair to settle.
 
-**Quick swap** draws the newly collected ranged weapon or the previous one. With two guns available, tap the left side of the ammo panel or the green **SWAP** label. **NEXT** on the right always cycles through the full loadout. **SIDE** switches camera shoulder.
+**Quick swap** draws the newly collected ranged weapon or the previous one. With two guns available, tap the left side of the ammo panel or the green **SWAP** label. When the current weapon jams or has no ammunition left, **SWAP** offers a loaded backup first, then a weapon with spare rounds, then the hatchet. After collecting ammo with the hatchet equipped, use **SWAP** to return to a working ranged weapon. **NEXT** on the right always cycles through the full loadout. **SIDE** switches camera shoulder.
 
 **Slide jump** carries your forward speed when jumping during a slide. You need stamina, a clear space overhead and contact with the ground. Release movement on a wall to stop climbing immediately.
 
