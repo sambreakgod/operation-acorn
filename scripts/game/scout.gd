@@ -106,6 +106,7 @@ var busy=0.0
 var action_duration=0.0
 var activity=""
 var med=""
+var quick_treatment=false
 var hit=0.0
 var pain=0.0
 # Recovery rate, spread per shot, spring frequency and sideways recoil.
@@ -386,11 +387,9 @@ func tick(dt,c):
 	elif not raid.vines.active and not raid.hook.active and not climbing and dodge<=0 and vault<=0 and parkour.roll<=0:
 		if c.has("plate"): fit_plate()
 		elif c.has("heal"):
-			for id in ["Antidote","Dressing","Bandage","Medkit","Energy nut"]:
-				if id=="Antidote" and not effects.has("Venom") and not effects.has("Web"): continue
-				if profile.bag.has(id):
-					heal(id)
-					break
+			var treatment=quick_medicine()
+			if treatment!="": heal(treatment,true)
+			else: raid.message("No useful medicine" if hp<traits[4] else "No treatment needed")
 		elif c.has("reload") and not hatchet: reload()
 		elif cooldown<=0:
 			if c.has("quick_item") and quick_count(quick_item)>0: c[quick_item]=true
@@ -1009,9 +1008,30 @@ func reload():
 	if raid.standing and raid.field and raid.squad.bridge:
 		raid.squad.bridge.command("reload")
 
-func heal(id):
+# One selection rule for the shortcut and its preview. Manual bag use
+# still lets the player choose a specific item, including a stamina nut.
+func treatment_needed(id):
+	if hp<=0: return false
+	if id=="Antidote": return effects.has("Venom") or effects.has("Web")
+	return hp<traits[4] or (id!="Energy nut" and effects.has("Bleed"))
+
+func quick_medicine():
+	var bag=profile.bag
+	if bag.has("Antidote") and treatment_needed("Antidote"): return "Antidote"
+	if not treatment_needed("Dressing"): return ""
+	if traits[4]-hp>=55 and bag.has("Medkit"): return "Medkit"
+	for id in ["Dressing","Bandage","Medkit","Energy nut"]:
+		if bag.has(id) and treatment_needed(id): return id
+	return ""
+
+func medicine_preview(id):
+	var gain=ceili(minf(traits[4],hp+Catalog.MEDS[id]))-ceili(hp)
+	return "+%d HP"%gain if gain>0 else "CURE"
+
+func heal(id,quick=false):
 	if busy>0 or not profile.bag.has(id): return false
 	med=id
+	quick_treatment=quick
 	busy=(2.6 if id=="Medkit" else 1.42)*(1-profile.data.skills.Survival*.06)
 	action_duration=busy
 	activity="heal"
@@ -1025,6 +1045,10 @@ func complete_action():
 		raid.message("Bark fitted  •  +25 armour")
 		raid.sound.play("snap")
 	if activity=="reload": fill(weapon)
+	if activity=="heal" and quick_treatment and not treatment_needed(med):
+		activity=""
+		raid.message("Recovered • "+med+" saved")
+		return
 	if activity=="heal" and profile.bag.has(med):
 		Catalog.add(profile.bag,med,-1)
 		if med in ["Dressing","Bandage","Medkit"]: effects.erase("Bleed")
