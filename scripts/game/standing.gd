@@ -661,17 +661,16 @@ func contextual():
 	var best=2.4
 	for i in squad.state.boxes.size():
 		var box=squad.state.boxes[i]
-		if box.taken or (evacuation and not box.has("alarm")) or squad.FINDS[int(box.item)] not in Catalog.GUNS: continue
+		if box.taken: continue
 		var distance=player.position.distance_to(squad.pos(box))
 		if distance>best: continue
-		if box.has("alarm") and blocked(player.position+Vector3.UP,squad.pos(box)+Vector3.UP*.65): continue
+		if blocked(player.position+Vector3.UP,squad.pos(box)+Vector3.UP*.65): continue
 		case_near=i
 		best=distance
 	if case_near>=0:
 		var box=squad.state.boxes[case_near]
-		var id=squad.FINDS[int(box.item)]
-		prompt=("Alarmed cache" if box.has("alarm") else "Open gun box")+"  •  "+Catalog.title(id)
-		if squad.my_unit.bag.size()>=case_capacity(): prompt="Gun box  •  Bag full"
+		prompt=("Alarmed cache" if box.has("alarm") else "Inspect crate")+"  •  "+str(box.get("stock",[box.item]).size())+" stack(s)"
+		if squad.my_unit.bag.size()>=case_capacity(): prompt="Inspect crate  •  Pack full"
 		return
 	if not evacuation: return
 	for other in squad.state.players:
@@ -699,7 +698,7 @@ func interact():
 		world.cart_from=clock.elapsed
 		return
 	if field and case_near>=0:
-		if squad.my_unit.bag.size()<case_capacity(): squad.bridge.command("openGun",case_near)
+		squad.main.menus.Salvage.inspect_network(squad.main.menus,case_near)
 		return
 	if field and aid_near>=0:
 		squad.bridge.command("aid",aid_near)

@@ -2,6 +2,7 @@ class_name Raid
 extends Node3D
 
 signal settled
+signal inspect_requested
 var profile
 var sound
 var fx=preload("res://scripts/art/combat_fx.gd").new()
@@ -134,7 +135,7 @@ func start(save_data,audio,entry_level=0,chapter=-1):
 		# Move one existing ant into the underground chamber, within the AI budget.
 		var post=levels.Colony.CENTER+Vector3(0,.31,5) if i==0 else Vector3(-38+i*2,-4.69,-30)
 		spawn("Ant",post)
-	message("Walk up to the crate to collect supplies" if easy else "Supply crate ahead   /   E to loot   •   M for map")
+	message("Supply crate ahead   /   Use to inspect   •   Choose what to take")
 
 	if chapter<0 and not easy:
 		rescue=preload("res://scripts/game/rescue.gd").new()
@@ -427,7 +428,7 @@ func sweep_ammo(entry):
 			near=null
 			prompt=""
 
-func take_all(entry,dst,only=""):
+func take_all(entry,dst,only="",limit=-1):
 	if only!="" and not entry.items.has(only): return false
 	if entry.place=="Alarm lockbox" and entry.object.get_instance_id() not in alarmed:
 		alarmed.append(entry.object.get_instance_id())
@@ -444,7 +445,7 @@ func take_all(entry,dst,only=""):
 		ids.erase("Pack")
 		ids.push_front("Pack")
 	for id in ids:
-		var count=entry.items[id]
+		var count=entry.items[id] if limit<0 else mini(limit,entry.items[id])
 		if is_same(dst,profile.bag):
 			var amount=profile.pickup_count(id,count)
 			if amount>0 and profile.move_item(entry.items,dst,id,amount):
@@ -455,7 +456,7 @@ func take_all(entry,dst,only=""):
 					entry.marker.text="◆"
 		else:
 			Catalog.add(dst,id,count)
-			entry.items.erase(id)
+			Catalog.add(entry.items,id,-count)
 			moved=true
 	if moved and entry.has("alarm"): sites.ring(self,entry)
 	if entry.items.is_empty():
@@ -465,6 +466,44 @@ func take_all(entry,dst,only=""):
 		forest.displays.open_chest(entry)
 		forest.displays.refresh(entry)
 	return moved
+
+func collect_loot(entry,only="",limit=-1):
+	if entry==null or not forest.caches.has(entry) or not is_instance_valid(entry.object): return false
+	var label=entry.place
+	var warned=entry.has("alarm")
+	var treasure=entry.get("treasure",-1)
+	var equip=easy and label=="Forward supply" and player.slots.size()==1 and not player.hatchet
+	var held_charms=[]
+	for id in Catalog.CHARMS:
+		if entry.items.has(id) and not profile.bag.has(id): held_charms.append(id)
+	var had_pack=profile.bag.has("Pack")
+	if not take_all(entry,profile.bag,only,limit):
+		message("Bag full  •  Drop gear to make room")
+		return false
+	if story: story.looted(self,label)
+	var previous=player.slots
+	player.sync()
+	for id in player.slots:
+		if id not in previous and id!=player.weapon:
+			player.swap_weapon=id
+			break
+	sound.play("loot")
+	if easy and label=="Forward supply":
+		supply=null
+		if equip and "Scatter" in player.slots and player.rounds("Scatter")>0:
+			player.select("Scatter")
+	if not had_pack and profile.bag.has("Pack"):
+		message("Pack equipped  •  %d kg capacity"%profile.capacity(profile.bag))
+	else:
+		message("Some supplies left in crate" if entry.items.size() else label+"  •  Supplies taken")
+	if equip and player.weapon=="Scatter": message("Green lift to floor   •   Call a bird there" if levels.layer(player.position) else "Shotgun ready   •   Gold lift up, blue down")
+	if treasure>=0 and not entry.has("treasure"):
+		message(treasures.NAMES[treasure]+"   •   "+str(treasures.count(profile))+"/3 treasures")
+	for charm in held_charms:
+		if profile.bag.has(charm): message(Catalog.tier(charm)+"   •   "+charm+"   /   "+Catalog.ITEMS[charm][3])
+	if warned: message("Cache alarm   •   Location marked for 12s")
+	if label=="Alarm lockbox": message("Lockbox alarm   •   Hostiles at the entrance")
+	return true
 
 func interact():
 	if vaults.focus:
@@ -480,42 +519,8 @@ func interact():
 		if rescue and near.get("search",false):
 			rescue.search(self,near)
 			return
-		var label=near.place
-		var warned=near.has("alarm")
-		var treasure=near.get("treasure",-1)
-		var equip=easy and label=="Forward supply" and player.slots.size()==1 and not player.hatchet
-		var held_charms=[]
-		for id in Catalog.CHARMS:
-			if near.items.has(id) and not profile.bag.has(id): held_charms.append(id)
-		var had_pack=profile.bag.has("Pack")
-		if not take_all(near,profile.bag):
-			message("Bag full  •  Drop gear to make room")
-			return
-		if story: story.looted(self,label)
-		var previous=player.slots
-		player.sync()
-		for id in player.slots:
-			if id not in previous and id!=player.weapon:
-				player.swap_weapon=id
-				break
-		sound.play("loot")
-		if easy and label=="Forward supply":
-			supply=null
-			if equip and "Scatter" in player.slots and player.rounds("Scatter")>0:
-				player.select("Scatter")
-		if not had_pack and profile.bag.has("Pack"):
-			message("Pack equipped  •  %d kg capacity"%profile.capacity(profile.bag))
-		else:
-			message("Bag full  •  Some loot left" if near.items.size() else label+"  •  Supplies taken")
-		if equip and player.weapon=="Scatter": message("Green lift to floor   •   Call a bird there" if levels.layer(player.position) else "Shotgun ready   •   Gold lift up, blue down")
-		if treasure>=0 and not near.has("treasure"):
-			message(treasures.NAMES[treasure]+"   •   "+str(treasures.count(profile))+"/3 treasures")
-		for charm in held_charms:
-			if profile.bag.has(charm): message(Catalog.tier(charm)+"   •   "+charm+"   /   "+Catalog.ITEMS[charm][3])
-		if warned: message("Cache alarm   •   Location marked for 12s")
-		if label=="Alarm lockbox": message("Lockbox alarm   •   Hostiles at the entrance")
-		near=null
-		prompt=""
+		inspect_requested.emit()
+		return
 	elif exit_index!=-1 and story and not story.ready:
 		message("First: "+story.objective)
 	elif exit_index!=-1 and (not rescue or (clock.can_call(rescue.delay(exit_index)) and rescue.permit(self,exit_index))) and clock.call_bird(exit_index,30 if not rescue else rescue.delay(exit_index)):
@@ -534,10 +539,7 @@ func interact():
 		prompt=""
 
 func auto_pickup():
-	if not easy or not near or near.get("manual",false) or not loot_fits: return false
-	if near.has("alarm") or near.get("vault",false) or near.place in ["Alarm lockbox","Dropped kit"]: return false
-	# Let a scout stop at the edge and inspect a fallen enemy before collecting.
-	return near.place!="Field salvage" or near.get("collecting",false) or near.items.has("Pack") or player.position.distance_to(near.object.position)<=1.6
+	return false
 
 func contextual():
 	near=null
@@ -582,7 +584,7 @@ func contextual():
 		if Catalog.ITEMS[best_id][2]>=2: title=Catalog.tier(best_id)+" "+title
 		if near.place=="Alarm lockbox" or near.get("vault",false): title=near.place
 		elif near.items.size()>1: title+="  +%d"%(near.items.size()-1)
-		prompt=("Alarmed cache  /  " if near.has("alarm") else "Loot  /  ")+title
+		prompt=("Alarmed cache  /  " if near.has("alarm") else "Inspect  /  ")+title
 		return
 	if standing: return
 	for i in forest.beacons.size():
@@ -597,7 +599,7 @@ func contextual():
 				return
 			prompt="Call "+vaults.calls[i]+("   /   Predator risk" if i>=Oakwood.EXITS.size() else "   /   30 s")
 			return
-	if near: prompt="Recover dropped kit" if loot_fits else "Bag full  /  Free space"
+	if near: prompt="Inspect dropped kit" if loot_fits else "Inspect  /  Bag full"
 
 func milestones(before):
 	if before<clock.dusk and clock.elapsed>=clock.dusk:
@@ -677,9 +679,7 @@ func tick(dt,c):
 	contextual()
 	if player.hp>0:
 		var traversing=c.jump_held or c.has("jump") or player.climbing or player.vault>0 or not player.is_on_floor()
-		var collect=not traversing and auto_pickup()
-		if collect: near.collecting=true
-		if c.has("use") or collect:
+		if c.has("use"):
 			interact()
 		elif not easy and not traversing and near and not near.get("manual",false) and loot_fits and near.drop and near.place in ["Field salvage","Bird delivery"]:
 			sweep_ammo(near)
@@ -778,6 +778,6 @@ func navigation():
 	for e in forest.caches:
 		if e.place!="Forward supply" or not is_instance_valid(e.object) or e.items.is_empty(): continue
 		if not e.items.keys().any(func(id): return profile.pickup_count(id,1)>0): continue
-		first.append({"point":e.object.position,"label":"Collect supplies","detail":"Walk to crate" if easy else "Use to loot"})
+		first.append({"point":e.object.position,"label":"Collect supplies","detail":"Use to inspect"})
 	var loot=Navigator.supply_goal(player.position,first,{},19)
 	return exit if loot.is_empty() else loot

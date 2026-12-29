@@ -45,3 +45,21 @@ for(const hp of [90,100]){
  if(!s.draw)assert.equal(s.players[1].place,1);
 }
 console.log('PASS Showdown loadouts, boundaries, loot, bot and time limit');
+
+{
+ const s=Field.create([0,1],300,'duo',{});
+ const b=s.boxes[0],p=s.players[0],q=s.players[1];
+ for(const u of [p,q])Object.assign(u,{airborne:false,landed:true,x:b.x,y:b.y??0,z:b.z});
+ const [primary,extra]=b.stock;
+ Holdout.tick(s,{});
+ assert.equal(p.bag.length,0);assert.equal(q.bag.length,0);
+ Field.accept(s,0,['takeCrate',0,999]);assert.equal(p.bag.length,0);
+ Field.accept(s,0,['takeCrate',0,extra]);assert.deepEqual(p.bag,[extra]);
+ assert.deepEqual(b.stock,[primary]);assert(!b.taken);
+ Field.accept(s,0,['takeCrate',0,extra]);assert.deepEqual(p.bag,[extra]);
+ q.x+=20;Field.accept(s,1,['takeCrate',0,primary]);assert(!b.taken);
+ q.x-=20;q.bag=Array(10).fill(0);Field.accept(s,1,['takeCrate',0,primary]);assert(!b.taken);
+ q.bag=[];Field.accept(s,1,['takeCrate',0,primary]);assert.deepEqual(q.bag,[primary]);assert(b.taken);
+ assert(Holdout.valid(JSON.parse(Holdout.frame(s))));
+ console.log('PASS manual crate choices, shared remainder, duplicate rejection, range and capacity');
+}

@@ -258,7 +258,17 @@ func integration():
 	check(start.z-p.position.z>4 and r.near!=null,"movement reaches supply crate")
 	game.controls.taps.use=true
 	await frames(2)
-	check(game.profile.bag.has("Scatter"),"transfer loot from map")
+	check(game.menus.state=="Salvage" and not game.profile.bag.has("Scatter"),"use inspects without looting")
+	var crate=r.near
+	game.menus.Salvage.collect(game.menus,crate,"Scatter")
+	check(game.profile.bag.has("Scatter") and crate.items.Cones==12,"take only selected item")
+	game.menus.Salvage.collect(game.menus,crate,"Cones",1)
+	check(crate.items.Cones==11,"take only one from stack")
+	game.back()
+	check(game.menus.state=="" and crate.items.Cones==11,"leave remaining supplies")
+	r.interact()
+	game.menus.Salvage.collect(game.menus,crate,"Cones")
+	check(game.menus.state=="" and not r.forest.caches.has(crate),"collect remaining supplies and resume")
 	p.select("Scatter")
 	check(p.weapon=="Scatter" and p.loaded.Scatter==3,"equip looted weapon")
 	var look=InputEventMouseMotion.new()

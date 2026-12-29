@@ -123,6 +123,19 @@ async function wait(test){
     await g.api.radio();assert.equal(liveTracks,1);
     console.log("PASS private radio consent, range and mute");
    }else if(battle)assert.equal(g.api.radioStatus(),"");
+   if(mode==="duo"){
+    const box=h.read().boxes[0],[first,second]=box.stock;
+    for(const c of [h,g])c.api.scout(box.x,box.y||0,box.z,0,false,0,false);
+    await wait(()=>g.read().players.filter(p=>!p.bot).every(p=>p.x===box.x&&p.z===box.z));
+    assert.deepEqual(h.read().players[0].bag,[]);
+    h.api.command("takeCrate",0,second);
+    await wait(()=>g.read().boxes[0].stock.length===1);
+    assert(!g.read().boxes[0].taken);
+    g.api.command("takeCrate",0,first);
+    await wait(()=>g.read().boxes[0].taken);
+    assert.deepEqual(g.read().players[1].bag,[first]);
+    console.log("PASS host and guest select different stacks from one crate");
+   }
    if(mode==="duo"||mode==="coop"){
     const step=h.read().step;
     lastLink.close();
