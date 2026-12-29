@@ -80,6 +80,7 @@ The minimap turns with the camera. The arrow points ahead, gold N marks north, g
 - Crouch against low logs, then aim to peek and steady your weapon. Release aim to duck. Your head is exposed during a peek. Short bursts let the reticle settle.
 - B or **More → acorn icon** throws a bouncing acorn grenade. Aim higher for distance. It detonates on enemy contact or after 1.65 seconds. Hard cover shields against blast damage. Stay outside the 5.2 m blast.
 - T or Trap places a root snare at your feet. It arms in just over half a second and catches one ground enemy. The Queen breaks free early.
+- Quick heal (H or D-pad up) previews the selected item and expected HP gain on the touch button. Antidote takes priority for venom or webs. At 55 or more missing HP, the shortcut prefers a medkit. Otherwise it uses issued dressings before packed bandages. If recovery makes treatment unnecessary before it finishes, you keep the item. Choose a specific item from the bag to override this.
 - Tap **Fit** beside health to add a bark plate. Fitting takes 1.15 seconds and adds 25 armour, up to 75.
 - Each raid issues two grenades and one snare. You spend issued grenades before packed grenades. These are separate from the tradeable decoy. Controllers with extra paddles can use paddles 1 and 2.
 

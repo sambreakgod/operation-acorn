@@ -52,6 +52,32 @@ func start():
 	hud.prepare_touch()
 	check(not pad.buttons.has("heal"),"hide unavailable medicine")
 	player.climbing=false
+	var bag=game.raid.profile.bag
+	bag.Antidote=1
+	hud.prepare_touch()
+	check(not pad.buttons.has("heal"),"save antidote without venom or web")
+	bag.Dressing=1
+	bag.Medkit=1
+	check(player.quick_medicine()=="Dressing" and player.medicine_preview("Dressing")=="+10 HP","preview capped healing")
+	player.hp=25
+	check(player.quick_medicine()=="Medkit","large wounds prefer medkit")
+	player.effects.Web=5
+	check(player.quick_medicine()=="Antidote","web treatment takes priority")
+	player.effects.clear()
+	hud.prepare_touch()
+	touch(pad,1,pad.buttons.heal)
+	touch(pad,1,pad.buttons.heal,false)
+	player.tick(.016,pad.sample(.016))
+	check(player.activity=="heal" and player.med=="Medkit" and bag.Medkit==1,"tap starts previewed treatment")
+	player.hp=player.traits[4]
+	player.busy=0
+	player.complete_action()
+	check(bag.Medkit==1 and player.activity=="","natural recovery saves quick medicine")
+	player.effects.Bleed=3
+	check(player.quick_medicine()=="Dressing" and player.medicine_preview("Dressing")=="CURE","bleed at full health")
+	player.effects.clear()
+	check(player.quick_medicine()=="","full health has no shortcut")
+	pad.reset()
 	touch(pad,1,hud.inset+Vector2(120,118))
 	check(pad.sample(.016).has("map"),"tap compass")
 	pad.reset()

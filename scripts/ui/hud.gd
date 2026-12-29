@@ -425,9 +425,7 @@ func prepare_touch():
 					if key!=player.quick_item: pad.buttons.erase(key)
 				if player.axe_near: pad.buttons.strike=layout.positions.strike
 				if not raid.stealth.close and not pad.crouching and not player.cover_ready and not player.climbing and not (player.sprinting and player.is_on_floor() and player.stamina>=14): pad.buttons.erase("crouch")
-				if player.hp>=player.traits[4] and player.effects.is_empty():
-					pad.buttons.erase("heal")
-				elif not Catalog.MEDS.keys().any(func(item): return item in raid.profile.bag):
+				if player.quick_medicine()=="" and player.activity!="heal":
 					pad.buttons.erase("heal")
 
 func touch_layout():
@@ -438,6 +436,8 @@ func touch_layout():
 	var labels={"bag":"GEAR","more":"LESS" if pad.expanded else "MORE","grenade":"NUT ×%d"%raid.gear.stock(raid.player),"trap":"TRAP ×%d"%raid.gear.traps,"dodge":"DIVE","camera":"VIEW","crouch":"DROP" if raid.player.climbing else ("STAND" if pad.crouching else "DUCK"),"shoulder":"SIDE",
 		"aim":"EXIT" if pad.aiming else "AIM","strike":"AXE","heal":"+ HP","gadget":"LURE",
 		"pause":"II","jump":"LEAP" if raid.player.climbing else "JUMP"}
+	var healing=raid.player.activity=="heal"
+	var medicine=raid.player.med if healing else raid.player.quick_medicine()
 	if raid.standing and raid.case_near>=0: labels.use="OPEN"
 	if raid.player.timing.in_window(raid.player): labels.fire="TAP"
 	if raid.player.finisher: labels.strike="SILENT"
@@ -466,7 +466,14 @@ func touch_layout():
 		draw_circle(pos,radius,Color("285744e8") if active else Color("8a3915ce") if key=="fire" else Color("0a262cbf"))
 		draw_arc(pos,radius-7,PI*1.12,PI*1.73,20,Color("fff7b54f"),3,true)
 		draw_arc(pos,radius,0,TAU,48,rim,4 if active or primary else 2,true)
-		if key=="pause":
+		if key=="heal" and not layout.editing and medicine!="":
+			var desc=raid.player.medicine_preview(medicine)
+			if healing:
+				desc="%.1fs"%raid.player.busy
+				draw_arc(pos,radius-3,-PI*.5,TAU*(1-raid.player.busy/raid.player.action_duration)-PI*.5,40,MINT,4,true)
+			text_at(pos-Vector2(0,5),medicine,CREAM,fit_size(medicine,16,radius*1.75),true)
+			text_at(pos+Vector2(0,18),desc,MINT,18,true)
+		elif key=="pause":
 			for dx in [-8,8]:
 				draw_line(pos+Vector2(dx,-13),pos+Vector2(dx,13),accent,8,true)
 		elif key=="grenade":
