@@ -71,6 +71,14 @@ func transactions():
 	f.close()
 	check(next.restore() and next.data==p.data,"recover previous valid save")
 	check(not next.validated({"version":1,"coins":-42}),"reject malformed profile")
+	f=FileAccess.open(p.path,FileAccess.WRITE)
+	f.store_string("{")
+	f.close()
+	DirAccess.rename_absolute(p.path+".bak",p.path+".tmp")
+	check(next.restore() and next.data==p.data,"truncated save recovers interrupted rename")
+	next.data.coins=-1
+	check(not next.save() and next.restore() and next.data==p.data,"failed retry preserves only valid recovery copy")
+	check(next.save(),"recovered profile can save again")
 
 	var base=Profile.new()
 	base.path="user://building.json"
@@ -367,8 +375,9 @@ func integration():
 	r.player.hurt(500,Vector3.ZERO)
 	await frames(110)
 	check(game.menus.state=="Results" and game.profile.data.stash.has("Amber") and not game.profile.data.stash.has("Rifle"),"second raid death with secure loot")
-	game.return_home()
-	game.deploy()
+	var old_raid=game.raid
+	game.menus.replay()
+	check(game.raid!=old_raid and game.raid.outcome=="" and game.raid.clock.elapsed==0,"replay after defeat starts a fresh match")
 	await frames(3)
 	game.raid.fast=true
 	for i in 3605:

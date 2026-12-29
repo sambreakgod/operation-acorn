@@ -1005,6 +1005,9 @@ func award_field():
 		arena.watch_camera.position=arena.player.position+Vector3(0,2.2,-5)
 		arena.watch_camera.look_at(arena.player.position+Vector3.UP*1.4)
 
+func report_box():
+	return Rect2(size.x*.5-108,size.y*.5+202,216,50)
+
 func menu_button(i):
 	return Rect2(size.x*.5-330+i*166,size.y*.5+135,158,49)
 
@@ -1025,7 +1028,8 @@ func field_input(event):
 	if finished():
 		if not click and not (key and event.keycode==KEY_ESCAPE): return true
 		var host_lock=me==0 and state.phase=="standing" and state.players.any(func(p): return not p.bot and p.id!=me and not p.out and not p.get("boarded",false))
-		if click and menu_button(1).has_point(event.position): summary=not summary
+		if click and OS.has_feature("web") and report_box().has_point(event.position): main.menus.beta_report()
+		elif click and menu_button(1).has_point(event.position): summary=not summary
 		elif click and menu_button(2).has_point(event.position) and state.phase=="standing":
 			watching_end=true
 			main.menus.change("")
@@ -1123,6 +1127,9 @@ func draw_results():
 		label_at(center+Vector2(0,-6),"%d headshots    •    %d revives    •    %d m travelled"%[my_unit.headshots,my_unit.revives,my_unit.walk],PAPER,18)
 		label_at(center+Vector2(0,42),"%d finds    •    %s survived"%[my_unit.get("finds",my_unit.bag.size()),RaidClock.stamp(my_unit.get("backAt",state.elapsed))],PAPER,18)
 	var lock=me==0 and state.phase=="standing" and state.players.any(func(p): return not p.bot and p.id!=me and not p.out and not p.get("boarded",false))
+	if OS.has_feature("web"):
+		draw_rect(report_box(),INK)
+		label_at(report_box().get_center()+Vector2(0,6),"Beta feedback",GOLD,18)
 	if lock: label_at(center+Vector2(0,116),"Hosting • stay until the other players finish",GOLD,18)
 	for i in 4:
 		if i==2 and state.phase!="standing" or lock and i in [0,3]: continue

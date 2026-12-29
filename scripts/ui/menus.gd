@@ -265,6 +265,20 @@ func illustration(texture):
 	place(art,-frame.position.x,-frame.position.y,size.x,size.y)
 	return art
 
+func beta_report():
+	var reporter=JavaScriptBridge.get_interface("OakFeedback")
+	if not reporter: return
+	var context=state
+	if main.match_active:
+		context=("Extraction" if main.raid.evacuation else "Last Team Standing")+" / "+str(main.squad.state.mode)
+		if main.squad.finished(): context+=" / Results"
+		else: context+=" / Online games continue while reporting" if main.squad.state.mode not in ["solo","hard"] else " / Paused"
+	elif main.raid:
+		context=("Story" if main.raid.story else "Extraction")+" / "+main.raid.location+" / "+state
+	if main.raid: context+=" / "+RaidClock.stamp(main.raid.clock.elapsed)
+	if main.profile.save_error: context+=" / Save failed"
+	reporter.open(context)
+
 func choose_mode():
 	var art=illustration(preload("res://assets/modes.webp"))
 	# Preserve the entire logo and both characters on tall tablets.
@@ -278,6 +292,7 @@ func choose_mode():
 		choice.pressed.connect(open_mode.bind(i))
 		choice.name="Battle" if i==0 else "Extraction"
 		if i==0: first=choice
+	if OS.has_feature("web"): button("Beta 0.1  •  Feedback",40-frame.position.x,24-frame.position.y,264,beta_report)
 	button("Settings",1094+frame.position.x,24-frame.position.y,146,change.bind("Settings"))
 	if not OS.has_feature("web") and not main.controls.mobile:
 		button("Quit",40-frame.position.x,24-frame.position.y,106,main.quit_game)
@@ -784,6 +799,7 @@ func toggle_touch():
 	refresh()
 
 func pause_menu():
+	if OS.has_feature("web"): button("Report a bug",902,602,276,beta_report)
 	button("Resume",82,168,298,main.back,true)
 	button("Settings",82,232,298,change.bind("Settings"))
 	button("Edit touch layout",82,296,298,change.bind("Layout"))
@@ -811,6 +827,7 @@ func confirm_loss():
 	button("Leave match" if main.match_active else "Leave chapter" if main.raid.story else "Confirm loss of pack",82,516,298,main.abandon,true)
 
 func results():
+	if OS.has_feature("web"): button("Feedback",530,50,180,beta_report)
 	var report=profile.report
 	if report.has("chapter"):
 		var i=report.chapter

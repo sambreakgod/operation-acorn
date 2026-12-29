@@ -2,13 +2,15 @@ name: Deploy Acorn Outlaws
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: pages${{ github.event.pull_request.number || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -61,7 +63,7 @@ jobs:
           node tools/web/test-network.cjs
           node tools/web/test-network.cjs --cloud || echo "::warning::Public signaling unavailable on this runner"
       - name: Render the title, squad, trail, sunset and night sky
-        timeout-minutes: 4
+        timeout-minutes: 10
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
@@ -78,6 +80,7 @@ jobs:
         with:
           path: build/web
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:

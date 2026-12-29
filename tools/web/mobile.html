@@ -24,6 +24,10 @@ function launchHelp(err){
  button.style.cssText='display:block;margin:14px auto 0;padding:12px 20px;border:0;border-radius:12px;background:#ffce47;color:#241404;font:bold 18px system-ui';
  button.onclick=()=>freshLaunch(true);
  box.appendChild(button);
+ const report=button.cloneNode(false);
+ report.textContent="Report loading problem";
+ report.onclick=()=>OakFeedback.open("Loading");
+ box.appendChild(report);
 }
 window.fetch=async function(resource,options){
  const url=new URL(resource.url||resource,location.href);

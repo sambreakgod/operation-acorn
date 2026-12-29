@@ -373,24 +373,34 @@ func validated(raw):
 func integer(x):
 	return typeof(x) in [TYPE_INT,TYPE_FLOAT] and x>=0 and x<1000000000 and x==floor(x)
 
+# A power loss can leave truncated JSON. Parse quietly so the next
+# candidate can be checked without reporting an engine error at launch.
+func read_candidate(file):
+	if not FileAccess.file_exists(file): return null
+	var parser=JSON.new()
+	if parser.parse(FileAccess.get_file_as_string(file))!=OK: return null
+	return parser.data if validated(parser.data) else null
+
 func restore():
 	for suffix in ["",".tmp",".bak"]:
-		if not FileAccess.file_exists(path+suffix): continue
-		var raw = JSON.parse_string(FileAccess.get_file_as_string(path+suffix))
-		if validated(raw):
+		var raw=read_candidate(path+suffix)
+		if raw!=null:
 			data=raw
 			return true
 	return false
 
 func save():
 	save_error=true
+	# Preserve the only usable copy if a previous rename was interrupted.
+	if read_candidate(path)==null and read_candidate(path+".tmp")!=null:
+		if DirAccess.rename_absolute(path+".tmp",path+".bak")!=OK: return false
 	var f=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not f: return false
 	f.store_string(JSON.stringify(data))
 	f.flush()
 	f.close()
-	if not validated(JSON.parse_string(FileAccess.get_file_as_string(path+".tmp"))): return false
-	if FileAccess.file_exists(path) and validated(JSON.parse_string(FileAccess.get_file_as_string(path))):
+	if read_candidate(path+".tmp")==null: return false
+	if read_candidate(path)!=null:
 		if DirAccess.rename_absolute(path,path+".bak")!=OK: return false
 	save_error=DirAccess.rename_absolute(path+".tmp",path)!=OK
 	return not save_error

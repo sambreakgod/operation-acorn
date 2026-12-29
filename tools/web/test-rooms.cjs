@@ -3,7 +3,7 @@
 const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
 const {EventEmitter}=require("node:events");
 const peers=new Map();
-let serial=0,liveTracks=0;
+let serial=0,liveTracks=0,lastLink;
 class Channel extends EventEmitter{
   open=true;dataChannel={bufferedAmount:0};
   send(msg){setImmediate(()=>{if(this.open)this.other.emit("data",msg)})}
@@ -16,7 +16,7 @@ class Peer extends EventEmitter{
     peers.set(id,this);setImmediate(()=>this.emit("open",id))
   }
   connect(id,options){
-    const a=new Channel,b=new Channel;a.other=b;b.other=a;a.peer=id;b.peer=this.id;b.metadata=options.metadata;
+    const a=new Channel,b=new Channel;lastLink=a;a.other=b;b.other=a;a.peer=id;b.peer=this.id;b.metadata=options.metadata;
     setImmediate(()=>{peers.get(id).emit("connection",b);a.emit("open");b.emit("open")});return a
   }
   call(id){
@@ -91,6 +91,14 @@ async function wait(test){
     await g.api.radio();assert.equal(liveTracks,1);
     console.log("PASS private radio consent, range and mute");
    }else if(battle)assert.equal(g.api.radioStatus(),"");
+   if(mode==="duo"||mode==="coop"){
+    const step=h.read().step;
+    lastLink.close();
+    await wait(()=>h.read()?.step>step&&h.read().players.filter(p=>!p.bot).length===1);
+    assert.equal(g.api.read(),"lobby");
+    assert.match(g.ui("squad-status").textContent,/Host disconnected/);
+    console.log("PASS broken connection, host continued and guest returned to lobby",mode);
+   }
    console.log("PASS shared room",mode);h.api.leave();g.api.leave()
   }
   assert.equal(liveTracks,0);
