@@ -947,8 +947,8 @@ func field_crates():
 			title="Mythic cache   •   "+Catalog.title(id)
 			tint=Color("ff5588")
 			var crown=Carve.new()
-			for i in 5:
-				var axis=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/5)
+			for spoke in 5:
+				var axis=Vector3.RIGHT.rotated(Vector3.UP,spoke*TAU/5)
 				crown.beam(axis*.3+Vector3.UP,axis*.43+Vector3.UP*1.44,.17,.02,"ffcd23",6)
 			crown.attach(node)
 		if id in Catalog.GUNS:
