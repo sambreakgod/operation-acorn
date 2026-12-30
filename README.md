@@ -1,4 +1,4 @@
-# Acorn Outlaws · Beta 0.1
+# Acorn Outlaws · Beta 0.2
 
 **BreakGod Studios · Godot 4 · [Play in your browser](https://sambreakgod.github.io/operation-acorn/)**
 
@@ -16,11 +16,15 @@ Start on foot with pistols in a 60 m woodland ring. Race for the rifle and scatt
 
 ## Choose crate loot
 
-Press E on desktop or tap Use beside a crate. Check the contents and choose the items you want. In solo Extraction, take one item or a whole stack that fits your pack. In Last Team Standing and online Extraction, select a stack and the host confirms the pickup. Leave the rest for later or another player. Some regular match crates contain a second utility stack; Showdown still has just two gun cases and two grenades. Live matches keep running during inspection.
+Press **E** on desktop or tap **Use** beside a crate.
+
+- **Solo Extraction** lets you take one item, a stack or everything that fits. Choose **Equip + ammo** to take a gun and up to one magazine of matching rounds, then go straight back to the raid. On your first Easy runs, follow the gold arrow to supplies, then the green arrow to an exit. The guide retires after your first escape.
+- **Last Team Standing and online Extraction** keep running while you loot. Getting hit or emptying the crate closes the menu. If your pack is full, select a new stack, choose a find to give up and confirm **Discard and take**. The host checks the item is still there before discarding your find. Your current gun and secure items stay protected.
+- **Showdown** keeps its two gun cases and two grenades. Some larger matches have mixed crates. When one stack goes, the marker shows what remains.
 
 ## Two-player playtest
 
-1. Open [the game](https://sambreakgod.github.io/operation-acorn/?beta=0.1) on both devices. Check for **Beta 0.1 • Feedback** on the mode screen. Use the same browser each time to keep your local progress.
+1. Open [the game](https://sambreakgod.github.io/operation-acorn/?beta=0.2) on both devices. Check for **Beta 0.2 • Feedback** on the mode screen. Use the same browser each time to keep your local progress.
 2. Choose **Last Team Standing**. One player selects **Host duo** and sends the eight-character code privately. The other enters it and selects **Join duo**. Start when both players appear. Keep the host tab open.
 3. Try landing together, finishing a match and playing again. In a separate duo, reload the guest tab and check the host can continue. If the host leaves, create a new room with a fresh code.
 4. Try Extraction with free gear. Check the stash after a pickup, a defeat and a reload. Disconnecting during a live raid can cost gear.

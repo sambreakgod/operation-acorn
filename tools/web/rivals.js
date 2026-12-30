@@ -69,16 +69,22 @@ function down(s,p){
  if(s.field&&medic&&p.revive>=2){medic.revives++;delete p.source;delete p.cause;Field.feed(s,medic.name+" revived "+p.name)}
  if(p.revive>=2){p.hp=55;p.revive=0;p.bleed=0;delete p.helper;delete p.helpUntil}
 }
-function takeBox(s,p,i,chosen){
-   const b=s.boxes[i];
-   if(!b||b.taken||p.bag.length>=(p.kit.includes("Pack")?20:10))return;
+function takeBox(s,p,i,chosen,slot){
+   const b=s.boxes[i],cap=p.kit.includes("Pack")?20:10;
+   if(!b||b.taken)return;
+   if(slot===undefined){
+     if(p.bag.length>=cap)return;
+   }else if(!s.field||p.bag.length!==cap||!Number.isInteger(slot)||slot<0||slot>=cap)return;
    const item=s.field?(chosen??Field.stock(b)[0]):b.item??i;
    if(s.field&&!Field.stock(b).includes(item))return;
    if(s.field&&b.stock){
      b.stock.splice(b.stock.indexOf(item),1);
      b.taken=b.stock.length===0;
+     if(!b.taken)b.item=b.stock[0];
    }else b.taken=true;
-   p.bag.push(item);s.teams[p.team]++;
+   if(slot===undefined)p.bag.push(item);
+   else p.bag[slot]=item;
+   s.teams[p.team]++;
    if(s.field){
      b.by=p.id;
      if(b.alarm&&b.rang===undefined)Field.alarm(s,p,b);

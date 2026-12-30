@@ -158,8 +158,13 @@ func rival_cargo():
 	for item in my_unit.bag+my_unit.kit:
 		if item is String: Catalog.add(cargo,item)
 		else: Catalog.add(cargo,FINDS[int(item)],AMOUNTS[int(item)])
-	if my_unit.bag.size()>previous_bag.size():
+	if my_unit.bag.size()>previous_bag.size() or (my_unit.bag.size()==previous_bag.size() and my_unit.bag!=previous_bag):
 		var item=my_unit.bag.back()
+		if my_unit.bag.size()==previous_bag.size():
+			for slot in my_unit.bag.size():
+				if my_unit.bag[slot]!=previous_bag[slot]:
+					item=my_unit.bag[slot]
+					break
 		notice="Recovered "+(item if item is String else FINDS[int(item)])
 		notice_until=state.step+48
 		main.sfx.play("ping")
@@ -834,15 +839,9 @@ func match_frame(snapshot):
 			crate.position=place
 			crate.reset_physics_interpolation()
 		if crate.visible==state.boxes[i].taken: crate.visible=not state.boxes[i].taken
-		if state.boxes[i].has("stock"):
-			var tag=crate.get_meta("stock_label",null)
-			if tag: tag.text="SUPPLY CRATE   •   %d stacks"%state.boxes[i].stock.size()
 	rival_cargo()
 	if main.menus.state=="Crate":
-		if main.menus.crate_index>=state.boxes.size() or my_unit.hp<=0:
-			main.menus.change("")
-		elif main.menus.crate_revision!=main.menus.Salvage.revision(main.menus):
-			main.menus.refresh()
+		main.menus.Salvage.update_network(main.menus)
 	if arena.field:
 		if last_left>3 and state.left<=3 and not state.raid: main.sfx.play("boss")
 		last_left=state.left
@@ -911,8 +910,14 @@ func draw_match():
 
 const RANKS=["Peanut","Chestnut","Bronze Acorn","Silver Acorn","Golden Acorn","Diamond Acorn","King of the Canopy","Absolutely Nuts"]
 func field_crates():
-	while crates.size()<state.boxes.size():
-		var b=state.boxes[crates.size()]
+	for i in state.boxes.size():
+		var b=state.boxes[i]
+		# Mixed crates can lose either stack first. Rebuild the lid and tag
+		# only on a stock change, preserving the shared box index.
+		var count=b.stock.size() if b.has("stock") else 1
+		if i<crates.size():
+			if b.taken or not b.has("stock") or count==crates[i].get_meta("stacks"): continue
+			crates[i].queue_free()
 		var id=FINDS[int(b.item)]
 		var m=Carve.new()
 		Woodland.crate(m,Vector3.ZERO)
@@ -948,8 +953,11 @@ func field_crates():
 			crown.attach(node)
 		if id in Catalog.GUNS:
 			title+="  %d dmg"%Catalog.GUNS[id].damage
-		node.set_meta("stock_label",arena.world.label(node,title,tint,1.58))
-		crates.append(node)
+		if count>1: title+="   +%d"%(count-1)
+		arena.world.label(node,title,tint,1.58)
+		node.set_meta("stacks",count)
+		if i<crates.size(): crates[i]=node
+		else: crates.append(node)
 
 func headline():
 	if state.raid: return "EXTRACTION    •    %d finds    •    %d downs"%[my_unit.bag.size(),my_unit.frags]

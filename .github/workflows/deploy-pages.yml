@@ -51,7 +51,7 @@ jobs:
         timeout-minutes: 3
         run: |
           set -eo pipefail
-          for suite in navigation frame_pacing mobile_sample loot_choice; do
+          for suite in navigation frame_pacing mobile_sample loot_choice raid_guide; do
             XDG_DATA_HOME="$RUNNER_TEMP/mobile-tests" "$GODOT" --headless --fixed-fps 60 -s "tests/$suite.gd" -- --test-profile 2>&1 | tee "$RUNNER_TEMP/$suite.log"
             if grep -E 'SHADER ERROR|SCRIPT ERROR|^ERROR:|^FAIL' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
           done

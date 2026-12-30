@@ -188,7 +188,13 @@ func primary():
 
 func mode(page):
 	pacing.restart()
-	if match_active and squad.bridge: squad.bridge.pauseSolo(page not in ["","Crate"])
+	if match_active and squad.bridge:
+		squad.bridge.pauseSolo(page not in ["","Crate"])
+		# Online matches continue with the last transmitted pose while menus
+		# suspend local physics. Never leave a frozen dodge on the host.
+		if page!="" and raid.field and not squad.finished() and squad.my_unit.hp>0:
+			raid.player.dodge=0.0
+			raid.send_pose()
 	if page!="Walk": walk.leave(page)
 	if home and not match_active:
 		home.env.fog_enabled=true

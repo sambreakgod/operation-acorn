@@ -428,7 +428,7 @@ func sweep_ammo(entry):
 			near=null
 			prompt=""
 
-func take_all(entry,dst,only="",limit=-1):
+func take_all(entry,dst,only="",limit=-1,ammo_count=0):
 	if only!="" and not entry.items.has(only): return false
 	if entry.place=="Alarm lockbox" and entry.object.get_instance_id() not in alarmed:
 		alarmed.append(entry.object.get_instance_id())
@@ -440,12 +440,19 @@ func take_all(entry,dst,only="",limit=-1):
 			var ambush=Oakwood.flat(center)+Vector2(side*1.4,10)
 			spawn("Stag" if side==1 else "Ant",Oakwood.at(ambush)+Vector3.UP*.4).investigate(center)
 	var ids=entry.items.keys() if only=="" else [only]
+	# Fit the chosen weapon first. A failed pickup must never remove its ammo.
+	var ammo=""
+	if ammo_count>0 and only in Catalog.GUNS:
+		ammo=Catalog.GUNS[only].ammo
+		if entry.items.has(ammo): ids.append(ammo)
 	var moved=false
 	if ids.has("Pack") and not dst.has("Pack"):
 		ids.erase("Pack")
 		ids.push_front("Pack")
 	for id in ids:
-		var count=entry.items[id] if limit<0 else mini(limit,entry.items[id])
+		if id==ammo and not moved: break
+		var maximum=ammo_count if id==ammo else limit
+		var count=entry.items[id] if maximum<0 else mini(maximum,entry.items[id])
 		if is_same(dst,profile.bag):
 			var amount=profile.pickup_count(id,count)
 			if amount>0 and profile.move_item(entry.items,dst,id,amount):
@@ -467,7 +474,7 @@ func take_all(entry,dst,only="",limit=-1):
 		forest.displays.refresh(entry)
 	return moved
 
-func collect_loot(entry,only="",limit=-1):
+func collect_loot(entry,only="",limit=-1,ammo_count=0):
 	if entry==null or not forest.caches.has(entry) or not is_instance_valid(entry.object): return false
 	var label=entry.place
 	var warned=entry.has("alarm")
@@ -477,12 +484,16 @@ func collect_loot(entry,only="",limit=-1):
 	for id in Catalog.CHARMS:
 		if entry.items.has(id) and not profile.bag.has(id): held_charms.append(id)
 	var had_pack=profile.bag.has("Pack")
-	if not take_all(entry,profile.bag,only,limit):
+	var empty=player.slots.filter(func(gun): return player.rounds(gun)==0)
+	if not take_all(entry,profile.bag,only,limit,ammo_count):
 		message("Bag full  •  Drop gear to make room")
 		return false
 	if story: story.looted(self,label)
 	var previous=player.slots
 	player.sync()
+	# Taking a gun and its first ammunition separately works in either order.
+	for gun in empty:
+		if player.rounds(gun)>0: player.fill(gun)
 	for id in player.slots:
 		if id not in previous and id!=player.weapon:
 			player.swap_weapon=id
@@ -774,6 +785,7 @@ func navigation():
 	if clock.beacon>=0 or clock.duration-clock.elapsed<150: return exit
 	# First supplies before the exit, but never send players to a depleted
 	# chest or one that cannot fit a single item in their bag.
+	if easy and not is_instance_valid(supply): return exit
 	var first=[]
 	for e in forest.caches:
 		if e.place!="Forward supply" or not is_instance_valid(e.object) or e.items.is_empty(): continue
