@@ -405,10 +405,23 @@ function accept(s,id,m){
   if(s.step-(p.reloadingAt??-10)>=10)p.reloadingAt=s.step;
   return;
  }
- if(op==="takeCrate"){
+ if(op==="takeCrate"||op==="swapCrate"){
   const box=Number.isInteger(n)&&n>=0?s.boxes[n]:null;
-  if(box&&Number.isInteger(k)&&stock(box).includes(k)&&R.dist(p,box)<=2.8&&R.clear(s,p,box))
-   R.takeBox(s,p,n,k);
+  if(!box||box.taken||R.dist(p,box)>2.8||!R.clear(s,p,box))return;
+  let item=k,slot;
+  if(op==="swapCrate"){
+   if(typeof k!=="string"||k.length>80)return;
+   let request;
+   try{request=JSON.parse(k)}catch{return}
+   if(!Array.isArray(request)||request.length!==3)return;
+   const old=request[2];
+   [item,slot]=request;
+   // A stack may have moved since the guest chose it. Never discard a
+   // different stack or the active weapon, including gear from a fallen scout.
+   if(!Number.isInteger(slot)||slot<0||slot>=p.bag.length||p.bag[slot]!==old||
+     item===old||(typeof old==="string"?old:loot[old])===p.gun)return;
+  }
+  if(Number.isInteger(item))R.takeBox(s,p,n,item,slot);
   return;
  }
  if(op==="openGun"){

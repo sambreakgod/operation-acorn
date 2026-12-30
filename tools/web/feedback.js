@@ -1,6 +1,6 @@
 // Reports stay on this device until the tester chooses to share them.
 window.OakFeedback=(()=>{
- const version="Acorn Outlaws • Beta 0.1",key="oak-feedback-01";
+ const version="Acorn Outlaws • Beta 0.2",key="oak-feedback-01";
  const panel=document.createElement("dialog");
  panel.id="oak-feedback";
  panel.innerHTML=`<style>
@@ -14,7 +14,7 @@ window.OakFeedback=(()=>{
  #oak-feedback textarea{display:block;width:100%;margin:8px 0;min-height:86px;resize:vertical;color:#102d2d;background:#fff9eb;user-select:text;-webkit-user-select:text;touch-action:auto}
  #oak-feedback select{background:#e1f5df;color:#142525;margin:8px 0}
  #oak-feedback small{display:block;color:#c3ded5;margin:6px 0}
- </style><header><strong>Beta 0.1 · Feedback</strong><button class="secondary" id="dismiss">Close</button></header>
+ </style><header><strong>Beta 0.2 · Feedback</strong><button class="secondary" id="dismiss">Close</button></header>
  <small id="context"></small>
  <select aria-label="Report type"><option>Bug</option><option>Crash or loading</option><option>Controls</option><option>Balance</option><option>Multiplayer</option><option>Suggestion</option></select>
  <label>What happened?<textarea maxlength="1500" placeholder="What did you try? What happened instead?"></textarea></label>

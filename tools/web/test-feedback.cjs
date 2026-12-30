@@ -11,7 +11,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
   await p.reload();
   await p.evaluate(()=>{OakFeedback.open('Title');Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copied=text}})});
   await p.click('#copyReport');
-  assert.match(await p.evaluate(()=>window.copied),/Beta 0.1.*Duo.*Dropped out after landing/s);
+  assert.match(await p.evaluate(()=>window.copied),/Beta 0\.2.*Duo.*Dropped out after landing/s);
   await p.click('#clearReport');
   assert.equal(await p.locator('textarea').inputValue(),'');
   assert.match(await p.locator('#context').textContent(),/Title/);

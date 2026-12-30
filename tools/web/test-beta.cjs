@@ -63,3 +63,53 @@ console.log('PASS Showdown loadouts, boundaries, loot, bot and time limit');
  assert(Holdout.valid(JSON.parse(Holdout.frame(s))));
  console.log('PASS manual crate choices, shared remainder, duplicate rejection, range and capacity');
 }
+
+{
+ const s=Field.create([0,1],300,'versus',{});
+ const [p,q]=s.players,b=s.boxes[0];
+ Object.assign(b,{item:7,stock:[7,2]});
+ for(const u of [p,q])Object.assign(u,{airborne:false,landed:true,x:b.x,y:b.y??0,z:b.z,
+  bag:[12,'Pistol',7,0,1,2,3,4,5,6]});
+ const swap=(item,slot,old)=>['swapCrate',0,JSON.stringify([item,slot,old])];
+ function reject(id,command){
+  const before=Holdout.frame(s);
+  Field.accept(s,id,command);
+  assert.equal(Holdout.frame(s),before,JSON.stringify(command));
+ }
+ assert(Field.gunBox(s,b));
+ for(const request of [null,7,[7,3,0],'bad','{}','[7,3]','[7,3,0,1]','["7",3,0]'])
+  reject(0,['swapCrate',0,request]);
+ for(const command of [swap(7,0,12),swap(7,1,'Pistol'),swap(7,2,7),swap(7,3,1),
+   swap(7,3,'0'),swap(7,-1,0),swap(7,10,0),swap(7,3.5,0),swap(19,3,0),
+   ['swapCrate',-1,'[7,3,0]'],['swapCrate','0','[7,3,0]']])reject(0,command);
+ const request=swap(7,3,0);
+ p.bag.pop();reject(0,request);p.bag.push(6);
+ p.x+=3;reject(0,request);p.x-=1;
+ s.walls=[[b.x+1,b.z,.6]];reject(0,request);s.walls=[];p.x=b.x;
+ Field.accept(s,0,request);
+ assert.deepEqual(p.bag,[12,'Pistol',7,7,1,2,3,4,5,6]);
+ assert.deepEqual(b.stock,[2]);assert.equal(b.item,2);assert(!Field.gunBox(s,b));
+ assert(!b.taken);assert.equal(b.by,0);assert.equal(s.teams[p.team],1);
+ reject(1,request); // A rival already took the gun.
+ reject(0,swap(2,3,0)); // Second request sent before receiving the first reply.
+ Field.accept(s,1,swap(2,3,0));
+ assert(b.taken);assert.equal(q.bag[3],2);assert.equal(b.by,1);
+ reject(0,swap(2,4,1));
+ assert(Holdout.valid(JSON.parse(Holdout.frame(s))));
+ console.log('PASS full-pack swaps, equipped gun protection, refreshed gun markers and contested stock');
+}
+
+{
+ const kit=['Pack','Rifle','Helmet'];
+ const s=Field.create([0],600,'raid',[{team:0,kit}]);
+ const p=s.players[0],i=s.boxes.findIndex(b=>b.alarm),b=s.boxes[i];
+ Object.assign(p,{airborne:false,landed:true,x:b.x,y:b.y??0,z:b.z,bag:Array(10).fill('Bandage')});
+ const swap=slot=>Field.accept(s,0,['swapCrate',i,JSON.stringify([b.item,slot,'Bandage'])]);
+ swap(0);assert(!b.taken);assert.equal(b.rang,undefined);
+ p.bag.push(...Array(10).fill('Bandage'));
+ swap(19);assert(b.taken);assert.equal(b.rang,s.step);
+ assert.deepEqual(p.bag,[...Array(19).fill('Bandage'),b.item]);
+ assert.deepEqual(p.kit,kit);assert.equal(p.gun,'Rifle');
+ assert(Holdout.valid(JSON.parse(Holdout.frame(s))));
+ console.log('PASS raid Pack capacity, single-stack alarm cache and unchanged kit');
+}

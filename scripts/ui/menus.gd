@@ -16,6 +16,9 @@ var entry_level=0
 var salvage_origin=""
 var crate_index=-1
 var crate_revision=[]
+var crate_target=-1
+var crate_slot=-1
+var crate_vitals=[]
 const Salvage=preload("res://scripts/ui/salvage.gd")
 var room=preload("res://scripts/ui/gear_room.gd").new()
 var bench=preload("res://scripts/ui/crafting.gd").new()
@@ -221,7 +224,7 @@ func refresh():
 			"Paused": pause_menu()
 			"Story Mode": Harvest.briefing(self)
 			"Results": results()
-		if state!="Results": button("‹   Leave" if state in ["Salvage","Crate"] else "‹   Back",80,606,146,main.back)
+		if state!="Results" and (state!="Crate" or crate_target>=0): button("‹   Leave" if state in ["Salvage","Crate"] else "‹   Back",80,606,146,main.back)
 		if state!="Storage": label(feedback,244,617,630,16,GOLD,heavy)
 	if profile.save_error: label("Save failed   •   Check disk space",835,14,385,16,Color("ff825f"),heavy,2)
 	if first and not Input.get_connected_joypads().is_empty(): first.grab_focus()
@@ -296,7 +299,7 @@ func choose_mode():
 		choice.pressed.connect(open_mode.bind(i))
 		choice.name="Battle" if i==0 else "Extraction"
 		if i==0: first=choice
-	if OS.has_feature("web"): button("Beta 0.1  •  Feedback",40-frame.position.x,24-frame.position.y,264,beta_report)
+	if OS.has_feature("web"): button("Beta 0.2  •  Feedback",40-frame.position.x,24-frame.position.y,264,beta_report)
 	button("Settings",1094+frame.position.x,24-frame.position.y,146,change.bind("Settings"))
 	if not OS.has_feature("web") and not main.controls.mobile:
 		button("Quit",40-frame.position.x,24-frame.position.y,106,main.quit_game)
@@ -528,7 +531,7 @@ func description(id):
 		var gear=profile.bag if profile.active else profile.data.kit
 		var w=Catalog.weapon_stats(id,gear,profile.data.skills.Combat,profile.data.mastery)
 		line="%s    /    %d×%d damage    •    %.1f shots/s    •    %d %s"%[w.name,w.damage,w.pellets,1.0/w.delay,w.mag,Catalog.title(w.ammo)]
-		if state=="Pack":
+		if state in ["Pack","Salvage"]:
 			var held=Catalog.weapon_stats(main.raid.player.weapon,gear,profile.data.skills.Combat,profile.data.mastery)
 			line+="    /    %+d damage vs held"%(w.damage*w.pellets-held.damage*held.pellets)
 	return Catalog.tier(id)+"   •   "+line
@@ -545,8 +548,12 @@ func inventory():
 		preload("res://scripts/art/cast.gd").portrait(self,Catalog.SHOPS.keys()[shop],970,209,220,325)
 	else:
 		button("Quick gear",81,139,184,change.bind("Gear"),true,48)
-		label("Tap or drag a stack to move it.",284,150,550,17,FAINT)
-		label("Load     %.1f  /  %d kg"%[Catalog.mass(left),profile.capacity(left)],878,147,310,18,GOLD,heavy,2)
+		if main.match_active and main.raid.field:
+			label("Pack full? Swap a find at a crate.",284,150,550,17,FAINT)
+			label("Finds     %d  /  %d stacks"%[main.squad.my_unit.bag.size(),main.raid.case_capacity()],878,147,310,18,GOLD,heavy,2)
+		else:
+			label("Tap or drag a stack to move it.",284,150,550,17,FAINT)
+			label("Load     %.1f  /  %d kg"%[Catalog.mass(left),profile.capacity(left)],878,147,310,18,GOLD,heavy,2)
 	label("SELL   /   STORAGE" if trading else "FIELD PACK",82,204,500,19,PAPER,heavy)
 	var buy_x=559 if trading else 651
 	label("BUY   /   SUPPLIES" if trading else "SECURE POUCH   %d / %d"%[right.size(),profile.data.pouch],buy_x+1,204,390 if trading else 538,19,PAPER,heavy)
@@ -568,7 +575,7 @@ func inventory():
 				var act=Button.new()
 				configure(act,"Fit" if id=="Bark plate" else ("Use" if id in Catalog.MEDS else "Equip"),use_item.bind(id))
 				group.add_child(act)
-			if Catalog.ITEMS[id][1]>0:
+			if Catalog.ITEMS[id][1]>0 and not main.match_active:
 				var discard=Button.new()
 				configure(discard,"Drop",drop_item.bind(id))
 				group.add_child(discard)

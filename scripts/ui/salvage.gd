@@ -49,6 +49,33 @@ static func collect(ui,entry,id,limit=-1):
 		ui.feedback="Taken what fits" if id=="" else "%s ×%d taken"%[Catalog.title(id),count-entry.items.get(id,0)]
 	ui.change("Salvage")
 
+static func equip_ammo(profile,items,id):
+	var gun=Catalog.GUNS[id]
+	var count=mini(gun.mag,items.get(gun.ammo,0))
+	if count==0 or profile.pickup_count(id,1)==0: return 0
+	var weight=Catalog.ITEMS[gun.ammo][0]
+	if weight==0: return count
+	# Reserve the weapon's weight before advertising any rounds.
+	var room=profile.capacity(profile.bag)-Catalog.mass(profile.bag)-Catalog.ITEMS[id][0]
+	return clampi(floori((room+Profile.WEIGHT_EPSILON)/weight),0,count)
+
+static func equip(ui,entry,id):
+	var r=ui.main.raid
+	if ui.state!="Salvage" or not is_same(entry,r.near) or not r.forest.caches.has(entry): return
+	var player=r.player
+	if player.busy>0 and player.activity!="reload": return
+	if id not in Catalog.GUNS or not entry.items.has(id): return
+	var count=equip_ammo(r.profile,entry.items,id)
+	if not r.collect_loot(entry,id,1,count):
+		ui.feedback="No room. Open Bag to drop gear."
+		ui.change("Salvage")
+		return
+	# collect_loot synchronizes the weapon slots. Loaded rounds stay in the bag.
+	player.fill(id)
+	player.select(id)
+	r.contextual()
+	ui.change("")
+
 static func page(ui):
 	var r=ui.main.raid
 	var entry=r.near
@@ -67,9 +94,20 @@ static func page(ui):
 	preload("res://scripts/ui/turntable.gd").show_item(ui,selected)
 	ui.label(Catalog.tier(selected)+"   •   "+Catalog.title(selected),838,390,344,16,Catalog.color(selected),ui.heavy,1).clip_text=true
 	ui.label("×%d    /    %d acorns"%[entry.items[selected],value({selected:entry.items[selected]})],833,425,350,17,ui.PAPER,null,1)
-	var take=ui.button("Take stack (%d)"%fits_now if fits_now else "No room",853,462,314,collect.bind(ui,entry,selected),true)
-	if entry.items[selected]>1:
-		var one=ui.button("Take one",853,515,314,collect.bind(ui,entry,selected,1),false,42)
+	var gun=selected in Catalog.GUNS
+	var multiple=entry.items[selected]>1
+	if gun:
+		var rounds=equip_ammo(r.profile,entry.items,selected)
+		var busy=r.player.busy>0 and r.player.activity!="reload"
+		var action="Equip + ammo (%d)"%rounds if rounds else "Take + equip"
+		var ready=ui.button("Finish action to equip" if busy else action,853,460,314,equip.bind(ui,entry,selected),true,46)
+		ready.disabled=busy or fits_now==0
+	var stack_label="Take stack (%d)"%fits_now if fits_now else "No room"
+	var take=ui.button(stack_label,853,513 if gun else 462,185 if gun and multiple else 314,
+		collect.bind(ui,entry,selected),not gun,42 if gun else 50)
+	if multiple:
+		var one=ui.button("Take one",1046 if gun else 853,513 if gun else 515,121 if gun else 314,
+			collect.bind(ui,entry,selected,1),false,42)
 		one.disabled=fits_now==0
 	take.disabled=fits_now==0
 	var list=ui.list_box("contents",81,234,720,291)
@@ -96,39 +134,132 @@ static func stock(box):
 	return box.get("stock",[box.item])
 
 static func inspect_network(ui,index):
+	var s=ui.main.squad
+	if index<0 or index>=s.state.boxes.size() or stock(s.state.boxes[index]).is_empty(): return
 	ui.crate_index=index
 	ui.crate_revision=[]
+	ui.crate_target=-1
+	ui.crate_slot=-1
+	ui.crate_vitals=[s.my_unit.hp,s.my_unit.get("hurtAt",-1)]
 	ui.offsets["Cratecontents"]=0
 	ui.change("Crate")
 
 static func revision(ui):
 	var s=ui.main.squad
 	if ui.crate_index<0 or ui.crate_index>=s.state.boxes.size(): return []
-	return [stock(s.state.boxes[ui.crate_index]).duplicate(),s.my_unit.bag.size(),s.arena.case_capacity()]
+	return [stock(s.state.boxes[ui.crate_index]).duplicate(),s.my_unit.bag.duplicate(),s.arena.case_capacity(),s.my_unit.gun]
+
+static func update_network(ui):
+	var s=ui.main.squad
+	var p=s.my_unit
+	var current=revision(ui)
+	if current.is_empty() or p.hp<=0 or p.out or p.get("boarded",false):
+		ui.change("")
+	elif p.hp<ui.crate_vitals[0] or p.get("hurtAt",-1)>ui.crate_vitals[1]:
+		ui.change("")
+		s.arena.message("Hit!   •   Crate closed")
+	elif current[0].is_empty():
+		ui.change("")
+		if s.state.boxes[ui.crate_index].get("by",-1)!=p.id:
+			s.arena.message("Another scout took the last stack")
+	elif ui.crate_revision!=current:
+		# A rival may have taken the selection, or a pickup changed the bag.
+		ui.crate_target=-1
+		ui.crate_slot=-1
+		ui.refresh()
 
 static func take_network(ui,index,token):
-	if ui.state!="Crate" or index!=ui.crate_index: return
-	ui.main.squad.bridge.command("takeCrate",index,int(token))
+	if ui.state!="Crate" or index!=ui.crate_index or revision(ui)!=ui.crate_revision: return
+	var s=ui.main.squad
+	if s.my_unit.bag.size()>=s.arena.case_capacity():
+		ui.crate_target=int(token)
+		ui.crate_slot=-1
+		ui.offsets["Cratefinds"]=0
+		ui.refresh()
+	else:
+		s.bridge.command("takeCrate",index,int(token))
+
+static func stack_id(s,token):
+	return token if token is String else s.FINDS[int(token)]
+
+static func can_replace(ui,slot):
+	var s=ui.main.squad
+	var bag=s.my_unit.bag
+	if slot<0 or slot>=bag.size() or bag.size()!=s.arena.case_capacity(): return false
+	var old=bag[slot]
+	var id=stack_id(s,old)
+	# Protect the local weapon even if its equip command is still in flight.
+	if not (old is String) and int(old)==ui.crate_target: return false
+	return id!=s.my_unit.gun and id!=s.arena.player.weapon and not ui.profile.secure.has(id)
+
+static func choose_stack(ui,slot):
+	if not can_replace(ui,slot): return
+	ui.crate_slot=slot
+	ui.change("Crate")
+
+static func swap_network(ui):
+	var s=ui.main.squad
+	var slot=ui.crate_slot
+	if ui.state!="Crate" or ui.crate_target<0 or revision(ui)!=ui.crate_revision or not can_replace(ui,slot): return
+	var request=[ui.crate_target,slot,s.my_unit.bag[slot]]
+	ui.crate_slot=-1
+	s.bridge.command("swapCrate",ui.crate_index,JSON.stringify(request))
+	ui.refresh()
+
+static func cancel_swap(ui):
+	ui.crate_target=-1
+	ui.crate_slot=-1
+	ui.refresh()
+
+static func swap_page(ui,s):
+	var incoming=Catalog.title(s.FINDS[ui.crate_target])
+	ui.label("Take "+incoming+"   /   Choose one find to discard permanently",84,199,1100,19,ui.PAPER,ui.heavy)
+	var list=ui.list_box("finds",81,244,1112,292)
+	for slot in s.my_unit.bag.size():
+		var old=s.my_unit.bag[slot]
+		var id=stack_id(s,old)
+		var amount=1 if old is String else s.AMOUNTS[int(old)]
+		var allowed=can_replace(ui,slot)
+		var action="Keep" if not allowed else ("Selected" if slot==ui.crate_slot else "Choose")
+		ui.row(list,{},id,"%s    ×%d      /      %s"%[Catalog.title(id),amount,action],choose_stack.bind(ui,slot))
+		var row=list.get_child(-1)
+		row.custom_minimum_size.y=59
+		row.add_theme_font_size_override("font_size",19)
+		row.disabled=not allowed
+		if slot==ui.crate_slot: row.add_theme_stylebox_override("normal",ui.style(Color("427441"),ui.GOLD))
+	var ready=can_replace(ui,ui.crate_slot)
+	var line="Held weapons and items in your secure pouch are protected."
+	if ready:
+		line="Discard %s   •   Take %s"%[Catalog.title(stack_id(s,s.my_unit.bag[ui.crate_slot])),incoming]
+	ui.label(line,84,551,1100,19,ui.GOLD,ui.heavy)
+	ui.button("Cancel swap",625,603,245,cancel_swap.bind(ui),false,57)
+	ui.button("Discard and take",892,603,298,swap_network.bind(ui),true,57).disabled=not ready
 
 static func network_page(ui):
 	var s=ui.main.squad
 	ui.crate_revision=revision(ui)
 	if ui.crate_revision.is_empty(): return
 	var box=s.state.boxes[ui.crate_index]
-	var items=stock(box)
 	ui.label("ALARM CACHE" if box.has("alarm") else "SUPPLY CRATE",84,150,600,24,ui.GOLD,ui.heavy)
 	ui.label("Pack   %d / %d stacks"%[s.my_unit.bag.size(),s.arena.case_capacity()],768,153,420,21,ui.PAPER,ui.heavy,2)
-	ui.label("Choose each stack you want. Other players can take what remains.",84,199,1100,18,ui.FAINT)
-	var list=ui.list_box("contents",81,244,1112,292)
+	if ui.crate_target>=0:
+		swap_page(ui,s)
+		return
 	var full=s.my_unit.bag.size()>=s.arena.case_capacity()
-	for token in items:
+	ui.label("Pack full. Choose a stack, then decide what to discard." if full else "Choose each stack you want. Other players can take what remains.",84,199,1100,18,ui.FAINT)
+	var list=ui.list_box("contents",81,244,1112,292)
+	for token in stock(box):
 		var id=s.FINDS[int(token)]
-		ui.row(list,{},id,Catalog.tier(id)+"    •    "+Catalog.title(id)+"   ×%d"%s.AMOUNTS[int(token)]+"     /     "+("Pack full" if full else "Take"),take_network.bind(ui,ui.crate_index,token))
+		var line=Catalog.tier(id)+"    •    "+Catalog.title(id)+"   ×%d"%s.AMOUNTS[int(token)]
+		if id in Catalog.GUNS:
+			var gun=Catalog.GUNS[id]
+			var held=Catalog.GUNS[s.arena.player.weapon]
+			var delta=gun.damage*gun.pellets-held.damage*held.pellets
+			line+="    /    %+d damage per shot    •    24 %s"%[delta,Catalog.title(gun.ammo)]
+		line+="     /     "+("Swap" if full else "Take")
+		ui.row(list,{},id,line,take_network.bind(ui,ui.crate_index,token))
 		var row=list.get_child(-1)
 		row.custom_minimum_size.y=76
-		row.add_theme_font_size_override("font_size",21)
-		row.disabled=full
-	if items.is_empty(): ui.label("Crate empty",92,278,800,28,ui.GOLD)
-	if full and not items.is_empty(): ui.label("Pack full",92,551,600,20,ui.GOLD)
-	else: ui.label("The match continues while you loot. Keep an eye on the Swarm.",84,551,1100,17,ui.FAINT)
+		row.add_theme_font_size_override("font_size",20)
+	ui.label("The match stays live. Taking damage closes the crate.",84,551,1100,17,ui.FAINT)
 	ui.button("Leave crate",893,603,297,ui.change.bind(""),true,57)

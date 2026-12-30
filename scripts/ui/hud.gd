@@ -4,6 +4,7 @@ extends Control
 const SiteMap=preload("res://scripts/ui/site_map.gd")
 const Encounters=preload("res://scripts/ui/encounters.gd")
 const SoundCompass=preload("res://scripts/ui/sound_compass.gd")
+const RaidGuide=preload("res://scripts/ui/raid_guide.gd")
 const INK=Color("10292cf0")
 const CREAM=Color("fff8dd")
 const GOLD=Color("ffd057")
@@ -362,7 +363,9 @@ func _draw():
 		text_at(Vector2(right-68,base-22),"%d%%"%player.wear[player.weapon],GOLD,14)
 	if not raid.standing and not raid.story:
 		var value=preload("res://scripts/ui/salvage.gd").value(raid.profile.bag)
-		headline(top+60,"Bag  %d acorns    /    "%value+Profile.Winter.goal(raid.profile),CREAM,15,header)
+		var objective=RaidGuide.hint(raid,guide,controls.mobile)
+		if objective=="": objective=Profile.Winter.goal(raid.profile)
+		headline(top+60,"Bag  %d acorns    /    "%value+objective,CREAM,15,header)
 	if controls.mobile: touch_layout()
 	else:
 		var count=player.quick_count(player.quick_item)

@@ -222,7 +222,10 @@ func send_pose():
 	player.position.x=clampf(p.x,-Oakwood.LIMIT,Oakwood.LIMIT)
 	player.position.z=clampf(p.z,-Oakwood.LIMIT,Oakwood.LIMIT)
 	if squad.bridge:
-		squad.bridge.scout(player.position.x,p.y,player.position.z,wrapf(player.yaw,-PI,PI),player.velocity.length()>.1,(player.hp-previous_hp)*100.0/player.traits[4],player.dodge>0,pose_code(player.model))
+		var playing=squad.main.menus.state==""
+		squad.bridge.scout(player.position.x,p.y,player.position.z,wrapf(player.yaw,-PI,PI),
+			playing and player.velocity.length()>.1,(player.hp-previous_hp)*100.0/player.traits[4],
+			playing and player.dodge>0,pose_code(player.model) if playing else 0)
 	previous_hp=player.hp
 
 func sync_frame(snapshot):
@@ -573,9 +576,13 @@ func field_frame(s,mine):
 				var delta=int(gun.damage*gun.pellets-held.damage*held.pellets)
 				var compare="   •   %+d per shot   •   Swap"%delta if id!=player.weapon else ""
 				message(Catalog.tier(id)+"   •   "+Catalog.title(id)+compare)
+		var removed=false
 		for id in touched:
 			var spent=touched[id]-stocks.get(id,0)
-			if spent>0 and profile.bag.has(id): Catalog.add(profile.bag,id,-mini(spent,profile.bag[id]))
+			if spent>0 and profile.bag.has(id):
+				Catalog.add(profile.bag,id,-mini(spent,profile.bag[id]))
+				removed=true
+		if removed: player.sync()
 		touched=stocks
 	for i in s.flights.size():
 		var b=s.flights[i]
